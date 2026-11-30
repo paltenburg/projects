@@ -36,7 +36,7 @@ Naam = `pagina-JJJJMMDD.html` (datum van de Wayback-capture). Elke versie gebrui
 Alle afbeeldingen, scripts en stylesheets die in het archief te vinden waren (o.a. alle foto-thumbnails `*_pi.png` / `*_pi_1.png` voor de fotopagina, `uitzicht.png`, `totaalfoto.jpg`, flyers `Bennemastateflye*.jpg` en `LivingEarthConce*.jpg`, jQuery 1.9.1/UI 1.10.2 voor de oudere pagina's, lightGallery, curtain, overlay, spinner, forms).
 
 ### `wayback-raw/` – ruwe, onbewerkte dump
-Elke unieke capture (182 bestanden) precies zoals de Wayback Machine hem bewaarde, per tijdstempel: `wayback-raw/<JJJJMMDDuummss>/<pad>`. Inclusief de WordPress RSS-feeds (`feed.xml`) en de fotopagina met reactie (`fotos/replytocom=6.html`). Gebruik deze map als bron/bewijs; de andere mappen zijn hiervan afgeleid.
+Volgens de oorspronkelijke inventaris zijn 182 unieke captures lokaal gedownload. Deze map ontbreekt echter in de GitHub-repository; duurzame opslag van de ruwe bestanden is nog niet bevestigd. Beoogde indeling per tijdstempel: `wayback-raw/<JJJJMMDDuummss>/<pad>`. Inclusief de WordPress RSS-feeds (`feed.xml`) en de fotopagina met reactie (`fotos/replytocom=6.html`). De andere mappen zijn volgens de oorspronkelijke inventaris hiervan afgeleid.
 
 ## Inhoud die alleen in oudere versies staat
 - **Appartement (2014–2015):** €325 per week in voor- en naseizoen, €375 per week in het hoogseizoen. "Als een bruidspaar mocht besluiten hier hun bruiloft te vieren dan kunnen ze hier ludiek overnachten."
@@ -48,7 +48,7 @@ Elke unieke capture (182 bestanden) precies zoals de Wayback Machine hem bewaard
 - **WordPress 2012:** foto-onderschrift "Gerda en Jan, de gastvrouw en gastheer. Bron: Leeuwarder Courant, 22 september 2012"; reactie van Jan Hofstede (22 nov 2012): "Nogmaals mooie foto's".
 
 ## Niet te vinden in de Wayback Machine
-Deze bestanden werden door pagina's genoemd maar zijn nooit gearchiveerd: `media/terras2_1.jpg` (terras 2016), `media/Flyerworkshop.pdf` + `Flyerworkshop_Pa*.jpg` (activiteiten 2014), `media/geenpinlogo_1.jpg`, `links.html`, de WordPress-uploads uit 2012 en de pagina "Prijzen" als los adres. Van de interactieve panorama (fotografie: MdH-Imaging.nl) is alleen de pagina eromheen en `media/Panoramapreview.jpg` bewaard, niet de panorama zelf.
+Deze bestanden werden door pagina's genoemd maar zijn nooit gearchiveerd: `media/terras2_1.jpg` (terras 2016), `media/Flyerworkshop.pdf` + `Flyerworkshop_Pa*.jpg` (activiteiten 2014), `media/geenpinlogo_1.jpg`, `links.html`, de WordPress-uploads uit 2012 en de pagina "Prijzen" als los adres. De interactieve panorama (fotografie: MdH-Imaging.nl) is inmiddels afzonderlijk opgeslagen in `panorama/` (150 bestanden); de werking op alle apparaten is niet geverifieerd.
 
 ## Correcties t.o.v. de eerste versie van dit archief
 - `media/Denazit.jpg` was per ongeluk een kopie van `Denazit_2.jpg`; vervangen door het echte bestand.
