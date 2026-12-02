@@ -83,6 +83,9 @@ label{display:inline-block;margin:8px 12px 8px 0}
 #choicePanel{background:#fff;border:1px solid #252525;border-radius:0;width:100%;max-width:680px;min-width:0;max-height:90vh;display:flex;flex-direction:column;padding:22px}
 #choiceHeader{display:flex;align-items:center;justify-content:space-between;flex-shrink:0;margin-bottom:12px;padding-bottom:12px;border-bottom:2px solid #252525}
 #choiceHeader h2{margin:0 12px 0 0;min-width:0;font: bold 25px/1.2 Arial,sans-serif;text-transform:none;letter-spacing:-.4px}
+#choiceTitleButton{font:inherit;letter-spacing:inherit;text-align:left;border:0;padding:4px 2px;min-height:44px;background:transparent}
+#choiceTitleButton:hover{text-decoration:underline;background:transparent}
+#choiceList .choiceSeasonCount{flex-shrink:0;margin-left:12px;font-size:15px;font-weight:normal;color:#66685e;white-space:nowrap}
 #choiceHeaderActions{display:flex;align-items:center;flex-shrink:0}
 #choiceHeaderActions button+button{margin-left:6px}
 #choicePreviousSeason,#choiceNextSeason{font-size:23px;min-width:48px;line-height:1.2}
@@ -171,7 +174,7 @@ small{color:#66685e;font-size:15px}
 </section>
 <div id="choiceOverlay" hidden>
  <div id="choicePanel" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
-  <div id="choiceHeader"><h2 id="choiceTitle">Kies</h2><div id="choiceHeaderActions"><button id="choicePreviousSeason" type="button" aria-label="Vorig seizoen" title="Vorig seizoen" hidden>◀</button><button id="choiceNextSeason" type="button" aria-label="Volgend seizoen" title="Volgend seizoen" hidden>▶</button><button id="choiceClose" type="button" aria-label="Sluiten">✕</button></div></div>
+  <div id="choiceHeader"><h2 id="choiceTitle"><button id="choiceTitleButton" type="button" aria-label="Kies seizoen">Kies ▾</button></h2><div id="choiceHeaderActions"><button id="choicePreviousSeason" type="button" aria-label="Vorig seizoen" title="Vorig seizoen" hidden>◀</button><button id="choiceNextSeason" type="button" aria-label="Volgend seizoen" title="Volgend seizoen" hidden>▶</button><button id="choiceClose" type="button" aria-label="Sluiten">✕</button></div></div>
   <p id="choiceAvailabilityLegend" hidden>Grijs: controleren · Rood: geen provider bevestigt beschikbaarheid</p>
   <div id="choiceList"></div>
  </div>
@@ -419,9 +422,7 @@ function buildChoiceButtons(kind,choices){
  choices.forEach(function(item){
   var isSelected=kind==='season'?item.season===season:item.episode===episode;
   var wasOpened=kind==='episode'&&!!opened[item.season+':'+item.episode];
-  var count=kind==='season'?(seasonCounts[item.season]||0):0;
   var label=kind==='season'?(item.season===0?'Specials (seizoen 0)':'Seizoen '+item.season):item.label.replace(/ \(geopend\)$/,'');
-  if(count)label+=' · '+count+' geopend';
   var button=makeButton(list,'',function(){
    var trigger=el('episodePicker');
    closeChoice(false);
@@ -433,10 +434,16 @@ function buildChoiceButtons(kind,choices){
     el('episode').value=String(item.episode);el('episode').onchange();
    }
    syncEpisodePickers();
-   trigger.focus();
+   if(kind==='season')openEpisodeChoice('episode');else trigger.focus();
   });
   var title=document.createElement('span');title.className='choiceText';title.textContent=(isSelected?'✓ ':'')+label;button.appendChild(title);
-  button.title=label+(wasOpened?' · Eerder geopend':'');
+  var countLabel='';
+  if(kind==='season'){
+   var total=item.total;
+   countLabel=total==null?'Aantal onbekend':total+' '+(total===1?'aflevering':'afleveringen');
+   var countSpan=document.createElement('span');countSpan.className='choiceSeasonCount';countSpan.textContent=countLabel;button.appendChild(countSpan);
+  }
+  button.title=label+(countLabel?' · '+countLabel:'')+(wasOpened?' · Eerder geopend':'');
   button.setAttribute('aria-label',button.title);
   if(kind==='episode'){
    button.setAttribute('data-choice-label',button.title);
@@ -452,10 +459,15 @@ function buildChoiceButtons(kind,choices){
  return selected;
 }
 function populateChoice(kind){
- var select=el(kind),season=Number(el('season').value),choices=[];
+ var select=el(kind),season=Number(el('season').value),choices=[],counts={},seen={};
+ if(kind==='season')videos.forEach(function(v){
+  var key=v.season+':'+v.episode;
+  if(seen[key])return;
+  seen[key]=true;counts[v.season]=(counts[v.season]||0)+1;
+ });
  for(var i=0;i<select.options.length;i++){
   var opt=select.options[i];
-  choices.push({season:kind==='season'?Number(opt.value):season,episode:kind==='episode'?Number(opt.value):null,label:opt.textContent});
+  choices.push({season:kind==='season'?Number(opt.value):season,episode:kind==='episode'?Number(opt.value):null,label:opt.textContent,total:kind==='season'&&videos.length?(counts[Number(opt.value)]||0):null});
  }
  if(kind==='season')choices.sort(function(a,b){
   if(a.season===0&&b.season!==0)return 1;
@@ -486,7 +498,10 @@ function choiceSeasonOrder(){
 }
 function updateChoiceSeasonHeader(kind){
  var season=Number(el('season').value),seasons=choiceSeasonOrder(),index=seasons.indexOf(season);
- text(el('choiceTitle'),kind==='season'?'Kies seizoen':(season===0?'Specials':'Seizoen '+season)+' — kies aflevering');
+ var titleButton=el('choiceTitleButton');
+ text(titleButton,kind==='season'?'Kies seizoen ▴':(season===0?'Specials':'Seizoen '+season)+' ▾');
+ titleButton.setAttribute('aria-label',kind==='season'?'Terug naar afleveringen':'Kies een ander seizoen');
+ titleButton.setAttribute('aria-expanded',kind==='season'?'true':'false');
  var previous=el('choicePreviousSeason'),next=el('choiceNextSeason');
  previous.hidden=next.hidden=kind!=='episode'||seasons.length<2;
  previous.disabled=index<=0;next.disabled=index<0||index>=seasons.length-1;
@@ -516,6 +531,7 @@ function openEpisodeChoice(kind){
  (selected||list.getElementsByTagName('button')[0]||el('choiceClose')).focus();
 }
 el('episodePicker').onclick=function(){openEpisodeChoice('episode');};
+el('choiceTitleButton').onclick=function(){if(openChoice)openEpisodeChoice(openChoice==='episode'?'season':'episode');};
 el('choicePreviousSeason').onclick=function(){stepChoiceSeason(-1);};
 el('choiceNextSeason').onclick=function(){stepChoiceSeason(1);};
 el('choiceClose').onclick=function(){closeChoice(true);};
@@ -524,9 +540,9 @@ document.addEventListener('keydown',function(e){
  if(!openChoice)return;
  var code=e.keyCode||e.which,key=e.key;
  if(key==='Escape'||key==='Backspace'||key==='GoBack'||key==='BrowserBack'||code===27||code===8||code===461||code===10009){
-  e.preventDefault();e.stopPropagation();closeChoice(true);return;
+  e.preventDefault();e.stopPropagation();if(openChoice==='season')openEpisodeChoice('episode');else closeChoice(true);return;
  }
- var list=el('choiceList'),buttons=list.getElementsByTagName('button'),headers=[];
+ var list=el('choiceList'),buttons=list.getElementsByTagName('button'),headers=[el('choiceTitleButton')];
  ['choicePreviousSeason','choiceNextSeason'].forEach(function(id){
   var b=el(id);if(!b.hidden&&!b.disabled)headers.push(b);
  });
