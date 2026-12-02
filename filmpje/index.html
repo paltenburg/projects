@@ -138,8 +138,7 @@ small{color:#66685e;font-size:15px}
 <div id="episodes" hidden>
 <select id="season" hidden aria-hidden="true" tabindex="-1"></select>
 <select id="episode" hidden aria-hidden="true" tabindex="-1"></select>
-<button id="seasonPicker" class="episodePicker" type="button" aria-haspopup="dialog" aria-controls="choicePanel" aria-expanded="false" disabled>Seizoen ▾</button>
-<button id="episodePicker" class="episodePicker" type="button" aria-haspopup="dialog" aria-controls="choicePanel" aria-expanded="false" disabled>Aflevering ▾</button>
+<button id="episodePicker" class="episodePicker" type="button" aria-haspopup="dialog" aria-controls="choicePanel" aria-expanded="false" disabled>Seizoen / aflevering ▾</button>
 </div>
 <div id="playControls">
 <button id="previous" type="button" aria-label="Vorige aflevering" title="Vorige aflevering" disabled>|◀</button>
@@ -377,17 +376,16 @@ function previousEpisode(s,n){
  return previous;
 }
 function syncEpisodePickers(){
- ['season','episode'].forEach(function(kind){
-  var select=el(kind),button=el(kind+'Picker'),label=kind==='season'?'Seizoen':'Aflevering';
-  var opt=select.selectedIndex>=0?select.options[select.selectedIndex]:null;
-  button.textContent=label+(opt?' '+opt.textContent:'')+' ▾';
-  button.disabled=!current||current.type!=='series'||el('play').disabled||!select.options.length;
- });
+ var season=el('season'),episode=el('episode'),button=el('episodePicker');
+ var opt=episode.selectedIndex>=0?episode.options[episode.selectedIndex]:null;
+ var label=season.selectedIndex>=0?(Number(season.value)===0?'Specials':'Seizoen '+season.value):'Seizoen';
+ button.textContent=label+' · Aflevering'+(opt?' '+opt.textContent:'')+' ▾';
+ button.disabled=!current||current.type!=='series'||el('play').disabled||!season.options.length||!episode.options.length;
 }
 var openChoice=null;
 function closeChoice(restoreFocus){
  if(!openChoice)return;
- var trigger=el(openChoice+'Picker');
+ var trigger=el('episodePicker');
  if(openChoice==='episode')resetResultAvailability();
  openChoice=null;el('choiceOverlay').hidden=true;
  document.body.classList.remove('choiceOpen');trigger.setAttribute('aria-expanded','false');
@@ -425,7 +423,7 @@ function buildChoiceButtons(kind,choices){
   var label=kind==='season'?(item.season===0?'Specials (seizoen 0)':'Seizoen '+item.season):item.label.replace(/ \(geopend\)$/,'');
   if(count)label+=' · '+count+' geopend';
   var button=makeButton(list,'',function(){
-   var trigger=el(kind+'Picker');
+   var trigger=el('episodePicker');
    closeChoice(false);
    if(kind==='season'){
     if(Number(el('season').value)!==item.season){
@@ -506,7 +504,7 @@ function stepChoiceSeason(direction){
  (button.disabled?(selected||el('choiceClose')):button).focus();
 }
 function openEpisodeChoice(kind){
- var trigger=el(kind+'Picker'),select=el(kind);
+ var trigger=el('episodePicker'),select=el(kind);
  if(trigger.disabled||!select.options.length)return;
  closeChoice(false);
  openChoice=kind;trigger.setAttribute('aria-expanded','true');
@@ -517,7 +515,6 @@ function openEpisodeChoice(kind){
  list.scrollTop=0;
  (selected||list.getElementsByTagName('button')[0]||el('choiceClose')).focus();
 }
-el('seasonPicker').onclick=function(){openEpisodeChoice('season');};
 el('episodePicker').onclick=function(){openEpisodeChoice('episode');};
 el('choicePreviousSeason').onclick=function(){stepChoiceSeason(-1);};
 el('choiceNextSeason').onclick=function(){stepChoiceSeason(1);};
