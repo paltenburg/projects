@@ -906,6 +906,12 @@ body[data-layout="4"] h1,body[data-layout="5"] h1,body[data-layout="17"] h1{lett
 #confirmResetHistory p{margin:0 0 8px}
 #confirmResetHistory button{font-size:14px;min-height:40px;padding:7px 12px}
 #resetHistoryError{font-size:14px;color:#a12727}
+#videoDiagPanel{margin:28px 0 0;padding:16px;border:1px solid #888;border-radius:8px;font-size:15px;text-align:left}
+#videoDiagPanel h2{margin:0 0 8px;font-size:20px}
+#videoDiagPanel pre{font:14px/1.5 monospace;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;padding:10px;background:rgba(127,127,127,.09);margin:8px 0}
+#videoDiagPanel button{font-size:15px;min-height:44px;margin:4px 6px 4px 0}
+#videoDiagVideo{display:block;width:100%;max-height:300px;background:#000;margin-top:12px}
+#videoDiagLink{color:inherit;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -973,6 +979,17 @@ body[data-layout="4"] h1,body[data-layout="5"] h1,body[data-layout="17"] h1{lett
  <div id="aiTestInputRow"><input id="aiTestQuery" type="search" aria-label="AI-zoekopdracht" placeholder="Huidige zoekopdracht of tarantino first movie" maxlength="400"><button type="button" id="aiTestAll">Test alle</button><button type="button" id="aiTestStop" disabled>Stop</button></div>
  <div id="aiTestProviders"></div>
 </section>
+<section id="videoDiagPanel" aria-labelledby="videoDiagHeading" hidden>
+<h2 id="videoDiagHeading">Videodiagnostiek</h2>
+<p>Browserdetectie en openbare testvideo's. Een afspeeltest start alleen wanneer je op een testknop drukt.</p>
+<pre id="videoDiagCapabilities"></pre>
+<div id="videoDiagButtons"></div>
+<button id="videoDiagStop" type="button" disabled>Stop</button>
+<video id="videoDiagVideo" controls playsinline muted hidden></video>
+<pre id="videoDiagLog" role="status" aria-live="polite"></pre>
+<button id="videoDiagCopy" type="button">Kopieer diagnose</button>
+</section>
+<div style="text-align:right;font-size:12px;margin-top:12px"><a id="videoDiagLink" href="#videoDiagPanel" aria-expanded="false" aria-controls="videoDiagPanel">Videodiagnostiek</a></div>
 <div id="aiTestFooter"><a id="aiTestLink" href="#aiTestPanel" aria-controls="aiTestPanel" aria-expanded="false">AI-testpaneel</a></div>
 <div id="choiceOverlay" hidden>
  <div id="choicePanel" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
@@ -2405,6 +2422,130 @@ byId('aiTestAll').onclick=function(){
  next();
 };
 byId('aiTestStop').onclick=function(){batch=null;running.slice().forEach(function(row){var job=row.job;if(job){job.cancelled=true;if(job.xhr)job.xhr.abort();}});rows.forEach(function(row){if(!row.job)row.button.disabled=false;});busy();};
+})();
+
+</script>
+<script>
+
+(function(){
+'use strict';
+function el(id){return document.getElementById(id);}
+var panel=el('videoDiagPanel'),video=el('videoDiagVideo'),log=el('videoDiagLog'),run=null,library=null,results=[];
+var hlsUrl='https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
+var tests=[
+ {name:'MP4 (H.264)',url:'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'},
+ {name:'WebM',url:'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm'},
+ {name:'HLS native',url:hlsUrl},
+ {name:'HLS via hls.js / MSE',url:hlsUrl,js:true}
+];
+var formats=[
+ ['H.264 / AAC','video/mp4; codecs="avc1.42E01E, mp4a.40.2"'],
+ ['H.264 High','video/mp4; codecs="avc1.640028"'],
+ ['HEVC (hvc1)','video/mp4; codecs="hvc1.1.6.L93.B0"'],
+ ['HEVC (hev1)','video/mp4; codecs="hev1.1.6.L93.B0"'],
+ ['VP8','video/webm; codecs="vp8"'],
+ ['VP9','video/webm; codecs="vp9"'],
+ ['AV1','video/mp4; codecs="av01.0.08M.08"'],
+ ['AAC','audio/mp4; codecs="mp4a.40.2"'],
+ ['AC-3','audio/mp4; codecs="ac-3"'],
+ ['E-AC-3','audio/mp4; codecs="ec-3"'],
+ ['HLS','application/vnd.apple.mpegurl']
+];
+function detect(){
+ var mse=window.MediaSource||window.WebKitMediaSource,lines=[navigator.userAgent,'Scherm: '+screen.width+' × '+screen.height,'MSE: '+(mse?'aanwezig':'niet aanwezig'),'Native HLS / video.canPlayType / MSE.isTypeSupported:'];
+ formats.forEach(function(f){
+  var native='onbekend',supported='onbekend';
+  try{native=video.canPlayType(f[1])||'nee';}catch(e){}
+  try{if(mse&&mse.isTypeSupported)supported=mse.isTypeSupported(f[1])?'ja':'nee';}catch(e){}
+  lines.push(f[0]+': HTML5 '+native+' | MSE '+supported);
+ });
+ lines.push('Dit zijn browserclaims, geen bewijs van werkelijke decodering.');
+ el('videoDiagCapabilities').textContent=lines.join('\n');
+}
+function report(s){
+ if(!run)return;
+ var line=((Date.now()-run.start)/1000).toFixed(1)+' s · '+s;
+ run.lines.push(line);log.textContent=run.lines.join('\n');
+}
+function remember(r){results.push(r.name+'\n'+r.lines.join('\n'));}
+function cleanup(){
+ if(!run)return;
+ var r=run;run=null;
+ clearTimeout(r.timer);clearInterval(r.poll);
+ r.listeners.forEach(function(p){video.removeEventListener(p[0],p[1]);});
+ if(r.hls)try{r.hls.destroy();}catch(e){}
+ video.pause();video.removeAttribute('src');video.load();
+ el('videoDiagStop').disabled=true;
+}
+function finish(msg){if(!run)return;report(msg);remember(run);cleanup();}
+function listen(event,fn){video.addEventListener(event,fn);run.listeners.push([event,fn]);}
+function loadLibrary(done){
+ if(window.Hls){done(null);return;}
+ if(library){done('HLS-bibliotheek wordt nog geladen; probeer opnieuw.');return;}
+ var s=document.createElement('script');library=s;
+ s.src='https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js';
+ s.onload=function(){library=null;done(window.Hls?null:'Hls niet beschikbaar na laden');};
+ s.onerror=function(){library=null;s.parentNode.removeChild(s);done('Laden van hls.js mislukt');};
+ document.head.appendChild(s);
+}
+function start(test){
+ if(run)finish('Afgebroken voor nieuwe test');
+ video.hidden=false;video.muted=true;
+ var r={name:test.name,start:Date.now(),lines:[],listeners:[],timer:null,poll:null,hls:null,progress:false};
+ run=r;el('videoDiagStop').disabled=false;
+ report(test.name+' · '+test.url);
+ function play(){
+  try{
+   var p=video.play();
+   if(p&&p.catch)p.catch(function(e){if(run===r)report('play(): '+e.name+' · druk eventueel op play in de video');});
+  }catch(e){report('play(): '+e.message);}
+ }
+ ['loadedmetadata','canplay','playing','waiting','stalled'].forEach(function(event){
+  listen(event,function(){report(event+(event==='loadedmetadata'?' · '+video.videoWidth+'×'+video.videoHeight:''));});
+ });
+ listen('error',function(){
+  var err=video.error;
+  finish('MediaError '+(err?err.code:'?')+(err&&err.message?' · '+err.message:'')+' (1=afgebroken, 2=netwerk, 3=decode, 4=bron/formaat)');
+ });
+ listen('ended',function(){finish(video.currentTime>0?'GESLAAGD: video afgelopen':'Video afgelopen zonder meetbare voortgang');});
+ r.poll=setInterval(function(){
+  if(run!==r)return;
+  if(video.currentTime>=2&&!r.progress){r.progress=true;finish('GESLAAGD: afspeelpositie '+video.currentTime.toFixed(1)+' s · '+video.videoWidth+'×'+video.videoHeight);}
+ },250);
+ r.timer=setTimeout(function(){if(run===r)finish('TIME-OUT: geen twee seconden afspeelvoortgang binnen 30 s. readyState='+video.readyState+' · networkState='+video.networkState);},30000);
+ if(!test.js){video.src=test.url;play();return;}
+ report('hls.js 1.5.18 laden…');
+ loadLibrary(function(err){
+  if(run!==r)return;
+  if(err){finish(err);return;}
+  if(!window.Hls.isSupported()){finish('Hls.isSupported() = false: MSE/codec niet ondersteund');return;}
+  report('Hls.isSupported() = true');
+  try{
+   var instance=r.hls=new window.Hls({maxBufferLength:10});
+   instance.on(window.Hls.Events.ERROR,function(e,d){if(run!==r)return;if(d.fatal)finish('Fatale HLS-fout: '+d.type+' / '+d.details);else report('HLS: '+d.type+' / '+d.details);});
+   instance.on(window.Hls.Events.MEDIA_ATTACHED,function(){if(run===r)instance.loadSource(test.url);});
+   instance.on(window.Hls.Events.MANIFEST_PARSED,function(){if(run===r){report('Manifest gelezen');play();}});
+   instance.attachMedia(video);
+  }catch(e){finish('HLS initialisatie: '+e.message);}
+ });
+}
+tests.forEach(function(test){
+ var b=document.createElement('button');b.type='button';b.textContent=test.name;b.onclick=function(){start(test);};el('videoDiagButtons').appendChild(b);
+});
+el('videoDiagStop').onclick=function(){finish('Handmatig gestopt');};
+el('videoDiagLink').onclick=function(e){
+ e.preventDefault();panel.hidden=!panel.hidden;this.setAttribute('aria-expanded',String(!panel.hidden));
+ if(panel.hidden){if(run)finish('Paneel gesloten');}else{detect();panel.scrollIntoView();}
+};
+el('videoDiagCopy').onclick=function(){
+ var output=el('videoDiagCapabilities').textContent+'\n\n'+results.join('\n\n')+(run?'\n\n'+run.lines.join('\n'):'');
+ function fallback(){
+  var t=document.createElement('textarea');t.value=output;panel.appendChild(t);t.focus();t.select();
+  try{if(document.execCommand('copy')){t.parentNode.removeChild(t);return;}}catch(e){}
+  t.setAttribute('aria-label','Diagnose handmatig kopiëren');
+ }
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(output).catch(fallback);else fallback();
+};
 })();
 
 </script>
