@@ -939,6 +939,10 @@ body[data-layout="4"] h1,body[data-layout="5"] h1,body[data-layout="17"] h1{lett
 #search #searchSuggestions button:hover,#search #searchSuggestions button:focus{background:#e8edf5;color:#111;outline-offset:-3px}
 #searchSuggestions .suggestionType{font-size:13px;color:#666;margin-left:6px}
 #searchSuggestions .suggestionStatus{font-size:14px;color:#666;margin:8px 12px}
+/* Separate selection and quick playback controls; keep all play icons right-aligned. */
+body[data-layout] #providerList li{display:flex;align-items:stretch}
+body[data-layout] #providerList .providerSelect{flex:1 1 0;min-width:0;width:auto;margin-right:0}
+body[data-layout] #providerList .providerPlay{flex:0 0 48px;width:48px;min-width:48px;min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;margin-left:6px;font-size:20px;line-height:1;border:1px solid currentColor;border-radius:4px}
 </style>
 </head>
 <body>
@@ -1019,7 +1023,7 @@ body[data-layout="4"] h1,body[data-layout="5"] h1,body[data-layout="17"] h1{lett
 <div style="text-align:right;font-size:12px;margin-top:12px"><a id="videoDiagLink" href="#videoDiagPanel" aria-expanded="false" aria-controls="videoDiagPanel">Videodiagnostiek</a></div>
 <div id="aiTestFooter"><a id="aiTestLink" href="#aiTestPanel" aria-controls="aiTestPanel" aria-expanded="false">AI-testpaneel</a></div>
 <!-- Update this embedded version timestamp whenever index.html is changed. Do not derive it from the page load time. -->
-<p id="versionTimestamp" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Laatst gewijzigd: <time datetime="2026-12-02T19:26:54+01:00">02-12-2026 19:26</time></p>
+<p id="versionTimestamp" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Laatst gewijzigd: <time datetime="2026-12-02T19:36:30+01:00">02-12-2026 19:36</time></p>
 <div id="choiceOverlay" hidden>
  <div id="choicePanel" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
   <div id="choiceHeader"><h2 id="choiceTitle"><button id="choiceTitleButton" type="button" aria-label="Kies seizoen">Kies ▾</button></h2><div id="choiceHeaderActions"><button id="choicePreviousSeason" type="button" aria-label="Vorig seizoen" title="Vorig seizoen" hidden>◀</button><button id="choiceNextSeason" type="button" aria-label="Volgend seizoen" title="Volgend seizoen" hidden>▶</button><button id="choiceClose" type="button" aria-label="Sluiten">✕</button></div></div>
@@ -1539,13 +1543,24 @@ function renderProviderList(){
    label.appendChild(providerName);label.appendChild(document.createTextNode(providerText.slice(separator)));
   }
   var availability=document.createElement('span');availability.className='providerAvailability';availability.id='provider-status-'+opt.value;label.appendChild(availability);
-  b.appendChild(mark);b.appendChild(label);li.appendChild(b);list.appendChild(li);
+  b.className='providerSelect';
+  b.appendChild(mark);b.appendChild(label);li.appendChild(b);
+  var quickPlay=document.createElement('button');
+  quickPlay.type='button';quickPlay.className='providerPlay';quickPlay.textContent='▶';
+  var shortName=separator<0?providerText:providerText.slice(0,separator);
+  quickPlay.setAttribute('aria-label','Afspelen via '+shortName);quickPlay.title='Afspelen via '+shortName;
+  quickPlay.onclick=function(){
+   if(el('play').disabled||!current)return;
+   if(select.value!==opt.value){select.value=opt.value;select.onchange();}
+   el('play').onclick();
+  };
+  li.appendChild(quickPlay);list.appendChild(li);
   b.onclick=function(){select.value=opt.value;select.onchange();};
  })(select.options[i]);
  syncProviderList();
 }
 function syncProviderList(){
- var buttons=el('providerList').getElementsByTagName('button'),value=el('provider').value;
+ var buttons=el('providerList').querySelectorAll('button[data-provider]'),value=el('provider').value;
  for(var i=0;i<buttons.length;i++){
   var selected=buttons[i].getAttribute('data-provider')===value;
   buttons[i].setAttribute('aria-pressed',selected?'true':'false');
