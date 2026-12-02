@@ -45,6 +45,8 @@ label{display:inline-block;margin:8px 12px 8px 0}
 #choiceList{overflow-y:auto;min-height:0;flex:0 1 auto;padding:5px}
 #choiceList button{display:block;width:100%;text-align:left;margin:0 0 6px;white-space:normal;word-wrap:break-word}
 #choiceList button[aria-pressed="true"]{border-color:#86bd91;color:#a6d5ac}
+#choiceList .choiceWatched{color:#a6d5ac;font-size:.85em;margin-left:10px}
+#choiceList button[data-opened="true"]{background:#203326}
 body.choiceOpen{overflow:hidden}
 #playControls{display:flex;align-items:center;flex-shrink:0;margin:8px 0}
 #playControls button{font-size:22px;min-width:58px;margin-right:8px;line-height:1.2}
@@ -329,14 +331,29 @@ function openEpisodeChoice(kind){
  closeChoice(false);openChoice=kind;trigger.setAttribute('aria-expanded','true');
  text(el('choiceTitle'),kind==='season'?'Kies seizoen':'Kies aflevering');
  var list=el('choiceList'),selected=null;empty(list);
+ var entry=current&&history[current.id],opened={},seasonCounts={};
+ if(entry)historyItems(entry).forEach(function(item){
+  opened[item.season+':'+item.episode]=true;
+  seasonCounts[item.season]=(seasonCounts[item.season]||0)+1;
+ });
+ var season=Number(el('season').value);
  for(var i=0;i<select.options.length;i++)(function(opt){
-  var button=makeButton(list,(opt.selected?'✓ ':'')+opt.textContent,function(){
+  var wasOpened=kind==='episode'&&!!opened[season+':'+Number(opt.value)];
+  var count=kind==='season'?(seasonCounts[Number(opt.value)]||0):0;
+  var label=wasOpened?opt.textContent.replace(/ \(geopend\)$/,''):opt.textContent;
+  var button=makeButton(list,(opt.selected?'✓ ':'')+label,function(){
    var changed=select.value!==opt.value;
    select.value=opt.value;closeChoice(false);
    if(changed)select.onchange();
    syncEpisodePickers();trigger.focus();
   });
   button.setAttribute('aria-pressed',opt.selected?'true':'false');
+  if(wasOpened||count){
+   var mark=document.createElement('span');mark.className='choiceWatched';
+   mark.textContent=wasOpened?'● Eerder geopend':'· '+count+' '+(count===1?'aflevering geopend':'afleveringen geopend');
+   button.appendChild(mark);
+   if(wasOpened)button.setAttribute('data-opened','true');
+  }
   if(opt.selected)selected=button;
  })(select.options[i]);
  el('choiceOverlay').hidden=false;document.body.classList.add('choiceOpen');
