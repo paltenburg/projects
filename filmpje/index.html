@@ -47,6 +47,7 @@ small{color:#aaa;font-size:15px}
 <button id="next" type="button" aria-label="Volgende aflevering" title="Volgende aflevering" disabled>→</button>
 <p id="historyStatus" role="status"></p>
 </div>
+<div><button id="play" type="button" aria-label="Afspelen" title="Afspelen" style="font-size:26px;min-width:64px">▶</button></div>
 <label>Provider <select id="provider"><option value="sh" selected>VidSrc.sh — beste praktijktest, minder reclame · ondertiteling: taalvolgorde</option><option value="binge">BingeAPI — claimt reclamevrij · ondertiteling: 1 taal</option><option value="vidfast">VidFast — meerdere servers, instelbare player · ondertiteling: 1 taal</option><option value="apiplayer">APIPlayer — HLS, automatische serverwisseling · ondertiteling: EN bevestigd</option><option value="pk">VidSrc.pk — meer reclame · ondertiteling: handmatig</option><option value="auto">AutoEmbed — API beschikbaar, kwaliteit onbekend · taalvoorkeur onbekend</option><option value="viduki">Viduki — uitgebreide player, AI-upscaling optioneel · taalvoorkeur onbekend</option><option value="primesrc">PrimeSrc — instelbare bronvolgorde · taalvoorkeur onbekend</option></select></label>
 <div>
 <label>Ondertiteling <select id="subtitlePreference">
@@ -58,7 +59,6 @@ small{color:#aaa;font-size:15px}
 </select></label>
 <small id="subtitleSupport" role="status"></small>
 </div>
-<button id="play" type="button">Afspelen</button>
 <button id="checkProviders" type="button">Check beschikbaarheid</button>
 <div id="availability" hidden aria-live="polite">
 <p id="availabilityStatus" role="status"></p>
