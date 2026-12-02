@@ -49,6 +49,12 @@ small{color:#aaa;font-size:15px}
 </div>
 <label>Provider <select id="provider"><option value="sh" selected>VidSrc.sh — beste praktijktest, minder reclame</option><option value="pk">VidSrc.pk — meer reclame</option><option value="auto">AutoEmbed — API beschikbaar, kwaliteit onbekend</option><option value="binge">BingeAPI — claimt reclamevrij</option><option value="viduki">Viduki — uitgebreide player, AI-upscaling optioneel</option><option value="vidfast">VidFast — meerdere servers, instelbare player</option><option value="primesrc">PrimeSrc — instelbare bronvolgorde</option><option value="apiplayer">APIPlayer — HLS, automatische serverwisseling</option></select></label>
 <button id="play" type="button">Afspelen</button>
+<button id="checkProviders" type="button">Check beschikbaarheid</button>
+<div id="availability" hidden aria-live="polite">
+<p id="availabilityStatus" role="status"></p>
+<ul id="availableProviders"></ul>
+<small id="availabilityUnknown"></small>
+</div>
 <a id="direct" class="control" href="#" target="_blank" rel="noopener noreferrer" hidden>Open speler opnieuw</a>
 <button id="inline" type="button" hidden>Speel op deze pagina</button>
 <div id="screen"></div>
@@ -221,6 +227,65 @@ function get(url,done){
 }
 function empty(node){while(node.firstChild)node.removeChild(node.firstChild);}
 function text(node,value){node.textContent=value;}
+var availabilityToken=0;
+function resetAvailability(){
+ ++availabilityToken;
+ el('availability').hidden=true;
+ el('checkProviders').disabled=!current||el('play').disabled;
+ empty(el('availableProviders'));
+ text(el('availabilityStatus'),'');
+ text(el('availabilityUnknown'),'');
+}
+function checkAvailability(){
+ if(!current||el('play').disabled)return;
+ var type=current.type==='movie'?'movie':'tv',id=current.id;
+ var season=el('season').value,episode=el('episode').value;
+ if(!/^tt\d+$/.test(id)||type==='tv'&&(!/^\d+$/.test(season)||!/^\d+$/.test(episode)))return;
+ var token=++availabilityToken, path=type+'/'+id;
+ if(type==='tv')path+='/'+season+'/'+episode;
+ var list=el('availableProviders'), unknown=[];
+ var opts=el('provider').options;
+ for(var i=0;i<opts.length;i++)if(opts[i].value!=='sh')unknown.push(opts[i].textContent.split(' — ')[0]);
+ empty(list);
+ el('availability').hidden=false;
+ el('checkProviders').disabled=true;
+ text(el('availabilityStatus'),'Beschikbaarheid controleren...');
+ text(el('availabilityUnknown'),unknown.length?'Niet automatisch verifieerbaar: '+unknown.join(', ')+'.':'');
+ var xhr=new XMLHttpRequest(),done=false;
+ function finish(state,quality){
+  if(done)return;done=true;
+  if(token!==availabilityToken)return;
+  el('checkProviders').disabled=false;
+  if(state==='available'){
+   text(el('availabilityStatus'),'Beschikbaar volgens providercatalogus:');
+   var li=document.createElement('li');
+   makeButton(li,'VidSrc.sh'+(quality?' — '+quality:''),function(){
+    el('provider').value='sh';el('provider').onchange();el('play').focus();
+   },true);
+   list.appendChild(li);
+  }else if(state==='missing'){
+   text(el('availabilityStatus'),'VidSrc.sh meldt dat deze titel of aflevering niet beschikbaar is.');
+  }else{
+   text(el('availabilityStatus'),'VidSrc.sh: beschikbaarheid onbekend (API niet bereikbaar of onverwacht antwoord).');
+  }
+ }
+ try{
+  xhr.open('GET','https://vidsrc.sh/info/'+path+'.json',true);
+  xhr.timeout=8000;
+  xhr.onload=function(){
+   var data;
+   try{data=JSON.parse(xhr.responseText);}catch(e){finish('unknown');return;}
+   if(xhr.status===200&&Number(data.status_code)===200&&data.imdb_id===id&&
+      (type==='movie'?data.type==='movie':data.type==='episode'&&Number(data.season)===Number(season)&&Number(data.episode)===Number(episode))){
+    finish('available',typeof data.quality==='string'?data.quality:'');
+   }else if(xhr.status===404&&Number(data.status_code)===404){finish('missing');}
+   else finish('unknown');
+  };
+  xhr.onerror=xhr.ontimeout=xhr.onabort=function(){finish('unknown');};
+  xhr.send();
+ }catch(e){finish('unknown');}
+}
+el('checkProviders').onclick=checkAvailability;
 function stop(){
  empty(el('screen'));
  el('direct').hidden=true;
@@ -300,7 +365,7 @@ el('search').onsubmit=function(e){
  if(!q)return;
  var token=++generation,pending=2;
  resultCache={};updateSortButton();
- current=null;fromHistory=false;stop();el('detail').hidden=true;el('results').hidden=false;renderHistory();
+ current=null;fromHistory=false;resetAvailability();stop();el('detail').hidden=true;el('results').hidden=false;renderHistory();
  empty(el('movies'));empty(el('series'));row(el('movies'),'Zoeken...');row(el('series'),'Zoeken...');
  text(el('status'),'Zoeken naar '+q+'...');
  function search(type){
@@ -320,7 +385,7 @@ function choose(type,id,name,target,historyOrigin){
  el('historySection').hidden=true;
  videos=[];stop();el('results').hidden=true;el('detail').hidden=false;
  text(el('title'),name);el('episodes').hidden=type!=='series';
- el('play').disabled=type==='series';text(el('epstatus'),'');text(el('historyStatus'),'');el('next').disabled=true;
+ el('play').disabled=type==='series';resetAvailability();text(el('epstatus'),'');text(el('historyStatus'),'');el('next').disabled=true;
  el('back').focus();
  if(type==='movie')return;
  empty(el('season'));empty(el('episode'));
@@ -348,7 +413,7 @@ function choose(type,id,name,target,historyOrigin){
    el('season').value=String(target.season);
    if(el('season').value){fillEpisodes(target.episode);updateHistoryStatus();}else restoreNext();
   }else restoreNext();
-  el('play').disabled=false;
+  el('play').disabled=false;resetAvailability();
  });
 }
 function fillEpisodes(selected){
@@ -365,16 +430,16 @@ function fillEpisodes(selected){
  if(selected!=null)select.value=String(selected);
  if(!select.value)select.selectedIndex=0;
 }
-el('season').onchange=function(){stop();fillEpisodes();updateHistoryStatus();};
-el('episode').onchange=function(){stop();updateHistoryStatus();};
+el('season').onchange=function(){stop();fillEpisodes();updateHistoryStatus();resetAvailability();};
+el('episode').onchange=function(){stop();updateHistoryStatus();resetAvailability();};
 el('provider').onchange=function(){stop();try{localStorage.setItem('filmpje.provider.v2',el('provider').value);}catch(e){}};
 el('next').onclick=function(){
  var n=nextEpisode(Number(el('season').value),Number(el('episode').value));
- if(!n)return;stop();el('season').value=String(n.season);fillEpisodes(n.episode);updateHistoryStatus();el('play').focus();
+ if(!n)return;stop();el('season').value=String(n.season);fillEpisodes(n.episode);updateHistoryStatus();resetAvailability();el('play').focus();
 };
 el('back').onclick=function(){
  var historyId=fromHistory&&current?current.id:null;
- ++generation;stop();current=null;el('detail').hidden=true;el('results').hidden=fromHistory;
+ ++generation;stop();current=null;resetAvailability();el('detail').hidden=true;el('results').hidden=fromHistory;
  fromHistory=false;renderHistory();
  if(historyId){var b=el('history-'+historyId);if(b)b.focus();else el('query').focus();}
  else if(lastButton)lastButton.focus();
