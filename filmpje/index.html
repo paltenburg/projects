@@ -45,12 +45,17 @@ label{display:inline-block;margin:8px 12px 8px 0}
 #episodes .episodePicker{display:inline-block;margin:8px 12px 8px 0;max-width:100%;text-align:left;white-space:normal;word-wrap:break-word}
 #episodes .episodePicker:disabled{opacity:.5}
 #choiceOverlay{position:fixed;z-index:1000;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px}
-#choicePanel{background:#1b1b1b;border:1px solid #777;border-radius:8px;width:100%;min-width:0;max-height:90vh;display:flex;flex-direction:column;padding:16px}
+#choicePanel{background:#1b1b1b;border:1px solid #777;border-radius:8px;width:100%;max-width:680px;min-width:0;max-height:90vh;display:flex;flex-direction:column;padding:16px}
 #choiceHeader{display:flex;align-items:center;justify-content:space-between;flex-shrink:0;margin-bottom:12px}
-#choiceHeader h2{margin:0 12px 0 0}
-#choiceList{overflow-y:auto;min-height:0;flex:0 1 auto;padding:5px;display:grid;grid-template-columns:1fr;grid-auto-flow:column;grid-gap:8px;align-content:start}
-#choiceList button{display:block;width:100%;min-width:0;text-align:left;margin:0;white-space:normal;word-wrap:break-word}
-#choiceList .choiceSeasonHeading{margin:0;padding:8px 4px 2px;font-size:19px;color:#ddd;align-self:end}
+#choiceHeader h2{margin:0 12px 0 0;min-width:0}
+#choiceHeaderActions{display:flex;align-items:center;flex-shrink:0}
+#choiceHeaderActions button+button{margin-left:8px}
+#choiceOtherSeason{font-size:16px}
+#choiceList{overflow-y:auto;min-height:0;flex:0 1 auto;padding:5px;display:grid;grid-template-columns:1fr;grid-auto-flow:column;grid-gap:8px;align-content:start;grid-auto-rows:72px}
+#choiceList button{display:flex;align-items:center;width:100%;height:72px;min-height:72px;min-width:0;text-align:left;margin:0;padding:8px 12px;line-height:1.25;overflow:hidden}
+#choiceList .choiceText{flex:1;min-width:0;overflow:hidden;max-height:2.5em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;word-wrap:break-word}
+#choiceList .choiceWatched{flex-shrink:0}
+@media(max-width:500px){#choiceHeader{flex-wrap:wrap}#choiceHeaderActions{margin-top:4px}}
 #choiceList button[aria-pressed="true"]{border-color:#86bd91;color:#a6d5ac}
 #choiceList .choiceWatched{color:#a6d5ac;font-size:.85em;margin-left:10px}
 #choiceList button[data-opened="true"]{background:#203326}
@@ -120,7 +125,7 @@ small{color:#aaa;font-size:15px}
 </section>
 <div id="choiceOverlay" hidden>
  <div id="choicePanel" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
-  <div id="choiceHeader"><h2 id="choiceTitle">Kies</h2><button id="choiceClose" type="button" aria-label="Sluiten">✕</button></div>
+  <div id="choiceHeader"><h2 id="choiceTitle">Kies</h2><div id="choiceHeaderActions"><button id="choiceOtherSeason" type="button" hidden>Ander seizoen</button><button id="choiceClose" type="button" aria-label="Sluiten">✕</button></div></div>
   <div id="choiceList"></div>
  </div>
 </div>
@@ -334,73 +339,57 @@ function closeChoice(restoreFocus){
  if(restoreFocus&&!trigger.disabled)trigger.focus();
 }
 function layoutChoiceColumns(){
- var list=el('choiceList'),items=list.children,count=items.length;
- var width=list.clientWidth-10;
- var maxColumns=width<560?1:Math.max(1,Math.floor((width+8)/258));
- maxColumns=Math.max(1,Math.min(maxColumns,count));
- function place(rows,apply){
-  var row=1,col=1;
+ var list=el('choiceList'),panel=el('choicePanel'),items=list.children,count=items.length;
+ function place(columns){
+  var rows=Math.max(1,Math.ceil(count/columns));
+  panel.style.maxWidth=columns===1?'680px':'1040px';
+  list.style.gridTemplateRows='repeat('+rows+',72px)';
+  list.style.gridTemplateColumns='repeat('+columns+',minmax(0,1fr))';
   for(var i=0;i<count;i++){
-   // Keep a season heading together with at least its first episode.
-   if(items[i].className==='choiceSeasonHeading'&&row===rows&&rows>1&&i+1<count){col++;row=1;}
-   if(apply){
-    items[i].style.gridRowStart=String(row);
-    items[i].style.gridColumnStart=String(col);
-    items[i].setAttribute('data-row',row);
-    items[i].setAttribute('data-col',col);
-   }
-   if(++row>rows){row=1;col++;}
+   var row=i%rows+1,col=Math.floor(i/rows)+1;
+   items[i].style.gridRowStart=String(row);items[i].style.gridColumnStart=String(col);
+   items[i].setAttribute('data-row',row);items[i].setAttribute('data-col',col);
   }
-  return count?(row===1?col-1:col):1;
  }
- for(var columns=1;columns<=maxColumns;columns++){
-  var rows=Math.max(openChoice==='episode'?2:1,Math.ceil(count/columns));
-  while(place(rows,false)>columns)rows++;
-  var usedColumns=place(rows,true);
-  list.style.gridTemplateRows='repeat('+rows+',auto)';
-  list.style.gridTemplateColumns='repeat('+usedColumns+',minmax(0,1fr))';
-  if(list.scrollHeight<=list.clientHeight+2)return true;
- }
- return false;
+ place(1);
+ if(count>1&&el('choiceOverlay').clientWidth>=760&&list.scrollHeight>list.clientHeight+2)place(2);
 }
-function buildChoiceButtons(kind,choices,multiSeason){
+var returnToEpisodeChoice=false;
+function buildChoiceButtons(kind,choices){
  var list=el('choiceList'),selected=null;empty(list);
  var entry=current&&history[current.id],opened={},seasonCounts={};
  if(entry)historyItems(entry).forEach(function(item){
   opened[item.season+':'+item.episode]=true;
   seasonCounts[item.season]=(seasonCounts[item.season]||0)+1;
  });
- var season=Number(el('season').value),episode=Number(el('episode').value),lastSeason=null;
+ var season=Number(el('season').value),episode=Number(el('episode').value);
  choices.forEach(function(item){
-  if(kind==='episode'&&lastSeason!==item.season){
-   var heading=document.createElement('h3');
-   heading.className='choiceSeasonHeading';heading.textContent='Seizoen '+item.season;
-   list.appendChild(heading);lastSeason=item.season;
-  }
-  var isSelected=kind==='season'?item.season===season:item.season===season&&item.episode===episode;
+  var isSelected=kind==='season'?item.season===season:item.episode===episode;
   var wasOpened=kind==='episode'&&!!opened[item.season+':'+item.episode];
   var count=kind==='season'?(seasonCounts[item.season]||0):0;
-  var label=item.label.replace(/ \(geopend\)$/,'');
-  if(multiSeason)label='S'+item.season+' E'+label;
-  var button=makeButton(list,(isSelected?'✓ ':'')+label,function(){
+  var label=kind==='season'?(item.season===0?'Specials (seizoen 0)':'Seizoen '+item.season):item.label.replace(/ \(geopend\)$/,'');
+  if(count)label+=' · '+count+' geopend';
+  var button=makeButton(list,'',function(){
+   var reopen=kind==='season'&&returnToEpisodeChoice;
    var trigger=el(kind+'Picker');
-   closeChoice(false);
+   closeChoice(false);returnToEpisodeChoice=false;
    if(kind==='season'){
     if(Number(el('season').value)!==item.season){
      el('season').value=String(item.season);el('season').onchange();
     }
-   }else if(Number(el('season').value)!==item.season||Number(el('episode').value)!==item.episode){
-    stop();el('season').value=String(item.season);fillEpisodes(item.episode);
-    updateHistoryStatus();resetAvailability();syncDetailNav();
+   }else if(Number(el('episode').value)!==item.episode){
+    el('episode').value=String(item.episode);el('episode').onchange();
    }
-   syncEpisodePickers();trigger.focus();
+   syncEpisodePickers();
+   if(reopen)openEpisodeChoice('episode');else trigger.focus();
   });
+  var title=document.createElement('span');title.className='choiceText';title.textContent=(isSelected?'✓ ':'')+label;button.appendChild(title);
+  button.title=label+(wasOpened?' · Eerder geopend':'');
+  button.setAttribute('aria-label',button.title);
   button.setAttribute('aria-pressed',isSelected?'true':'false');
-  if(wasOpened||count){
-   var mark=document.createElement('span');mark.className='choiceWatched';
-   mark.textContent=wasOpened?'● Eerder geopend':'· '+count+' '+(count===1?'aflevering geopend':'afleveringen geopend');
-   button.appendChild(mark);
-   if(wasOpened)button.setAttribute('data-opened','true');
+  if(wasOpened){
+   var mark=document.createElement('span');mark.className='choiceWatched';mark.textContent='●';mark.setAttribute('aria-hidden','true');
+   button.appendChild(mark);button.setAttribute('data-opened','true');
   }
   if(isSelected)selected=button;
  });
@@ -412,45 +401,24 @@ function populateChoice(kind){
   var opt=select.options[i];
   choices.push({season:kind==='season'?Number(opt.value):season,episode:kind==='episode'?Number(opt.value):null,label:opt.textContent});
  }
- var selected=buildChoiceButtons(kind,choices,false);
- var fits=layoutChoiceColumns();
- if(kind==='episode'&&fits&&videos.length){
-  var seasons=seriesSeasons(videos).filter(function(s){return s!==season;});
-  // Prefer adjacent seasons, but display every included season in chronological order.
-  seasons.sort(function(a,b){return Math.abs(a-season)-Math.abs(b-season)||a-b;});
-  var list=el('choiceList'),overlay=el('choiceOverlay');
-  var maxPossible=Math.max(1,Math.floor((list.clientWidth+8)/258))*Math.ceil(overlay.clientHeight/48);
-  var added=false;
-  for(var j=0;j<seasons.length;j++){
-   var s=seasons[j],seen={},extra=[];
-   videos.filter(function(v){return v.season===s;}).sort(function(a,b){return a.episode-b.episode;}).forEach(function(v){
-    if(seen[v.episode])return;seen[v.episode]=true;
-    extra.push({season:s,episode:v.episode,label:String(v.episode)+(v.title?' - '+v.title:'')});
-   });
-   if(!extra.length||choices.length+extra.length>maxPossible)continue;
-   var candidate=choices.concat(extra).sort(function(a,b){return a.season-b.season||a.episode-b.episode;});
-   var candidateSelected=buildChoiceButtons(kind,candidate,true);
-   if(layoutChoiceColumns()){
-    choices=candidate;selected=candidateSelected;added=true;
-   }else{
-    selected=buildChoiceButtons(kind,choices,added);layoutChoiceColumns();
-   }
-  }
-  text(el('choiceTitle'),added?'Kies seizoen en aflevering':'Kies aflevering');
- }
+ if(kind==='season')choices.sort(function(a,b){
+  if(a.season===0&&b.season!==0)return 1;
+  if(b.season===0&&a.season!==0)return -1;
+  return a.season-b.season;
+ });
+ var selected=buildChoiceButtons(kind,choices);
+ layoutChoiceColumns();
  return selected;
 }
-window.addEventListener('resize',function(){
- if(openChoice){
-  var selected=populateChoice(openChoice);
-  (selected||el('choiceList').getElementsByTagName('button')[0]||el('choiceClose')).focus();
- }
-});
-function openEpisodeChoice(kind){
+window.addEventListener('resize',function(){if(openChoice)layoutChoiceColumns();});
+function openEpisodeChoice(kind,fromEpisode){
  var trigger=el(kind+'Picker'),select=el(kind);
  if(trigger.disabled||!select.options.length)return;
- closeChoice(false);openChoice=kind;trigger.setAttribute('aria-expanded','true');
- text(el('choiceTitle'),kind==='season'?'Kies seizoen':'Kies aflevering');
+ closeChoice(false);returnToEpisodeChoice=!!fromEpisode;
+ openChoice=kind;trigger.setAttribute('aria-expanded','true');
+ var season=Number(el('season').value);
+ text(el('choiceTitle'),kind==='season'?'Kies seizoen':(season===0?'Specials':'Seizoen '+season)+' — kies aflevering');
+ el('choiceOtherSeason').hidden=kind!=='episode'||el('season').options.length<2;
  el('choiceOverlay').hidden=false;document.body.classList.add('choiceOpen');
  var selected=populateChoice(kind),list=el('choiceList');
  list.scrollTop=0;
@@ -458,19 +426,23 @@ function openEpisodeChoice(kind){
 }
 el('seasonPicker').onclick=function(){openEpisodeChoice('season');};
 el('episodePicker').onclick=function(){openEpisodeChoice('episode');};
-el('choiceClose').onclick=function(){closeChoice(true);};
-el('choiceOverlay').onclick=function(e){if(e.target===el('choiceOverlay'))closeChoice(true);};
+el('choiceOtherSeason').onclick=function(){openEpisodeChoice('season',true);};
+el('choiceClose').onclick=function(){closeChoice(true);returnToEpisodeChoice=false;};
+el('choiceOverlay').onclick=function(e){if(e.target===el('choiceOverlay')){closeChoice(true);returnToEpisodeChoice=false;}};
 document.addEventListener('keydown',function(e){
  if(!openChoice)return;
  var code=e.keyCode||e.which,key=e.key;
  if(key==='Escape'||key==='Backspace'||key==='GoBack'||key==='BrowserBack'||code===27||code===8||code===461||code===10009){
-  e.preventDefault();e.stopPropagation();closeChoice(true);return;
+  e.preventDefault();e.stopPropagation();closeChoice(true);returnToEpisodeChoice=false;return;
  }
- var list=el('choiceList'),buttons=list.getElementsByTagName('button'),controls=[el('choiceClose')];
+ var list=el('choiceList'),buttons=list.getElementsByTagName('button'),headers=[];
+ if(!el('choiceOtherSeason').hidden)headers.push(el('choiceOtherSeason'));
+ headers.push(el('choiceClose'));
+ var controls=headers.slice(),first=headers.length;
  for(var i=0;i<buttons.length;i++)controls.push(buttons[i]);
  var index=controls.indexOf(document.activeElement),next=index;
  if(key==='Tab'||code===9){
-  next=index<0?1:(index+(e.shiftKey?-1:1)+controls.length)%controls.length;
+  next=index<0?first:(index+(e.shiftKey?-1:1)+controls.length)%controls.length;
  }else{
   var dx=0,dy=0;
   if(key==='ArrowUp'||code===38)dy=-1;
@@ -478,10 +450,12 @@ document.addEventListener('keydown',function(e){
   else if(key==='ArrowLeft'||code===37)dx=-1;
   else if(key==='ArrowRight'||code===39)dx=1;
   else return;
-  if(index<=0)next=dy<0?0:1;
-  else{
+  if(index<first){
+   if(dy>0)next=Math.min(controls.length-1,first);
+   else if(dx)next=Math.max(0,Math.min(first-1,index+dx));
+  }else{
    var row=Number(controls[index].getAttribute('data-row')),col=Number(controls[index].getAttribute('data-col')),best=Infinity;
-   for(var j=1;j<controls.length;j++){
+   for(var j=first;j<controls.length;j++){
     var dr=Number(controls[j].getAttribute('data-row'))-row,dc=Number(controls[j].getAttribute('data-col'))-col;
     if(dy&&(dc!==0||dr*dy<=0))continue;
     if(dx&&dc*dx<=0)continue;
