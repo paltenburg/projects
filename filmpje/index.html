@@ -46,7 +46,7 @@ small{color:#aaa;font-size:15px}
 <button id="next" type="button" disabled>Volgende aflevering</button>
 <p id="historyStatus" role="status"></p>
 </div>
-<label>Provider <select id="provider"><option value="sh" selected>VidSrc.sh</option><option value="pk">VidSrc.pk</option><option value="auto">AutoEmbed</option><option value="binge">BingeAPI</option><option value="viduki">Viduki</option></select></label>
+<label>Provider <select id="provider"><option value="sh" selected>VidSrc.sh</option><option value="pk">VidSrc.pk</option><option value="auto">AutoEmbed</option><option value="binge">BingeAPI</option><option value="viduki">Viduki</option><option value="vidfast">VidFast</option><option value="primesrc">PrimeSrc</option><option value="apiplayer">APIPlayer</option></select></label>
 <button id="play" type="button">Afspelen</button>
 <a id="direct" class="control" href="#" target="_blank" rel="noopener noreferrer" hidden>Open speler opnieuw</a>
 <button id="inline" type="button" hidden>Speel op deze pagina</button>
@@ -351,11 +351,18 @@ el('back').onclick=function(){
 el('play').onclick=function(){
  if(!current)return;
  var provider=el('provider').value;
- var bases={pk:'https://embed.vidsrc.pk/',sh:'https://vidsrc.sh/embed/',auto:'https://player.autoembed.app/embed/',binge:'https://bingeapi.st/embed/',viduki:'https://www.viduki.net/1/'};
- var url=bases[provider]+(current.type==='movie'?(provider==='pk'?'movies/':'movie/'):'tv/')+current.id;
- if(current.type==='series'){
-  if(!el('season').value||!el('episode').value)return;
-  url+='/'+el('season').value+'/'+el('episode').value;
+ var type=current.type==='movie'?'movie':'tv';
+ var season=el('season').value, episode=el('episode').value;
+ if(type==='tv'&&(!season||!episode))return;
+ var bases={pk:'https://embed.vidsrc.pk/',sh:'https://vidsrc.sh/embed/',auto:'https://player.autoembed.app/embed/',binge:'https://bingeapi.st/embed/',viduki:'https://www.viduki.net/1/',vidfast:'https://vidfast.vc/',apiplayer:'https://apiplayer.ru/embed/'};
+ var url;
+ if(provider==='primesrc'){
+  url='https://primesrc.me/embed/'+type+'?imdb='+encodeURIComponent(current.id);
+  if(type==='tv')url+='&season='+encodeURIComponent(season)+'&episode='+encodeURIComponent(episode);
+ }else{
+  if(!bases[provider])return;
+  url=bases[provider]+(provider==='pk'&&type==='movie'?'movies':type)+'/'+current.id;
+  if(type==='tv')url+='/'+season+'/'+episode;
  }
  stop();
  el('direct').href=url;el('direct').hidden=false;
