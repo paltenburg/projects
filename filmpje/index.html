@@ -7,7 +7,7 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0 auto;padding:24px;max-width:1000px;background:#111;color:#eee;font:20px/1.5 Arial,sans-serif}
-h1{font-size:30px;margin:0 0 16px}h2{font-size:24px;margin:22px 0 8px}
+h1{font-size:30px;margin:0 0 16px}h1 a{color:inherit;text-decoration:none}h1 a:hover{text-decoration:underline}h2{font-size:24px;margin:22px 0 8px}
 input,button,select,a.control{font:inherit;color:#eee;background:#262626;border:1px solid #777;border-radius:4px;padding:10px 14px;min-height:48px}
 button,a.control{cursor:pointer}a.control{display:inline-block;text-decoration:none}
 button:focus,input:focus,select:focus,a:focus{outline:3px solid #f5d76e;outline-offset:2px}
@@ -25,7 +25,7 @@ small{color:#aaa;font-size:15px}
 </style>
 </head>
 <body>
-<h1>Filmpje</h1>
+<h1><a id="home" href="./" aria-label="Filmpje – terug naar begin">Filmpje</a></h1>
 <form id="search">
 <input id="query" type="search" placeholder="Zoek een film of serie" aria-label="Titel" autocomplete="off" required>
 <button type="submit">Zoek</button>
@@ -38,13 +38,13 @@ small{color:#aaa;font-size:15px}
 </main>
 <section id="historySection" hidden><h2>Kijkgeschiedenis</h2><ul id="historyList"></ul></section>
 <section id="detail" hidden>
-<button id="back" type="button">Terug naar resultaten</button>
-<h2 id="title"></h2>
+<h2 id="title" tabindex="-1"></h2>
 <div id="episodes" hidden>
 <label>Seizoen <select id="season"></select></label>
 <label>Aflevering <select id="episode"></select></label>
 <span id="epstatus" role="status"></span>
-<button id="next" type="button" disabled>Volgende aflevering</button>
+<button id="previous" type="button" aria-label="Vorige aflevering" title="Vorige aflevering" disabled>←</button>
+<button id="next" type="button" aria-label="Volgende aflevering" title="Volgende aflevering" disabled>→</button>
 <p id="historyStatus" role="status"></p>
 </div>
 <label>Provider <select id="provider"><option value="sh" selected>VidSrc.sh — beste praktijktest, minder reclame · ondertiteling: taalvolgorde</option><option value="binge">BingeAPI — claimt reclamevrij · ondertiteling: 1 taal</option><option value="vidfast">VidFast — meerdere servers, instelbare player · ondertiteling: 1 taal</option><option value="apiplayer">APIPlayer — HLS, automatische serverwisseling · ondertiteling: EN bevestigd</option><option value="pk">VidSrc.pk — meer reclame · ondertiteling: handmatig</option><option value="auto">AutoEmbed — API beschikbaar, kwaliteit onbekend · taalvoorkeur onbekend</option><option value="viduki">Viduki — uitgebreide player, AI-upscaling optioneel · taalvoorkeur onbekend</option><option value="primesrc">PrimeSrc — instelbare bronvolgorde · taalvoorkeur onbekend</option></select></label>
@@ -202,10 +202,27 @@ function nextEpisode(s,n){
  }
  return next;
 }
+function previousEpisode(s,n){
+ if(!videos.length){
+  if(n>1)return {season:s,episode:n-1};
+  // Zonder metadata is het aantal afleveringen in een vorig seizoen onbekend.
+  return null;
+ }
+ var previous=null;
+ for(var i=0;i<videos.length;i++){
+  var v=videos[i];
+  if(v.season===0&&s!==0)continue;
+  if(v.season<s||(v.season===s&&v.episode<n)){
+   if(!previous||v.season>previous.season||(v.season===previous.season&&v.episode>previous.episode))previous=v;
+  }
+ }
+ return previous;
+}
 function updateHistoryStatus(){
  if(!current||current.type!=='series')return;
  var entry=history[current.id], s=Number(el('season').value), n=Number(el('episode').value);
  el('next').disabled=!el('episode').value||!nextEpisode(s,n);
+ el('previous').disabled=!el('episode').value||!previousEpisode(s,n);
  var msg=entry?'Laatst geopend: S'+entry.season+' E'+entry.episode+'.':'';
  if(entry&&!nextEpisode(entry.season,entry.episode))msg+=' Geen volgende aflevering bekend.';
  if(!storageOK)msg+=' Kijkgeschiedenis kan niet permanent worden opgeslagen.';
@@ -467,8 +484,8 @@ function choose(type,id,name,target,historyOrigin){
  el('historySection').hidden=true;
  videos=[];stop();el('results').hidden=true;el('detail').hidden=false;
  text(el('title'),name);el('episodes').hidden=type!=='series';
- el('play').disabled=type==='series';resetAvailability();text(el('epstatus'),'');text(el('historyStatus'),'');el('next').disabled=true;
- el('back').focus();
+ el('play').disabled=type==='series';resetAvailability();text(el('epstatus'),'');text(el('historyStatus'),'');el('next').disabled=true;el('previous').disabled=true;
+ el('title').focus();
  if(type==='movie')return;
  empty(el('season'));empty(el('episode'));
  text(el('epstatus'),'Afleveringen laden...');
@@ -515,16 +532,26 @@ function fillEpisodes(selected){
 el('season').onchange=function(){stop();fillEpisodes();updateHistoryStatus();resetAvailability();};
 el('episode').onchange=function(){stop();updateHistoryStatus();resetAvailability();};
 el('provider').onchange=function(){stop();try{localStorage.setItem('filmpje.provider.v2',el('provider').value);}catch(e){}updateSubtitleSupport();};
-el('next').onclick=function(){
- var n=nextEpisode(Number(el('season').value),Number(el('episode').value));
- if(!n)return;stop();el('season').value=String(n.season);fillEpisodes(n.episode);updateHistoryStatus();resetAvailability();el('play').focus();
-};
-el('back').onclick=function(){
- var historyId=fromHistory&&current?current.id:null;
- ++generation;stop();current=null;resetAvailability();el('detail').hidden=true;el('results').hidden=fromHistory;
- fromHistory=false;renderHistory();
- if(historyId){var b=el('history-'+historyId);if(b)b.focus();else el('query').focus();}
- else if(lastButton)lastButton.focus();
+function moveEpisode(direction){
+ if(!current||current.type!=='series'||el('play').disabled)return;
+ var s=Number(el('season').value),n=Number(el('episode').value);
+ var target=direction<0?previousEpisode(s,n):nextEpisode(s,n);
+ if(!target)return;
+ stop();el('season').value=String(target.season);fillEpisodes(target.episode);updateHistoryStatus();resetAvailability();
+ var button=el(direction<0?'previous':'next');
+ if(button.disabled)el('episode').focus();
+}
+el('previous').onclick=function(){moveEpisode(-1);};
+el('next').onclick=function(){moveEpisode(1);};
+el('home').onclick=function(e){
+ e.preventDefault();
+ ++generation;stop();current=null;videos=[];fromHistory=false;lastButton=null;
+ resetAvailability();el('detail').hidden=true;el('results').hidden=true;
+ el('query').value='';text(el('status'),'');empty(el('movies'));empty(el('series'));
+ resultCache={};sortMode=0;updateSortButton();
+ expandedHistory={};expandedEpisodes={};showAllHistory=false;renderHistory();
+ el('home').focus();
+ window.scrollTo(0,0);
 };
 el('play').onclick=function(){
  if(!current)return;
