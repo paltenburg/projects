@@ -889,6 +889,13 @@ body[data-layout="20"]{font-variation-settings:"ROND" 20}
 /* Allo has tight display spacing already; avoid additional negative logo tracking. */
 body[data-layout] h1{letter-spacing:normal}
 body[data-layout="4"] h1,body[data-layout="5"] h1,body[data-layout="17"] h1{letter-spacing:1px}
+
+#resultsToolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;grid-column:1/-1}
+#aiSearch{font-size:15px;min-height:40px;padding:8px 12px}
+#aiResults{grid-column:1/-1;margin-top:12px}
+#aiSearchStatus{font-size:14px;opacity:.85;margin:8px 0}
+#aiTestFooter{margin:18px 0 0;text-align:right;font-size:12px}
+#aiTestLink{color:inherit;opacity:.7;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -899,9 +906,10 @@ body[data-layout="4"] h1,body[data-layout="5"] h1,body[data-layout="17"] h1{lett
 </form>
 <p id="status" role="status" aria-live="polite"></p>
 <main id="results" hidden>
-<button id="sortResults" type="button" aria-label="Sorteer zoekresultaten" disabled>Sortering: relevantie</button>
+<div id="resultsToolbar"><button id="sortResults" type="button" aria-label="Sorteer zoekresultaten" disabled>Sortering: relevantie</button><button id="aiSearch" type="button" title="Verstuur de zoekopdracht naar een externe AI-dienst">AI-resultaten</button></div>
 <section><h2>Series</h2><ul id="series"></ul></section>
 <section><h2>Films</h2><ul id="movies"></ul></section>
+<section id="aiResults" hidden><h2>AI-resultaten</h2><p id="aiSearchStatus" role="status"></p><ul id="aiResultList"></ul></section>
 </main>
 <div id="historyArea">
 <section id="historySection" hidden><h2>Kijkgeschiedenis</h2><ul id="historyList"></ul></section>
@@ -948,12 +956,13 @@ body[data-layout="4"] h1,body[data-layout="5"] h1,body[data-layout="17"] h1{lett
 <small>Externe spelers kunnen advertenties tonen. Gebruik alleen bronnen waarvoor je kijkrechten hebt.</small>
 </section>
 <footer id="layoutFooter"><button id="cycleLayout" type="button" aria-label="Volgende layout">Layout 1/20 ↻</button></footer>
-<section id="aiTestPanel" aria-labelledby="aiTestHeading">
+<section id="aiTestPanel" aria-labelledby="aiTestHeading" hidden>
  <h2 id="aiTestHeading">AI-resultaten · testpaneel</h2>
  <p class="aiHint">Experimenteel. Test openbare LLM-API's zonder persoonlijke sleutel. Alleen bij een test wordt de zoekterm naar de gekozen dienst verstuurd. Gebruik geen persoonlijke gegevens.</p>
  <div id="aiTestInputRow"><input id="aiTestQuery" type="search" aria-label="AI-zoekopdracht" placeholder="Huidige zoekopdracht of tarantino first movie" maxlength="400"><button type="button" id="aiTestAll">Test alle</button><button type="button" id="aiTestStop" disabled>Stop</button></div>
  <div id="aiTestProviders"></div>
 </section>
+<div id="aiTestFooter"><a id="aiTestLink" href="#aiTestPanel" aria-controls="aiTestPanel" aria-expanded="false">AI-testpaneel</a></div>
 <div id="choiceOverlay" hidden>
  <div id="choicePanel" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
   <div id="choiceHeader"><h2 id="choiceTitle"><button id="choiceTitleButton" type="button" aria-label="Kies seizoen">Kies ▾</button></h2><div id="choiceHeaderActions"><button id="choicePreviousSeason" type="button" aria-label="Vorig seizoen" title="Vorig seizoen" hidden>◀</button><button id="choiceNextSeason" type="button" aria-label="Volgend seizoen" title="Volgend seizoen" hidden>▶</button><button id="choiceClose" type="button" aria-label="Sluiten">✕</button></div></div>
@@ -1789,6 +1798,7 @@ el('sortResults').onclick=function(){
  ['movie','series'].forEach(function(type){
   var cached=resultCache[type];if(cached)showResults(type,cached.data,cached.error);
  });
+ if(!aiRun&&aiSearchCache[searchQuery])renderAiResults(searchQuery);
  syncResultsNav();
 };
 function showResults(type,data,error){
@@ -1841,7 +1851,135 @@ function submitSearch(q){
   showSearch(q,false,sortMode,{});writeNav('results');
  }
 }
+
+var aiProviders=[
+ {name:'Free.ai',url:'https://api.free.ai/v1/chat/completions',model:'qwen7b',wait:0},
+ {name:'Pollinations',url:'https://text.pollinations.ai/openai',model:'openai-fast',wait:45000},
+ {name:'OVHcloud',url:'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions',model:'Olala-v1.0-mini-7A1B',wait:30000}
+];
+var aiSearchCache=Object.create(null),aiCooldown=Object.create(null),aiRun=null;
+function stopAiSearch(){
+ var run=aiRun;aiRun=null;
+ if(run&&run.xhr){try{run.xhr.abort();}catch(e){}}
+ el('aiSearch').disabled=false;
+}
+function aiNormalized(s){
+ s=String(s||'').toLowerCase();
+ if(s.normalize)s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ return s.replace(/[\s\W_]+/g,'');
+}
+function aiMatch(item,meta){
+ if(!meta||!/^tt\d{5,12}$/.test(meta.imdb_id||meta.id||''))return false;
+ var names=[meta.name,meta.title,meta.original_title,meta.originalName],matched=false;
+ for(var j=0;j<names.length;j++)if(names[j]&&aiNormalized(names[j])===aiNormalized(item.title))matched=true;
+ if(!matched)return false;
+ var expected=Number(item.year),actual=releaseYear(meta);
+ return !(expected>=1800&&expected<=2100&&actual!==null&&expected!==actual);
+}
+function aiResolve(item,done){
+ var type=item.type==='series'?'series':'movie',id=item.imdb_id;
+ function lookup(){
+  get(base+'/catalog/'+type+'/top/search='+encodeURIComponent(item.title)+'.json',function(err,data){
+   var matches=err?[]:(data&&data.metas||[]).filter(function(m){return aiMatch(item,m);});
+   var unique=Object.create(null);
+   matches=matches.filter(function(m){var k=m.imdb_id||m.id;if(unique[k])return false;unique[k]=true;return true;});
+   done(matches.length===1?{type:type,id:matches[0].imdb_id||matches[0].id,name:matches[0].name||item.title,releaseInfo:matches[0].releaseInfo||String(item.year||'')}:null);
+  });
+ }
+ if(/^tt\d{5,12}$/.test(id||'')){
+  get(base+'/meta/'+type+'/'+id+'.json',function(err,data){
+   var meta=data&&data.meta;
+   if(!err&&aiMatch(item,meta)&&(meta.imdb_id||meta.id)===id){done({type:type,id:id,name:meta.name||item.title,releaseInfo:meta.releaseInfo||String(item.year||'')});}
+   else lookup();
+  });
+ }else lookup();
+}
+function renderAiResults(q){
+ var entry=aiSearchCache[q];if(!entry||Date.now()-entry.at>600000){el('aiResults').hidden=true;return;}
+ el('aiResults').hidden=false;empty(el('aiResultList'));
+ var known=Object.create(null);
+ ['movie','series'].forEach(function(type){var c=resultCache[type];(c&&c.data&&c.data.metas||[]).forEach(function(m){known[m.imdb_id||m.id]=true;});});
+ var items=sortItems(entry.items.filter(function(item){return !known[item.id];}));
+ text(el('aiSearchStatus'),entry.provider+' · '+items.length+' extra titels'+(entry.unverified?' · '+entry.unverified+' niet betrouwbaar geïdentificeerd':'')+(items.length===0?' · Geen extra resultaten':''));
+ items.forEach(function(item){
+  var li=document.createElement('li'),b=document.createElement('button');b.type='button';b.className='result';
+  b.textContent=item.name+(item.releaseInfo?' ('+item.releaseInfo+')':'')+(item.type==='series'?' · Serie':'');
+  b.onclick=function(){lastButton=b;choose(item.type,item.id,b.textContent);};li.appendChild(b);el('aiResultList').appendChild(li);
+  queueResultAvailability(item.type,item.id,b);
+ });
+}
+function aiParse(data){
+ var choice=data&&data.choices&&data.choices[0],answer=choice&&choice.message&&choice.message.content;
+ if(typeof answer!=='string')return null;
+ var value=answer.trim(),a=value.indexOf('['),b=value.lastIndexOf(']');if(a<0||b<a)return null;
+ try{var arr=JSON.parse(value.slice(a,b+1));if(!Array.isArray(arr))return null;return arr.slice(0,15).filter(function(item){return item&&typeof item.title==='string'&&item.title.trim()&&item.title.length<=180&&(item.type==='movie'||item.type==='series');});}catch(e){return null;}
+}
+function startAiSearch(){
+ if(!searchQuery||current||aiRun)return;
+ var q=searchQuery,run={q:q,token:generation,xhr:null,index:0,errors:[]};
+ aiRun=run;el('aiSearch').disabled=true;el('aiResults').hidden=false;empty(el('aiResultList'));
+ function active(){return aiRun===run&&run.token===generation&&searchQuery===q&&!current;}
+ function finish(message){if(!active())return;aiRun=null;el('aiSearch').disabled=false;text(el('aiSearchStatus'),message);}
+ function next(){
+  if(!active())return;
+  if(run.index>=aiProviders.length){finish('AI-zoeken niet beschikbaar: '+run.errors.join(' · '));return;}
+  var p=aiProviders[run.index++],now=Date.now();
+  if((aiCooldown[p.name]||0)>now){run.errors.push(p.name+': wacht '+Math.ceil((aiCooldown[p.name]-now)/1000)+' s');next();return;}
+  text(el('aiSearchStatus'),'Zoeken met '+p.name+'…');
+  var x=new XMLHttpRequest(),done=false;run.xhr=x;
+  function failed(reason){if(done)return;done=true;if(!active())return;run.errors.push(p.name+': '+reason);next();}
+  var prompt='Interpret this movie or TV search query semantically. Return a JSON array of up to 15 relevant real titles, ordered by relevance. Include original title, release year, type ("movie" or "series"), imdb_id (only if confident, otherwise null). Do not invent titles or identifiers. For broad queries give a useful selection, not a claim of completeness. JSON only. Query: '+JSON.stringify(q.slice(0,400));
+  var payload={model:p.model,messages:[{role:'user',content:prompt}],temperature:0,max_tokens:1400,stream:false};
+  if(p.name==='OVHcloud')payload.reasoning_effort='low';
+  try{
+   x.open('POST',p.url,true);x.timeout=30000;x.setRequestHeader('Content-Type','application/json');
+   x.onerror=function(){failed('netwerk/CORS');};x.ontimeout=function(){failed('time-out');};
+   x.onload=function(){
+    if(done||!active())return;
+    if(x.status<200||x.status>=300){
+     if(x.status===429||x.status===402){
+      var retry=0;try{retry=Number(x.getResponseHeader('Retry-After'))||0;}catch(e){}
+      try{var d=JSON.parse(x.responseText);retry=Math.max(retry,Number(d.error&&d.error.retry_after)||0);var m=String(d.error&&d.error.message||'').match(/retry after (\d+)\s*s/i);if(m)retry=Math.max(retry,Number(m[1]));}catch(e){}
+      aiCooldown[p.name]=Date.now()+Math.max(p.wait,60000,retry*1000);
+     }
+     failed('HTTP '+x.status);return;
+    }
+    var data;try{data=JSON.parse(x.responseText);}catch(e){failed('ongeldig JSON');return;}
+    var items=aiParse(data);if(items===null){failed('geen bruikbaar antwoord');return;}
+    done=true;run.xhr=null;aiCooldown[p.name]=Date.now()+p.wait;
+    if(!items.length){run.errors.push(p.name+': geen titels');next();return;}
+    text(el('aiSearchStatus'),p.name+' · '+items.length+' titels controleren…');
+    var results=[],index=0,pending=0,finished=0;
+    function pump(){
+     if(!active())return;
+     if(finished===items.length){
+      var seen=Object.create(null),verified=results.filter(function(it){if(!it||seen[it.id])return false;seen[it.id]=true;return true;});
+      if(!verified.length){run.errors.push(p.name+': geen geverifieerde titels');next();return;}
+      var keys=Object.keys(aiSearchCache);if(keys.length>=20)delete aiSearchCache[keys[0]];
+      aiSearchCache[q]={at:Date.now(),items:verified,provider:p.name,unverified:results.filter(function(it){return !it;}).length};
+      aiRun=null;el('aiSearch').disabled=false;renderAiResults(q);return;
+     }
+     while(pending<3&&index<items.length){
+      (function(i){pending++;aiResolve(items[i],function(result){if(!active())return;results[i]=result;pending--;finished++;pump();});})(index++);
+     }
+    }
+    pump();
+   };
+   x.send(JSON.stringify(payload));
+  }catch(e){failed('aanroep mislukt');}
+ }
+ next();
+}
+el('aiSearch').onclick=startAiSearch;
+el('aiTestLink').onclick=function(e){
+ e.preventDefault();var panel=el('aiTestPanel');panel.hidden=!panel.hidden;
+ this.setAttribute('aria-expanded',panel.hidden?'false':'true');this.textContent=panel.hidden?'AI-testpaneel':'AI-testpaneel verbergen';
+ if(!panel.hidden)panel.scrollIntoView();
+};
+if(window.location.hash==='#aiTestPanel'){el('aiTestPanel').hidden=false;el('aiTestLink').setAttribute('aria-expanded','true');el('aiTestLink').textContent='AI-testpaneel verbergen';}
+
 function showSearch(q,useCache,mode,expanded){
+ stopAiSearch();el('aiResults').hidden=true;
  closeChoice(false);resetResultAvailability();
  var token=++generation,pending=0;
  searchQuery=q;sortMode=mode||0;resultExpanded=expanded||{};
@@ -1858,12 +1996,14 @@ function showSearch(q,useCache,mode,expanded){
   get(base+'/catalog/'+type+'/top/search='+encodeURIComponent(q)+'.json',function(err,data){
    if(token!==generation)return;
    showResults(type,data,err);
+   if(!aiRun&&aiSearchCache[q])renderAiResults(q);
    pending--;
    if(!pending)text(el('status'),'');
    rememberResults();
   });
  });
  if(!pending)text(el('status'),'');
+ if(aiSearchCache[q])renderAiResults(q);
  rememberResults();
 }
 var movieMetadataCache={};
@@ -1893,6 +2033,7 @@ function renderTitleInfo(meta){
  node.hidden=!node.firstChild;
 }
 function choose(type,id,name,target,historyOrigin,skipPush){
+ stopAiSearch();
  closeChoice(false);resetResultAvailability();
  if(!skipPush){syncResultsNav();writeNav('detail',{type:type,id:id,name:name,target:target||null,origin:!!historyOrigin});}
  var token=++generation;
@@ -1970,6 +2111,7 @@ el('home').onclick=function(e){
  e.preventDefault();showHome(true);
 };
 function showHome(push){
+ stopAiSearch();el('aiResults').hidden=true;
  closeChoice(false);resetResultAvailability();
  var wasHome=!current&&el('results').hidden&&!searchQuery;
  ++generation;stop();current=null;videos=[];fromHistory=false;lastButton=null;
