@@ -1876,7 +1876,7 @@ function renderAiResults(q){
  if(!aiRun){text(el('aiDebug'),entry.debug||'');el('aiDebug').hidden=!entry.debug;}
  el('aiResults').hidden=false;empty(el('aiResultList'));
  var items=sortItems(entry.items);
- text(el('aiSearchStatus'),entry.provider+' · '+items.length+' titels'+(entry.skipped?' · '+entry.skipped+' zonder bruikbaar IMDb-ID overgeslagen':''));
+ text(el('aiSearchStatus'),entry.provider+' · '+items.length+' titels'+(entry.skipped?' · '+entry.skipped+' niet betrouwbaar geïdentificeerd':''));
  updateSortButton();
  items.forEach(function(item){
   var li=document.createElement('li'),b=document.createElement('button');b.type='button';b.className='result';
@@ -1898,6 +1898,51 @@ function aiParse(data){
   if(!arr.length)return null;
  }
  return arr.filter(function(item){return item&&typeof item.title==='string'&&item.title.trim()&&item.title.length<=180&&(item.type==='movie'||item.type==='series');});
+}
+function aiNormalizeTitle(s){
+ s=String(s||'').trim().toLowerCase();
+ if(s.normalize)s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ return s.replace(/[\s.,:;!?'"’‘“”\-–—_()[\]{}\/\\&]+/g,'');
+}
+function aiMetaMatches(item,meta,type){
+ if(!meta||!/^tt\d{5,12}$/.test(meta.imdb_id||meta.id||''))return false;
+ if(meta.type&&meta.type!==type)return false;
+ var title=aiNormalizeTitle(item.title);
+ var names=[meta.name,meta.title,meta.original_title,meta.originalName];
+ if(!title||!names.some(function(n){return n&&aiNormalizeTitle(n)===title;}))return false;
+ var expected=Number(item.year),actual=releaseYear(meta);
+ return !(expected>=1800&&expected<=2100&&actual!==null&&expected!==actual);
+}
+function resolveAiTitle(item,active,done){
+ var type=item.type,id=item.imdb_id,reported=false;
+ function finish(result,reason){if(reported||!active())return;reported=true;done(result,reason);}
+ function result(meta){
+  return {type:type,id:meta.imdb_id||meta.id,name:meta.name||meta.title||item.title,releaseInfo:meta.releaseInfo||String(releaseYear(meta)||item.year||'')};
+ }
+ function searchTitle(previousReason){
+  if(!active())return;
+  get(base+'/catalog/'+type+'/top/search='+encodeURIComponent(item.title)+'.json',function(err,data){
+   if(!active())return;
+   if(err){finish(null,previousReason+'; titelzoekopdracht: '+err);return;}
+   var seen=Object.create(null),matches=(data&&Array.isArray(data.metas)?data.metas:[]).filter(function(m){
+    if(!aiMetaMatches(item,m,type))return false;
+    var k=m.imdb_id||m.id;if(seen[k])return false;seen[k]=true;return true;
+   });
+   if(matches.length===1){finish(result(matches[0]),previousReason+'; via titel gevonden');return;}
+   finish(null,previousReason+'; '+(matches.length?'meerdere titelmatches':'geen passende titelmatch'));
+  });
+ }
+ if(typeof id!=='string'||!/^tt\d{5,12}$/.test(id)){searchTitle('IMDb-ID ontbreekt of is ongeldig');return;}
+ get(base+'/meta/'+type+'/'+id+'.json',function(err,data){
+  if(!active())return;
+  var meta=data&&data.meta;
+  if(!err&&aiMetaMatches(item,meta,type)&&(meta.imdb_id||meta.id)===id){
+   if(type==='movie')movieMetadataCache[id]={at:Date.now(),meta:meta};
+   else if(Array.isArray(meta.videos))rememberSeriesVideos(id,data);
+   finish(result(meta),'IMDb-ID bevestigd');return;
+  }
+  searchTitle(err?'IMDb-ID: '+err:'IMDb-ID past niet bij titel/jaar');
+ });
 }
 function startAiSearch(){
  if(!searchQuery||current||aiRun)return;
@@ -1965,23 +2010,40 @@ function startAiSearch(){
     var data;try{data=JSON.parse(x.responseText);}catch(e){failed('HTTP '+x.status+' · ongeldig JSON',x.responseText);return;}
     if(data.error){failed('HTTP '+x.status+' · API-fout',JSON.stringify(data.error));return;}
     var items=aiParse(data);if(items===null){failed('HTTP '+x.status+' · geen bruikbaar antwoord',x.responseText);return;}
-    var fresh=[],skipped=0,localIds=Object.create(null),localNames=Object.create(null);
-    items.forEach(function(item){
-     var id=item.imdb_id,year=String(item.year||'').slice(0,12),name=item.title.trim(),key=nameKey(name,year);
-     if(typeof id!=='string'||!/^tt\d{5,12}$/.test(id)){skipped++;return;}
-     if(known[id]||names[key]||localIds[id]||localNames[key])return;
-     localIds[id]=true;localNames[key]=true;
-     fresh.push({type:item.type,id:id,name:name,releaseInfo:year});
-    });
-    if(!fresh.length){failed('HTTP '+x.status+' · '+(skipped?'geen bruikbare nieuwe IMDb-ID’s':'geen nieuwe titels'),x.responseText);return;}
-    req.done=true;run.pending--;aiCooldown[p.name]=Math.max(aiCooldown[p.name]||0,Date.now()+p.wait);
+    if(!items.length){failed('HTTP '+x.status+' · geen titels');return;}
+    aiCooldown[p.name]=Math.max(aiCooldown[p.name]||0,Date.now()+p.wait);
     var choice=data.choices&&data.choices[0];
-    log(p.name+' · HTTP '+x.status+' · '+elapsed()+' · '+(data.model||p.model)+' · '+fresh.length+' nieuwe titels'+(choice&&choice.finish_reason?' · finish='+choice.finish_reason:'')+(data.usage?' · usage='+JSON.stringify(data.usage):'')+' · winnaar');
-    aiRun=null;
-    run.requests.forEach(function(other){if(!other.done){other.done=true;log(other.provider.name+' · afgebroken: ander model was sneller');try{other.xhr.abort();}catch(e){}}});
-    var keys=Object.keys(aiSearchCache);if(!aiSearchCache[q]&&keys.length>=20)delete aiSearchCache[keys[0]];
-    aiSearchCache[q]={at:Date.now(),items:existing.concat(fresh),provider:p.name,skipped:(previous?previous.skipped||0:0)+skipped,debug:run.logs.join('\n')};
-    el('aiSearch').disabled=false;el('aiMore').disabled=false;renderAiResults(q);syncResultsNav();
+    log(p.name+' · HTTP '+x.status+' · '+elapsed()+' · '+(data.model||p.model)+' · '+items.length+' kandidaten'+(choice&&choice.finish_reason?' · finish='+choice.finish_reason:'')+(data.usage?' · usage='+JSON.stringify(data.usage):'')+' · Cinemeta-controle');
+    text(el('aiSearchStatus'),p.name+' · '+items.length+' titels controleren…');
+    var results=[],reasons=[],index=0,checking=0,completed=0;
+    function checkingActive(){return !req.done&&active();}
+    function pump(){
+     if(!checkingActive())return;
+     if(completed===items.length){
+      var fresh=[],skipped=0,corrected=0,localIds=Object.create(null),localNames=Object.create(null);
+      results.forEach(function(it,i){
+       if(!it){skipped++;log('Cinemeta · '+items[i].title+' · '+reasons[i]);return;}
+       if(it.id!==items[i].imdb_id){corrected++;log('Cinemeta · '+it.name+' · '+String(items[i].imdb_id||'geen ID')+' → '+it.id);}
+       var key=nameKey(it.name,it.releaseInfo);
+       if(known[it.id]||names[key]||localIds[it.id]||localNames[key])return;
+       localIds[it.id]=true;localNames[key]=true;fresh.push(it);
+      });
+      if(!fresh.length){failed('geen nieuwe geïdentificeerde titels ('+skipped+' onbevestigd)');return;}
+      req.done=true;run.pending--;
+      log(p.name+' · '+fresh.length+' nieuwe titels · '+corrected+' ID’s hersteld · '+skipped+' niet geïdentificeerd · winnaar');
+      aiRun=null;
+      run.requests.forEach(function(other){if(!other.done){other.done=true;log(other.provider.name+' · afgebroken: ander model was sneller');try{other.xhr.abort();}catch(e){}}});
+      var keys=Object.keys(aiSearchCache);if(!aiSearchCache[q]&&keys.length>=20)delete aiSearchCache[keys[0]];
+      aiSearchCache[q]={at:Date.now(),items:existing.concat(fresh),provider:p.name,skipped:(previous?previous.skipped||0:0)+skipped,debug:run.logs.join('\n')};
+      el('aiSearch').disabled=false;el('aiMore').disabled=false;renderAiResults(q);syncResultsNav();return;
+     }
+     while(checking<3&&index<items.length){
+      (function(i){checking++;resolveAiTitle(items[i],checkingActive,function(result,reason){
+       if(!checkingActive())return;results[i]=result;reasons[i]=reason;checking--;completed++;pump();
+      });})(index++);
+     }
+    }
+    pump();
    };
    x.send(JSON.stringify(payload));
   }catch(e){failed('aanroep mislukt',String(e));}
