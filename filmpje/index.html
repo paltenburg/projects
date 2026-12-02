@@ -24,6 +24,8 @@ button:focus,input:focus,select:focus,a:focus{outline:3px solid #426d58;outline-
 #query{flex:1 1 auto;width:0;min-width:0;background:#fff;font-size:21px;border-color:#393a34}
 #search button{margin-left:0;min-width:100px;background:#252525;color:#fff;border-color:#252525;font-weight:bold}
 #search button:hover{background:#444}
+#activeSearch{font-size:18px;margin:12px 0 0;overflow-wrap:break-word;word-wrap:break-word}
+#activeSearch strong{font-weight:bold}
 #status{color:#686960;font-size:16px;margin:12px 0 0}
 #status:empty{display:none}
 #results{margin-top:24px}
@@ -912,6 +914,7 @@ body[data-layout="4"] h1,body[data-layout="5"] h1,body[data-layout="17"] h1{lett
 <input id="query" type="search" placeholder="Zoek een film of serie" aria-label="Titel" autocomplete="off" required>
 <button type="submit">Zoek</button>
 </form>
+<p id="activeSearch" hidden>Zoekterm: <strong id="activeSearchTerm"></strong></p>
 <p id="status" role="status" aria-live="polite"></p>
 <main id="results" hidden>
 <div id="resultsToolbar"><button id="sortResults" type="button" aria-label="Sorteer zoekresultaten" disabled>Sortering: relevantie</button><button id="aiSearch" type="button" title="Verstuur de zoekopdracht naar een externe AI-dienst">AI-resultaten</button></div>
@@ -1793,7 +1796,7 @@ function restoreNavigation(state){
    showSearch(state.q||'',true,state.sort||0,state.expanded||{},!!state.ai);
   }else if(state.view==='detail'){
    searchQuery=state.q||'';sortMode=state.sort||0;resultExpanded=state.expanded||{};aiMode=!!state.ai;
-   el('query').value=searchQuery;resultCache={};updateSortButton();
+   displayActiveSearch(searchQuery);resultCache={};updateSortButton();
    text(el('status'),'');
    choose(state.type,state.id,state.name,state.target,!!state.origin,true);
   }
@@ -1871,6 +1874,11 @@ el('search').onsubmit=function(e){
  var q=el('query').value.replace(/^\s+|\s+$/g,'');
  submitSearch(q);
 };
+function displayActiveSearch(q){
+ el('query').value='';
+ text(el('activeSearchTerm'),q||'');
+ el('activeSearch').hidden=!q;
+}
 function submitSearch(q){
  if(!q)return;
  rememberSearch(q);
@@ -2092,7 +2100,7 @@ function showSearch(q,useCache,mode,expanded,restoreAi){
  searchQuery=q;sortMode=mode||0;resultExpanded=expanded||{};
  resultCache={};updateSortButton();
  current=null;fromHistory=false;resetAvailability();stop();el('detail').hidden=true;el('results').hidden=false;renderHistory();renderSearchHistory();
- el('query').value=q;
+ displayActiveSearch(q);
  empty(el('movies'));empty(el('series'));
  if(restoreAi){
   setAiMode(true);empty(el('aiResultList'));text(el('status'),'');
@@ -2100,7 +2108,7 @@ function showSearch(q,useCache,mode,expanded,restoreAi){
   return;
  }
  var cached=useCache&&searchCaches[q];
- text(el('status'),'Zoeken naar '+q+'...');
+ text(el('status'),'Zoeken...');
  ['movie','series'].forEach(function(type){
   var previous=cached&&cached.cache[type];
   if(previous){showResults(type,previous.data,previous.error);return;}
@@ -2226,7 +2234,7 @@ function showHome(push){
  var wasHome=!current&&el('results').hidden&&!searchQuery;
  ++generation;stop();current=null;videos=[];fromHistory=false;lastButton=null;
  resetAvailability();el('detail').hidden=true;el('results').hidden=true;
- el('query').value='';text(el('status'),'');empty(el('movies'));empty(el('series'));
+ displayActiveSearch('');text(el('status'),'');empty(el('movies'));empty(el('series'));
  resultCache={};sortMode=0;resultExpanded={};searchQuery='';updateSortButton();
  expandedHistory={};expandedEpisodes={};showAllHistory=false;showAllSearchHistory=false;renderHistory();renderSearchHistory();
  el('home').focus();
