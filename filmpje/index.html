@@ -1963,11 +1963,11 @@ el('inline').onclick=function(){
  frame.src=url;
  el('screen').appendChild(frame);
 };
-var layoutNames=["Lijnen","Compact","Minimal","Bioscoopaffiche","Nordic","Retro 95","Papieren gids","Material","Galerie","Teletext","Koraal","Klassiek tijdschrift","Kiosk","Notitieboek","Metro","Web 2000","Zen","Bento","Zonneschijn","Programmagids"],layoutIndex=0;
+var layoutNames=["Lijnen","Compact","Minimal","Bioscoopaffiche","Nordic","Retro 95","Papieren gids","Material","Galerie","Teletext","Koraal","Klassiek tijdschrift","Kiosk","Notitieboek","Metro","Web 2000","Zen","Bento","Zonneschijn","Programmagids"],layoutIndex=17;
 try{
  var savedLayout=localStorage.getItem('filmpje.layout.v2');
  var oldLayout=Number(localStorage.getItem('filmpje.layout.v1'));
- var storedLayout=savedLayout===null?(oldLayout===3?2:oldLayout===15?3:1):Number(savedLayout);
+ var storedLayout=savedLayout===null?(oldLayout===1?1:oldLayout===3?2:oldLayout===15?3:18):Number(savedLayout);
  if(isFinite(storedLayout)&&storedLayout>=1&&storedLayout<=layoutNames.length&&Math.floor(storedLayout)===storedLayout)layoutIndex=storedLayout-1;
 }catch(e){}
 function applyLayout(){
