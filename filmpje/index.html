@@ -13,6 +13,7 @@ button,a.control{cursor:pointer}a.control{display:inline-block;text-decoration:n
 button:focus,input:focus,select:focus,a:focus{outline:3px solid #f5d76e;outline-offset:2px}
 #query{width:72%;max-width:660px}#search button{margin-left:8px}
 #status{color:#ccc;font-size:17px}
+#status:empty{display:none}
 ul{list-style:none;padding:0;margin:0}li{margin:4px 0}
 .result{display:block;width:100%;text-align:left}
 .result[data-availability="unconfirmed"]{color:#f18f8f;border-color:#a85959}
@@ -768,8 +769,7 @@ function restoreNavigation(state){
   }else if(state.view==='detail'){
    searchQuery=state.q||'';sortMode=state.sort||0;resultExpanded=state.expanded||{};
    el('query').value=searchQuery;resultCache={};updateSortButton();
-   var cached=searchCaches[searchQuery];
-   text(el('status'),cached?cached.status:(searchQuery?'Resultaten voor '+searchQuery:''));
+   text(el('status'),'');
    choose(state.type,state.id,state.name,state.target,!!state.origin,true);
   }
  }finally{restoringNavigation=false;}
@@ -862,7 +862,7 @@ function showSearch(q,useCache,mode,expanded){
  el('query').value=q;
  empty(el('movies'));empty(el('series'));
  var cached=useCache&&searchCaches[q];
- text(el('status'),cached?cached.status:'Zoeken naar '+q+'...');
+ text(el('status'),'Zoeken naar '+q+'...');
  ['movie','series'].forEach(function(type){
   var previous=cached&&cached.cache[type];
   if(previous){showResults(type,previous.data,previous.error);return;}
@@ -871,11 +871,11 @@ function showSearch(q,useCache,mode,expanded){
    if(token!==generation)return;
    showResults(type,data,err);
    pending--;
-   if(!pending)text(el('status'),'Resultaten voor '+q);
+   if(!pending)text(el('status'),'');
    rememberResults();
   });
  });
- if(!pending)text(el('status'),'Resultaten voor '+q);
+ if(!pending)text(el('status'),'');
  rememberResults();
 }
 function choose(type,id,name,target,historyOrigin,skipPush){
@@ -885,7 +885,7 @@ function choose(type,id,name,target,historyOrigin,skipPush){
  fromHistory=!!historyOrigin;
  current={type:type,id:id,name:name};
  el('historySection').hidden=true;el('searchHistorySection').hidden=true;
- videos=[];stop();el('results').hidden=true;el('detail').hidden=false;
+ videos=[];stop();el('results').hidden=true;el('detail').hidden=false;text(el('status'),'');
  text(el('title'),name);el('episodes').hidden=type!=='series';el('episodeStatus').hidden=type!=='series';
  el('previous').hidden=type!=='series';el('next').hidden=type!=='series';
  el(type==='movie'?'titleRow':'episodeControls').appendChild(el('playControls'));
