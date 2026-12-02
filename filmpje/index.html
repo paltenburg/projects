@@ -36,8 +36,16 @@ label{display:inline-block;margin:8px 12px 8px 0}
 #titleRow #play{margin-right:0}
 #episodeControls{display:flex;flex-wrap:wrap;align-items:center}
 #episodes{display:flex;flex-wrap:wrap;align-items:center;min-width:0}
-#episodes label{max-width:100%}
-#episode{max-width:100%}
+#episodes .episodePicker{display:inline-block;margin:8px 12px 8px 0;max-width:100%;text-align:left;white-space:normal;word-wrap:break-word}
+#episodes .episodePicker:disabled{opacity:.5}
+#choiceOverlay{position:fixed;z-index:1000;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px}
+#choicePanel{background:#1b1b1b;border:1px solid #777;border-radius:8px;width:100%;max-width:680px;max-height:90vh;display:flex;flex-direction:column;padding:16px}
+#choiceHeader{display:flex;align-items:center;justify-content:space-between;flex-shrink:0;margin-bottom:12px}
+#choiceHeader h2{margin:0 12px 0 0}
+#choiceList{overflow-y:auto;min-height:0;flex:0 1 auto;padding:5px}
+#choiceList button{display:block;width:100%;text-align:left;margin:0 0 6px;white-space:normal;word-wrap:break-word}
+#choiceList button[aria-pressed="true"]{border-color:#86bd91;color:#a6d5ac}
+body.choiceOpen{overflow:hidden}
 #playControls{display:flex;align-items:center;flex-shrink:0;margin:8px 0}
 #playControls button{font-size:22px;min-width:58px;margin-right:8px;line-height:1.2}
 #playControls #play{font-size:28px;min-width:72px;min-height:56px}
@@ -66,8 +74,10 @@ small{color:#aaa;font-size:15px}
 <div id="titleRow"><h2 id="title" tabindex="-1"></h2></div>
 <div id="episodeControls">
 <div id="episodes" hidden>
-<label>Seizoen <select id="season"></select></label>
-<label>Aflevering <select id="episode"></select></label>
+<select id="season" hidden aria-hidden="true" tabindex="-1"></select>
+<select id="episode" hidden aria-hidden="true" tabindex="-1"></select>
+<button id="seasonPicker" class="episodePicker" type="button" aria-haspopup="dialog" aria-controls="choicePanel" aria-expanded="false" disabled>Seizoen ▾</button>
+<button id="episodePicker" class="episodePicker" type="button" aria-haspopup="dialog" aria-controls="choicePanel" aria-expanded="false" disabled>Aflevering ▾</button>
 </div>
 <div id="playControls">
 <button id="previous" type="button" aria-label="Vorige aflevering" title="Vorige aflevering" disabled>|◀</button>
@@ -98,6 +108,12 @@ small{color:#aaa;font-size:15px}
 <div id="screen"></div>
 <small>Externe spelers kunnen advertenties tonen. Gebruik alleen bronnen waarvoor je kijkrechten hebt.</small>
 </section>
+<div id="choiceOverlay" hidden>
+ <div id="choicePanel" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
+  <div id="choiceHeader"><h2 id="choiceTitle">Kies</h2><button id="choiceClose" type="button" aria-label="Sluiten">✕</button></div>
+  <div id="choiceList"></div>
+ </div>
+</div>
 <script>
 (function(){
 'use strict';
@@ -291,8 +307,69 @@ function previousEpisode(s,n){
  }
  return previous;
 }
+function syncEpisodePickers(){
+ ['season','episode'].forEach(function(kind){
+  var select=el(kind),button=el(kind+'Picker'),label=kind==='season'?'Seizoen':'Aflevering';
+  var opt=select.selectedIndex>=0?select.options[select.selectedIndex]:null;
+  button.textContent=label+(opt?' '+opt.textContent:'')+' ▾';
+  button.disabled=!current||current.type!=='series'||el('play').disabled||!select.options.length;
+ });
+}
+var openChoice=null;
+function closeChoice(restoreFocus){
+ if(!openChoice)return;
+ var trigger=el(openChoice+'Picker');
+ openChoice=null;el('choiceOverlay').hidden=true;
+ document.body.classList.remove('choiceOpen');trigger.setAttribute('aria-expanded','false');
+ if(restoreFocus&&!trigger.disabled)trigger.focus();
+}
+function openEpisodeChoice(kind){
+ var trigger=el(kind+'Picker'),select=el(kind);
+ if(trigger.disabled||!select.options.length)return;
+ closeChoice(false);openChoice=kind;trigger.setAttribute('aria-expanded','true');
+ text(el('choiceTitle'),kind==='season'?'Kies seizoen':'Kies aflevering');
+ var list=el('choiceList'),selected=null;empty(list);
+ for(var i=0;i<select.options.length;i++)(function(opt){
+  var button=makeButton(list,(opt.selected?'✓ ':'')+opt.textContent,function(){
+   var changed=select.value!==opt.value;
+   select.value=opt.value;closeChoice(false);
+   if(changed)select.onchange();
+   syncEpisodePickers();trigger.focus();
+  });
+  button.setAttribute('aria-pressed',opt.selected?'true':'false');
+  if(opt.selected)selected=button;
+ })(select.options[i]);
+ el('choiceOverlay').hidden=false;document.body.classList.add('choiceOpen');
+ list.scrollTop=0;
+ var focus=selected||list.firstChild||el('choiceClose');
+ focus.focus();
+}
+el('seasonPicker').onclick=function(){openEpisodeChoice('season');};
+el('episodePicker').onclick=function(){openEpisodeChoice('episode');};
+el('choiceClose').onclick=function(){closeChoice(true);};
+el('choiceOverlay').onclick=function(e){if(e.target===el('choiceOverlay'))closeChoice(true);};
+document.addEventListener('keydown',function(e){
+ if(!openChoice)return;
+ var code=e.keyCode||e.which,key=e.key;
+ if(key==='Escape'||key==='Backspace'||key==='GoBack'||key==='BrowserBack'||code===27||code===8||code===461||code===10009){
+  e.preventDefault();e.stopPropagation();closeChoice(true);return;
+ }
+ var list=el('choiceList'),buttons=list.getElementsByTagName('button'),controls=[el('choiceClose')];
+ for(var i=0;i<buttons.length;i++)controls.push(buttons[i]);
+ var index=controls.indexOf(document.activeElement),step=0;
+ if(key==='ArrowUp'||key==='ArrowLeft'||code===38||code===37)step=-1;
+ else if(key==='ArrowDown'||key==='ArrowRight'||code===40||code===39)step=1;
+ else if(key==='Tab'||code===9)step=e.shiftKey?-1:1;
+ if(!step)return;
+ e.preventDefault();e.stopPropagation();
+ var next=index<0?1:index+step;
+ if(key==='Tab'||code===9)next=(next+controls.length)%controls.length;
+ else next=Math.max(0,Math.min(controls.length-1,next));
+ controls[next].focus();
+},true);
 function updateHistoryStatus(){
  if(!current||current.type!=='series')return;
+ syncEpisodePickers();
  var entry=history[current.id], s=Number(el('season').value), n=Number(el('episode').value);
  el('next').disabled=!el('episode').value||!nextEpisode(s,n);
  el('previous').disabled=!el('episode').value||!previousEpisode(s,n);
@@ -648,6 +725,7 @@ function syncDetailNav(){
  writeNav('detail',{type:current.type,id:current.id,name:current.name,target:target,origin:fromHistory},true);
 }
 function restoreNavigation(state){
+ closeChoice(false);
  restoringNavigation=true;
  try{
   if(!state||!state.filmpje||state.view==='home'){showHome(false);return;}
@@ -742,7 +820,7 @@ function submitSearch(q){
  }
 }
 function showSearch(q,useCache,mode,expanded){
- resetResultAvailability();
+ closeChoice(false);resetResultAvailability();
  var token=++generation,pending=0;
  searchQuery=q;sortMode=mode||0;resultExpanded=expanded||{};
  resultCache={};updateSortButton();
@@ -767,7 +845,7 @@ function showSearch(q,useCache,mode,expanded){
  rememberResults();
 }
 function choose(type,id,name,target,historyOrigin,skipPush){
- resetResultAvailability();
+ closeChoice(false);resetResultAvailability();
  if(!skipPush){syncResultsNav();writeNav('detail',{type:type,id:id,name:name,target:target||null,origin:!!historyOrigin});}
  var token=++generation;
  fromHistory=!!historyOrigin;
@@ -781,7 +859,7 @@ function choose(type,id,name,target,historyOrigin,skipPush){
  el('play').disabled=type==='series';resetAvailability();text(el('epstatus'),'');text(el('historyStatus'),'');el('next').disabled=true;el('previous').disabled=true;
  el('title').focus();
  if(type==='movie')return;
- empty(el('season'));empty(el('episode'));
+ empty(el('season'));empty(el('episode'));syncEpisodePickers();
  text(el('epstatus'),'Afleveringen laden...');
  function loadEpisodes(list){
   if(token!==generation)return;
@@ -794,7 +872,7 @@ function choose(type,id,name,target,historyOrigin,skipPush){
    el('season').value=String(target.season);
    if(el('season').value){fillEpisodes(target.episode);updateHistoryStatus();}else restoreNext();
   }else restoreNext();
-  el('play').disabled=false;resetAvailability();syncDetailNav();
+  el('play').disabled=false;syncEpisodePickers();resetAvailability();syncDetailNav();
  }
  var cached=cachedSeriesVideos(id);
  if(cached!==null)loadEpisodes(cached);
@@ -827,7 +905,7 @@ function moveEpisode(direction){
  if(!target)return;
  stop();el('season').value=String(target.season);fillEpisodes(target.episode);updateHistoryStatus();resetAvailability();syncDetailNav();
  var button=el(direction<0?'previous':'next');
- if(button.disabled)el('episode').focus();
+ if(button.disabled)el('episodePicker').focus();
 }
 el('previous').onclick=function(){moveEpisode(-1);};
 el('next').onclick=function(){moveEpisode(1);};
@@ -835,7 +913,7 @@ el('home').onclick=function(e){
  e.preventDefault();showHome(true);
 };
 function showHome(push){
- resetResultAvailability();
+ closeChoice(false);resetResultAvailability();
  var wasHome=!current&&el('results').hidden&&!searchQuery;
  ++generation;stop();current=null;videos=[];fromHistory=false;lastButton=null;
  resetAvailability();el('detail').hidden=true;el('results').hidden=true;
