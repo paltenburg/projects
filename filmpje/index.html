@@ -125,7 +125,7 @@ function option(select,value,label){
 }
 function row(list,message){var li=document.createElement('li');li.textContent=message;list.appendChild(li);}
 function showResults(type,data,error){
- var list=el(type==='movie'?'movies':'series'), items=data&&data.metas||[], count=0;
+ var list=el(type==='movie'?'movies':'series'), items=data&&data.metas||[], count=0, extra=[];
  empty(list);
  if(error){row(list,'Zoeken mislukt: '+error);return;}
  for(var i=0;i<items.length&&count<35;i++){
@@ -137,10 +137,25 @@ function showResults(type,data,error){
    b.textContent=(item.name||item.title||id)+(item.releaseInfo?' ('+item.releaseInfo+')':'');
    b.onclick=function(){lastButton=b;choose(type,id,b.textContent);};
    li.appendChild(b);list.appendChild(li);
+   if(count>=5){li.hidden=true;extra.push(li);}
   })(item,id);
   count++;
  }
- if(!count)row(list,'Geen resultaten');
+ if(!count){row(list,'Geen resultaten');return;}
+ if(extra.length){
+  var more=document.createElement('li'),toggle=document.createElement('button'),expanded=false;
+  toggle.type='button';
+  toggle.setAttribute('aria-expanded','false');
+  toggle.textContent='Toon meer ('+extra.length+')';
+  toggle.onclick=function(){
+   expanded=!expanded;
+   for(var j=0;j<extra.length;j++)extra[j].hidden=!expanded;
+   toggle.setAttribute('aria-expanded',expanded?'true':'false');
+   toggle.textContent=expanded?'Toon minder':'Toon meer ('+extra.length+')';
+   if(expanded)extra[0].firstChild.focus();
+  };
+  more.appendChild(toggle);list.appendChild(more);
+ }
 }
 el('search').onsubmit=function(e){
  e.preventDefault();
