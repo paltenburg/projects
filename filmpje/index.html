@@ -869,6 +869,22 @@ body[data-layout="17"]{font-variation-settings:"ROND" 35}
 body[data-layout="18"]{font-variation-settings:"ROND" 50}
 body[data-layout="19"]{font-variation-settings:"ROND" 90}
 body[data-layout="20"]{font-variation-settings:"ROND" 20}
+
+#aiTestPanel{margin:36px 0 0;padding-top:16px;border-top:1px solid #b8b8b8;font-size:15px;text-align:left}
+#aiTestPanel h2{margin:0 0 8px;font-size:18px;text-transform:none;letter-spacing:0}
+#aiTestPanel .aiHint{font-size:13px;opacity:.8;margin:6px 0 12px}
+#aiTestInputRow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+#aiTestQuery{flex:1 1 240px;min-width:0;background:#fff}
+#aiTestPanel button,#aiTestPanel input,#aiTestPanel select{font-size:15px;min-height:40px;padding:7px 10px}
+#aiTestPanel .aiRow{padding:10px 0;border-bottom:1px solid #d5d5d5}
+#aiTestPanel .aiRowHead{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#aiTestPanel .aiRowHead strong{flex:1 1 150px}
+#aiTestPanel .aiRowHead select{max-width:100%;min-width:0}
+#aiTestPanel .aiStatus{margin:6px 0;color:#575757;font-size:13px;overflow-wrap:break-word}
+#aiTestPanel .aiStatus[data-state="ok"]{color:#246b39}
+#aiTestPanel .aiStatus[data-state="error"]{color:#a12727}
+#aiTestPanel .aiAnswer{white-space:pre-wrap;overflow-wrap:break-word;word-wrap:break-word;font:inherit;margin:8px 0;background:rgba(127,127,127,.06);padding:10px;max-height:300px;overflow:auto}
+#aiTestPanel .aiTitles button{display:block;width:100%;text-align:left;margin:4px 0}
 </style>
 </head>
 <body>
@@ -928,6 +944,12 @@ body[data-layout="20"]{font-variation-settings:"ROND" 20}
 <small>Externe spelers kunnen advertenties tonen. Gebruik alleen bronnen waarvoor je kijkrechten hebt.</small>
 </section>
 <footer id="layoutFooter"><button id="cycleLayout" type="button" aria-label="Volgende layout">Layout 1/20 ↻</button></footer>
+<section id="aiTestPanel" aria-labelledby="aiTestHeading">
+ <h2 id="aiTestHeading">AI-resultaten · testpaneel</h2>
+ <p class="aiHint">Experimenteel. Test openbare LLM-API's zonder persoonlijke sleutel. Alleen bij een test wordt de zoekterm naar de gekozen dienst verstuurd. Gebruik geen persoonlijke gegevens.</p>
+ <div id="aiTestInputRow"><input id="aiTestQuery" type="search" aria-label="AI-zoekopdracht" placeholder="Huidige zoekopdracht of tarantino first movie" maxlength="400"><button type="button" id="aiTestAll">Test alle</button><button type="button" id="aiTestStop" disabled>Stop</button></div>
+ <div id="aiTestProviders"></div>
+</section>
 <div id="choiceOverlay" hidden>
  <div id="choicePanel" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
   <div id="choiceHeader"><h2 id="choiceTitle"><button id="choiceTitleButton" type="button" aria-label="Kies seizoen">Kies ▾</button></h2><div id="choiceHeaderActions"><button id="choicePreviousSeason" type="button" aria-label="Vorig seizoen" title="Vorig seizoen" hidden>◀</button><button id="choiceNextSeason" type="button" aria-label="Volgend seizoen" title="Volgend seizoen" hidden>▶</button><button id="choiceClose" type="button" aria-label="Sluiten">✕</button></div></div>
@@ -2020,6 +2042,107 @@ if(navigationEnabled){
  else writeNav('home',null,true);
 }
 })();
+</script>
+<script>
+
+(function(){
+'use strict';
+var byId=function(id){return document.getElementById(id);};
+var configs=[
+ {name:'OVHcloud',url:'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions',models:['Olala-v1.0-mini-7A1B','Meta-Llama-3_3-70B-Instruct','gpt-oss-20b','gpt-oss-120b'],note:'Anoniem: 2 verzoeken/minuut per IP en model.'},
+ {name:'Kilo Gateway',url:'https://ai-gateway.kilo.ai/api/v1/chat/completions',models:['kilo-auto/free','minimax/minimax-m2.1:free','z-ai/glm-5:free'],note:'Officieel anoniem, uitsluitend gratis modellen.'},
+ {name:'AI Horde',url:'https://oai.aihorde.net/v1/chat/completions',catalog:'https://oai.aihorde.net/v1/models',models:['auto'],key:'0000000000',note:'Openbare anonieme sleutel; wachtrij, dynamische modellen.',timeout:120000},
+ {name:'LLM7',url:'https://api.llm7.io/v1/chat/completions',models:['default','fast'],key:'unused',note:'Experimenteel: huidige documentatie vraagt een persoonlijke token.'},
+ {name:'Pollinations Classic',url:'https://text.pollinations.ai/openai',models:['openai-fast'],note:'Experimenteel: legacy-anonieme route, kan zijn gewijzigd.'},
+ {name:'LLMFaucet',url:'https://api.llmfaucet.dev/v1/chat/completions',models:['auto:fast','auto','auto:smart'],key:'free',note:'Anonieme gateway, gedeelde upstreams; beschikbaarheid onbevestigd.'},
+ {name:'Free.ai',url:'https://api.free.ai/v1/chat/completions',models:['qwen7b'],note:'Experimenteel: externe keyless test, officiële documentatie vraagt een sleutel.'}
+];
+var rows=[],running=[],batch=null;
+function node(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;}
+function setStatus(row,s,state){row.status.textContent=s;row.status.setAttribute('data-state',state||'');}
+function query(){return (byId('aiTestQuery').value.trim()||byId('query').value.trim()||'tarantino first movie').slice(0,400);}
+function busy(){byId('aiTestAll').disabled=!!batch||running.length>0;byId('aiTestStop').disabled=!batch&&!running.length;}
+function request(method,url,body,key,timeout,cb){
+ var x=new XMLHttpRequest(),done=false;
+ function finish(err,data){if(done)return;done=true;cb(err,data);}
+ try{x.open(method,url,true);x.timeout=timeout;if(body)x.setRequestHeader('Content-Type','application/json');if(key)x.setRequestHeader('Authorization','Bearer '+key);
+ x.onload=function(){var raw=x.responseText||'',data;try{data=JSON.parse(raw);}catch(e){data=null;}
+ if(x.status<200||x.status>=300){finish('HTTP '+x.status+' · '+raw.slice(0,600));return;}
+ if(!data){finish('Geen geldig JSON-antwoord: '+raw.slice(0,400));return;}if(data.error){finish('API-fout: '+(data.error.message||JSON.stringify(data.error)).slice(0,500));return;}finish(null,data);};
+ x.onerror=function(){finish('Netwerkfout / CORS (browser geeft geen HTTP-status).');};
+ x.ontimeout=function(){finish('Time-out na '+Math.round(timeout/1000)+' s.');};
+ x.onabort=function(){finish('Gestopt.');};
+ x.send(body?JSON.stringify(body):null);
+ }catch(e){setTimeout(function(){finish(String(e));},0);}
+ return x;
+}
+function renderAnswer(row,answer){
+ row.answer.hidden=false;row.answer.textContent=answer;row.titles.textContent='';
+ var value=answer.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
+ var parsed;
+ try{parsed=JSON.parse(value);}catch(e){var a=value.indexOf('['),b=value.lastIndexOf(']');if(a>=0&&b>a){try{parsed=JSON.parse(value.slice(a,b+1));}catch(ignore){}}}
+ var titles=Array.isArray(parsed)?parsed:parsed&&(parsed.results||parsed.titles);
+ if(!Array.isArray(titles))return;
+ for(var i=0;i<Math.min(titles.length,10);i++){
+  (function(item){
+   if(!item||typeof item.title!=='string'||!item.title.trim())return;
+   var title=item.title.slice(0,180),year=String(item.year||'').slice(0,12),id=/^tt\d{5,12}$/.test(item.imdb_id||'')?item.imdb_id:'';
+   var b=node('button','',title+(year?' ('+year+')':'')+(id?' · '+id:'')+' — zoek titel');
+   b.type='button';b.onclick=function(){byId('query').value=title;var form=byId('search');var event=document.createEvent('Event');event.initEvent('submit',true,true);form.dispatchEvent(event);window.scrollTo(0,0);};row.titles.appendChild(b);
+  })(titles[i]);
+ }
+}
+function test(row,q,finished){
+ if(row.job)return;
+ var cfg=row.cfg,started=Date.now(),job={xhr:null,cancelled:false};
+ row.job=job;running.push(row);row.button.disabled=true;row.select.disabled=true;row.answer.hidden=true;row.answer.textContent='';row.titles.textContent='';setStatus(row,'Bezig…');busy();
+ function end(err,data){
+  if(row.job!==job)return;
+  row.job=null;var at=running.indexOf(row);if(at>=0)running.splice(at,1);row.button.disabled=false;row.select.disabled=false;
+  var elapsed=((Date.now()-started)/1000).toFixed(1)+' s';
+  if(err)setStatus(row,err+' · '+elapsed,'error');
+  else{
+   var choice=data.choices&&data.choices[0],message=choice&&choice.message,answer=message&&message.content;
+   if(typeof answer!=='string'&&choice&&typeof choice.text==='string')answer=choice.text;
+   if(typeof answer!=='string'||!answer.trim()){setStatus(row,'HTTP succesvol, maar geen bruikbaar tekstantwoord · '+elapsed,'error');row.answer.hidden=false;row.answer.textContent=JSON.stringify(data,null,2).slice(0,12000);}
+   else{setStatus(row,'Antwoord · '+elapsed+' · '+(data.model||row.select.value)+(choice.finish_reason==='length'?' · afgekapt':''),'ok');renderAnswer(row,answer);}
+  }
+  busy();if(finished)finished();
+ }
+ function send(model){
+  if(job.cancelled){end('Gestopt.');return;}
+  setStatus(row,'Wacht op '+model+'…');
+  var prompt='You are a movie and television search assistant. Interpret the query semantically. Return at most 5 genuinely relevant films or TV series in relevance order. Use only a JSON array, each object with title (original title), year (release year), type ("movie" or "series"), imdb_id (IMDb title ID if confidently known, otherwise null). Do not invent titles or identifiers. Return [] if none. Query: '+JSON.stringify(q);
+  var payload={model:model,messages:[{role:'user',content:prompt}],temperature:0,max_tokens:900,stream:false};
+  if(cfg.name==='OVHcloud'&&(/gpt-oss|Olala/i.test(model)))payload.reasoning_effort='low';
+  job.xhr=request('POST',cfg.url,payload,cfg.key,cfg.timeout||45000,end);
+ }
+ if(cfg.catalog&&row.select.value==='auto'){
+  setStatus(row,'Beschikbare modellen opvragen…');
+  job.xhr=request('GET',cfg.catalog,null,cfg.key,15000,function(err,data){
+   if(err){end(err);return;}var models=(data.data||[]).map(function(m){return m.id;}).filter(function(id){return typeof id==='string'&&id.length<240;});
+   var suitable=models.filter(function(id){return /gemma|qwen|llama|mistral|deepseek/i.test(id)&&!/nsfw|uncensored|roleplay|erp|abliterated/i.test(id);});
+   if(!suitable.length){end('Geen geschikt actief algemeen model in de catalogus.');return;}
+   row.select.textContent='';row.select.appendChild(node('option','','auto'));for(var j=0;j<suitable.length;j++){var opt=node('option','',suitable[j]);opt.value=suitable[j];row.select.appendChild(opt);}
+   send(suitable[0]);
+  });
+ }else send(row.select.value);
+}
+configs.forEach(function(cfg){
+ var root=node('div','aiRow'),head=node('div','aiRowHead'),name=node('strong','',cfg.name),select=node('select'),button=node('button','','Test'),note=node('p','aiHint',cfg.note),status=node('p','aiStatus','Nog niet getest'),answer=node('pre','aiAnswer'),titles=node('div','aiTitles');
+ select.setAttribute('aria-label','Model voor '+cfg.name);cfg.models.forEach(function(model){var opt=node('option','',model);opt.value=model;select.appendChild(opt);});
+ button.type='button';answer.hidden=true;status.setAttribute('aria-live','polite');head.appendChild(name);head.appendChild(select);head.appendChild(button);root.appendChild(head);root.appendChild(note);root.appendChild(status);root.appendChild(titles);root.appendChild(answer);byId('aiTestProviders').appendChild(root);
+ var row={cfg:cfg,select:select,button:button,status:status,answer:answer,titles:titles,job:null};rows.push(row);
+ button.onclick=function(){if(!batch)test(row,query());};
+});
+byId('aiTestAll').onclick=function(){
+ if(batch||running.length)return;var run={q:query(),i:0};batch=run;rows.forEach(function(row){row.button.disabled=true;});busy();
+ function next(){if(batch!==run)return;if(run.i===rows.length){batch=null;rows.forEach(function(row){row.button.disabled=false;});busy();return;}test(rows[run.i++],run.q,next);}
+ next();
+};
+byId('aiTestStop').onclick=function(){batch=null;running.slice().forEach(function(row){var job=row.job;if(job){job.cancelled=true;if(job.xhr)job.xhr.abort();}});rows.forEach(function(row){if(!row.job)row.button.disabled=false;});busy();};
+})();
+
 </script>
 </body>
 </html>
