@@ -45,7 +45,8 @@ small{color:#aaa;font-size:15px}
 </div>
 <label>Provider <select id="provider"><option value="pk">VidSrc.pk</option><option value="sh">VidSrc.sh</option><option value="auto">AutoEmbed</option><option value="binge">BingeAPI</option><option value="viduki">Viduki</option></select></label>
 <button id="play" type="button">Afspelen</button>
-<a id="direct" class="control" href="#" hidden>Open speler direct</a>
+<a id="direct" class="control" href="#" target="_blank" rel="noopener noreferrer" hidden>Open speler opnieuw</a>
+<button id="inline" type="button" hidden>Speel op deze pagina</button>
 <div id="screen"></div>
 <small>Externe spelers kunnen advertenties tonen. Gebruik alleen bronnen waarvoor je kijkrechten hebt.</small>
 </section>
@@ -115,6 +116,7 @@ function text(node,value){node.textContent=value;}
 function stop(){
  empty(el('screen'));
  el('direct').hidden=true;
+ el('inline').hidden=true;
  el('direct').removeAttribute('href');
 }
 function option(select,value,label){
@@ -225,14 +227,20 @@ el('play').onclick=function(){
   url+='/'+el('season').value+'/'+el('episode').value;
  }
  stop();
+ el('direct').href=url;el('direct').hidden=false;
+ el('inline').hidden=false;
+ record();
+ window.open(url,'_blank','noopener,noreferrer');
+};
+el('inline').onclick=function(){
+ var url=el('direct').href;
+ empty(el('screen'));
  var frame=document.createElement('iframe');
  frame.id='player';frame.title='Videoplayer';frame.setAttribute('allowfullscreen','');
  frame.setAttribute('allow','autoplay; fullscreen; encrypted-media; picture-in-picture');
  frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
  frame.src=url;
  el('screen').appendChild(frame);
- el('direct').href=url;el('direct').hidden=false;
- record();
 };
 })();
 </script>
