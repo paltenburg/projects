@@ -6,48 +6,50 @@
 <title>Filmpje</title>
 <style>
 *{box-sizing:border-box}
-html{background:#f4f6f8}
-body{margin:0 auto;padding:24px 28px 40px;max-width:1060px;background:#f4f6f8;color:#202936;font:19px/1.45 Arial,sans-serif}
-h1{font-size:32px;line-height:1.15;letter-spacing:-1px;margin:0 0 20px;font-weight:700}
-h1 a{color:#172b44;text-decoration:none}
-h1 a:hover{color:#235eaa}
-h2{font-size:22px;line-height:1.25;letter-spacing:-.3px;margin:24px 0 10px}
-input,button,select,a.control{font:inherit;color:#243347;background:#fff;border:1px solid #cbd4df;border-radius:6px;padding:10px 14px;min-height:48px}
+html{background:#f9f8f4}
+body{margin:0 auto;padding:32px 32px 48px;max-width:1080px;background:#f9f8f4;color:#242420;font:19px/1.45 Arial,sans-serif}
+h1{font: bold 46px/.95 Georgia,serif;letter-spacing:-2.7px;margin:0 0 24px;padding-bottom:18px;border-bottom:3px solid #252520}
+h1 a{color:inherit;text-decoration:none}
+h1 a:hover{text-decoration:underline}
+h2{font-size:15px;line-height:1.3;text-transform:uppercase;letter-spacing:1.6px;margin:30px 0 8px;font-weight:bold}
+input,button,select,a.control{font:inherit;color:inherit;background:transparent;border:1px solid #8e8d85;border-radius:0;padding:10px 14px;min-height:48px}
 button,a.control{cursor:pointer}
 a.control{display:inline-block;text-decoration:none}
-button:hover,a.control:hover{background:#eef4fb;border-color:#94acc8}
-button:disabled,select:disabled{opacity:.48;cursor:default}
-button:focus,input:focus,select:focus,a:focus{outline:3px solid #246bc2;outline-offset:2px}
+button:hover,a.control:hover{background:#ebe9e0}
+button:disabled,select:disabled{opacity:.42;cursor:default}
+button:focus,input:focus,select:focus,a:focus{outline:3px solid #426d58;outline-offset:2px}
 #search{display:flex;align-items:stretch}
-#query{flex:1 1 auto;width:0;min-width:0;background:#fff}
-#search button{margin-left:8px;min-width:92px;background:#235eaa;color:#fff;border-color:#235eaa;font-weight:bold}
-#search button:hover{background:#194b8c}
-#status{color:#536477;font-size:16px;margin:12px 0 0}
+#query{flex:1 1 auto;width:0;min-width:0;background:#fffefa;font-size:21px;border-color:#393a34}
+#search button{margin-left:0;min-width:100px;background:#292b26;color:#fffefa;border-color:#292b26;font-weight:bold}
+#search button:hover{background:#494b43}
+#status{color:#686960;font-size:16px;margin:12px 0 0}
 #status:empty{display:none}
-#results{margin-top:22px}
-#sortResults{font-size:16px;min-height:42px}
+#results{margin-top:24px}
+#sortResults{font-size:15px;min-height:40px;padding:8px 12px}
 ul{list-style:none;padding:0;margin:0}
-li{margin:5px 0}
-.result{display:block;width:100%;text-align:left}
-.result[data-availability="unconfirmed"]{color:#ad2929;border-color:#e1b4b4;background:#fff7f7}
-.result[data-availability="pending"]{color:#687588}
-#historySection,#searchHistorySection{margin-top:24px}
-#results section h2,#historySection h2,#searchHistorySection h2,#providerHeading{padding-bottom:8px;border-bottom:1px solid #d5dee8}
-.historyTitleRow{display:flex;align-items:stretch}
-.historyTitleRow .result{flex:1;min-width:0;width:auto}
-.historyTitleRow .historyExpand{flex:0 0 auto;margin-left:6px;min-width:48px}
-.historyEpisodes{margin:8px 0 14px 18px;padding-left:14px;border-left:2px solid #d5dee8}
-.historyEpisodes button{margin:3px 0}
-#detail{margin-top:24px}
-#titleRow{display:flex;flex-direction:row;align-items:center;flex-wrap:nowrap;margin:0 0 12px}
-#titleRow h2{margin:0;flex:0 1 auto;min-width:0;overflow-wrap:break-word;word-wrap:break-word;font-size:29px;letter-spacing:-.5px}
-#titleInfo{font-size:17px;color:#425166;margin:0 0 18px;padding:14px 16px;background:#fff;border:1px solid #d9e1e9;border-radius:8px;line-height:1.5}
-#titleInfo p{margin:6px 0}
+li{margin:0}
+.result{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #d5d3c9;padding:12px 10px 12px 2px;background:transparent;overflow-wrap:break-word;word-wrap:break-word}
+.result:hover{background:#ebe9e0}
+.result[data-availability="unconfirmed"]{color:#a12727}
+.result[data-availability="pending"]{color:#76776e}
+#historySection,#searchHistorySection{margin-top:28px}
+#results section h2,#historySection h2,#searchHistorySection h2,#providerHeading{padding-bottom:10px;border-bottom:2px solid #292b26}
+#results li>button:not(.result),#historyList>li>button:not(.result),#searchHistoryList>li>button:not(.result){border:0;min-height:44px;padding:10px 2px;text-decoration:underline;font-size:16px;color:#4e594d}
+.historyTitleRow{display:flex;align-items:stretch;border-bottom:1px solid #d5d3c9}
+.historyTitleRow .result{flex:1;min-width:0;width:auto;border:0}
+.historyTitleRow .historyExpand{flex:0 0 auto;margin-left:6px;min-width:48px;border:0;font-size:21px}
+.historyEpisodes{margin:8px 0 14px 18px;padding-left:14px;border-left:2px solid #d5d3c9}
+.historyEpisodes button{margin:0}
+#detail{margin-top:28px}
+#titleRow{display:flex;flex-direction:row;align-items:center;flex-wrap:nowrap;margin:0 0 14px}
+#titleRow h2{margin:0;flex:0 1 auto;min-width:0;overflow-wrap:break-word;word-wrap:break-word;font: bold 36px/1.13 Georgia,serif;letter-spacing:-1px;text-transform:none}
+#titleInfo{font-size:17px;color:#41433a;margin:0 0 24px;padding:0 0 18px;border-bottom:1px solid #d5d3c9;line-height:1.55;max-width:none}
+#titleInfo p{margin:7px 0}
 #titleInfo p:first-child{margin-top:0}
 #titleInfo p:last-child{margin-bottom:0}
-#titleInfo strong{color:#202936}
-#titleInfo .metaFacts{color:#58697e;font-size:15px;font-weight:bold}
-#titleRow #playControls{flex:0 0 auto;margin:0 0 0 12px}
+#titleInfo strong{color:#242420}
+#titleInfo .metaFacts{color:#62665a;font-size:15px;font-weight:bold}
+#titleRow #playControls{flex:0 0 auto;margin:0 0 0 16px}
 #titleRow #play{margin-right:0}
 #episodeControls{display:flex;flex-wrap:nowrap;align-items:center;width:100%}
 #episodeControls #episodes{flex:1 1 0;min-width:0}
@@ -56,61 +58,62 @@ li{margin:5px 0}
 #episodes{display:flex;flex-wrap:wrap;align-items:center;min-width:0}
 #episodes .episodePicker{display:inline-block;margin:6px 12px 6px 0;max-width:calc(100% - 12px);text-align:left;white-space:normal;word-wrap:break-word}
 #episodes .episodePicker:disabled{opacity:.5}
-#episodeStatus{font-size:15px;color:#58697e}
+#episodeStatus{font-size:15px;color:#66685e}
 #historyStatus{margin:6px 0}
 #epstatus:empty,#historyStatus:empty{display:none}
-#providerList{margin:4px 0 12px}
-#providerList button{display:flex;align-items:center;width:100%;text-align:left;font-size:17px;padding:11px 14px}
-#providerList button[aria-pressed="true"]{border-color:#3976bb;background:#eaf2fd}
-#providerList .providerMark{display:inline-block;width:24px;min-width:24px;margin-right:8px;color:#235eaa;font-weight:bold;text-align:center}
+#providerList{margin:0 0 12px}
+#providerList button{display:flex;align-items:center;width:100%;text-align:left;font-size:17px;padding:12px 10px 12px 2px;border:0;border-bottom:1px solid #d5d3c9}
+#providerList button[aria-pressed="true"]{background:#e8e9de;box-shadow:inset 3px 0 #465c43}
+#providerList .providerMark{display:inline-block;width:25px;min-width:25px;margin-right:8px;color:#36563e;font-weight:bold;text-align:center}
 #providerList .providerLabel{flex:1;min-width:0;overflow-wrap:break-word;word-wrap:break-word}
-#providerList .providerAvailability{color:#5d6b7b}
-#providerList .providerAvailability[data-state="available"]{color:#267345}
-#providerList .providerAvailability[data-state="missing"]{color:#ad2929}
-#availabilityStatus{font-size:15px;color:#58697e;margin:4px 0 12px}
+#providerList .providerName{font-weight:bold}
+#providerList .providerAvailability{color:#66685e}
+#providerList .providerAvailability[data-state="available"]{color:#27653b}
+#providerList .providerAvailability[data-state="missing"]{color:#a12727}
+#availabilityStatus{font-size:15px;color:#66685e;margin:6px 0 16px}
 label{display:inline-block;margin:8px 12px 8px 0}
 #subtitlePreference{max-width:100%}
-#subtitleSupport{display:block;margin:4px 0 12px}
+#subtitleSupport{display:block;margin:4px 0 16px}
 #playControls{display:flex;align-items:center;flex-shrink:0;margin:8px 0}
 #playControls button{font-size:22px;min-width:58px;margin-right:8px;line-height:1.2}
-#playControls #play{font-size:28px;min-width:72px;min-height:56px;background:#235eaa;color:#fff;border-color:#235eaa}
-#playControls #play:hover{background:#194b8c}
+#playControls #play{font-size:28px;min-width:72px;min-height:56px;background:#292b26;color:#fffefa;border-color:#292b26}
+#playControls #play:hover{background:#494b43}
 #playControls button:disabled{opacity:.4}
-#choiceOverlay{position:fixed;z-index:1000;top:0;right:0;bottom:0;left:0;background:rgba(22,35,52,.48);display:flex;align-items:center;justify-content:center;padding:16px}
-#choicePanel{background:#f9fafc;border:1px solid #cbd4df;border-radius:12px;box-shadow:0 12px 40px rgba(22,35,52,.22);width:100%;max-width:680px;min-width:0;max-height:90vh;display:flex;flex-direction:column;padding:18px}
-#choiceHeader{display:flex;align-items:center;justify-content:space-between;flex-shrink:0;margin-bottom:12px}
-#choiceHeader h2{margin:0 12px 0 0;min-width:0}
+#choiceOverlay{position:fixed;z-index:1000;top:0;right:0;bottom:0;left:0;background:rgba(31,32,28,.58);display:flex;align-items:center;justify-content:center;padding:16px}
+#choicePanel{background:#f9f8f4;border:1px solid #292b26;border-radius:0;width:100%;max-width:680px;min-width:0;max-height:90vh;display:flex;flex-direction:column;padding:22px}
+#choiceHeader{display:flex;align-items:center;justify-content:space-between;flex-shrink:0;margin-bottom:12px;padding-bottom:12px;border-bottom:2px solid #292b26}
+#choiceHeader h2{margin:0 12px 0 0;min-width:0;font: bold 25px/1.2 Georgia,serif;text-transform:none;letter-spacing:-.4px}
 #choiceHeaderActions{display:flex;align-items:center;flex-shrink:0}
-#choiceHeaderActions button+button{margin-left:8px}
-#choicePreviousSeason,#choiceNextSeason{font-size:24px;min-width:48px;line-height:1.2}
+#choiceHeaderActions button+button{margin-left:6px}
+#choicePreviousSeason,#choiceNextSeason{font-size:23px;min-width:48px;line-height:1.2}
 #choiceHeaderActions button:disabled{opacity:.35}
 #choiceList{overflow-y:auto;min-height:0;flex:0 1 auto;padding:5px;display:grid;grid-template-columns:1fr;grid-auto-flow:column;grid-gap:8px;align-content:start;grid-auto-rows:72px}
-#choiceList button{display:flex;align-items:center;width:100%;height:72px;min-height:72px;min-width:0;text-align:left;margin:0;padding:8px 12px;line-height:1.25;overflow:hidden}
+#choiceList button{display:flex;align-items:center;width:100%;height:72px;min-height:72px;min-width:0;text-align:left;margin:0;padding:8px 10px;line-height:1.25;overflow:hidden;border:0;border-bottom:1px solid #d5d3c9}
 #choiceList .choiceText{flex:1;min-width:0;overflow:hidden;max-height:2.5em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;word-wrap:break-word}
-#choiceList .choiceWatched{flex-shrink:0;color:#267345;font-size:.85em;margin-left:10px}
-#choiceList button[data-opened="true"]{background:#e5f3e9}
-#choiceList button[aria-pressed="true"]{border-color:#3976bb;box-shadow:inset 0 0 0 1px #3976bb;color:#194b8c;font-weight:bold}
-#choiceList button[data-availability="pending"]{color:#687588}
-#choiceList button[data-availability="unconfirmed"]{color:#ad2929;border-color:#d49b9b}
-#choiceAvailabilityLegend{font-size:14px;color:#58697e;margin:0 5px 8px;flex-shrink:0}
+#choiceList .choiceWatched{flex-shrink:0;color:#27653b;font-size:.85em;margin-left:10px}
+#choiceList button[data-opened="true"]{background:#e8eee1}
+#choiceList button[aria-pressed="true"]{box-shadow:inset 3px 0 #465c43;background:#e8e9de;font-weight:bold}
+#choiceList button[data-availability="pending"]{color:#76776e}
+#choiceList button[data-availability="unconfirmed"]{color:#a12727}
+#choiceAvailabilityLegend{font-size:14px;color:#66685e;margin:0 5px 8px;flex-shrink:0}
 body.choiceOpen{overflow:hidden}
 #player{display:block;width:100%;height:52vw;max-height:540px;border:0;background:#000;margin-top:12px}
 [hidden]{display:none!important}
-small{color:#58697e;font-size:15px}
+small{color:#66685e;font-size:15px}
 @media(max-width:500px){
- body{padding:16px 12px 24px;font-size:17px}
- h1{font-size:29px;margin-bottom:16px}
- h2{font-size:20px}
+ body{padding:18px 14px 28px;font-size:17px}
+ h1{font-size:38px;margin-bottom:18px;padding-bottom:13px}
  input,button,select,a.control{padding:9px}
+ #query{font-size:17px}
  #search button{min-width:68px}
- #titleRow h2{font-size:24px}
- #titleInfo{padding:12px;font-size:16px}
+ #titleRow h2{font-size:28px}
+ #titleInfo{font-size:16px}
  #episodeControls{flex-wrap:wrap}
  #episodeControls #episodes{flex:1 1 100%}
  #choicePanel{padding:12px}
  #choiceHeader{flex-wrap:wrap}
- #choiceHeaderActions{margin-top:4px}
- #providerList button{padding:10px;font-size:16px}
+ #choiceHeaderActions{margin-top:6px}
+ #providerList button{font-size:16px}
 }
 </style>
 </head>
@@ -646,7 +649,13 @@ function renderProviderList(){
   var mark=document.createElement('span'),label=document.createElement('span');
   b.type='button';b.setAttribute('data-provider',opt.value);
   mark.className='providerMark';mark.setAttribute('aria-hidden','true');
-  label.className='providerLabel';label.textContent=opt.textContent;
+  label.className='providerLabel';
+  var providerText=opt.textContent,separator=providerText.indexOf(' — ');
+  if(separator<0)label.textContent=providerText;
+  else{
+   var providerName=document.createElement('span');providerName.className='providerName';providerName.textContent=providerText.slice(0,separator);
+   label.appendChild(providerName);label.appendChild(document.createTextNode(providerText.slice(separator)));
+  }
   var availability=document.createElement('span');availability.className='providerAvailability';availability.id='provider-status-'+opt.value;label.appendChild(availability);
   b.appendChild(mark);b.appendChild(label);li.appendChild(b);list.appendChild(li);
   b.onclick=function(){select.value=opt.value;select.onchange();};
