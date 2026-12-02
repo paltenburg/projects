@@ -693,11 +693,12 @@ el('play').onclick=function(){
  if(subs)url+=(url.indexOf('?')<0?'?':'&')+subs;
  stop();
  el('direct').href=url;el('direct').hidden=false;
- el('inline').hidden=false;
+ el('inline').hidden=provider==='sh';
  record();
  window.open(url,'_blank','noopener,noreferrer');
 };
 el('inline').onclick=function(){
+ if(el('provider').value==='sh'||el('inline').hidden)return;
  var url=el('direct').href;
  empty(el('screen'));
  var frame=document.createElement('iframe');
