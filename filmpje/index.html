@@ -62,6 +62,9 @@ label{display:inline-block;margin:8px 12px 8px 0}
 #choiceList button[aria-pressed="true"]{border-color:#86bd91;color:#a6d5ac}
 #choiceList .choiceWatched{color:#a6d5ac;font-size:.85em;margin-left:10px}
 #choiceList button[data-opened="true"]{background:#203326}
+#choiceList button[data-availability="pending"]{color:#aaa}
+#choiceList button[data-availability="unconfirmed"]{color:#f18f8f;border-color:#a85959}
+#choiceAvailabilityLegend{font-size:14px;color:#bbb;margin:0 5px 8px;flex-shrink:0}
 body.choiceOpen{overflow:hidden}
 #playControls{display:flex;align-items:center;flex-shrink:0;margin:8px 0}
 #playControls button{font-size:22px;min-width:58px;margin-right:8px;line-height:1.2}
@@ -129,6 +132,7 @@ small{color:#aaa;font-size:15px}
 <div id="choiceOverlay" hidden>
  <div id="choicePanel" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
   <div id="choiceHeader"><h2 id="choiceTitle">Kies</h2><div id="choiceHeaderActions"><button id="choiceOtherSeason" type="button" hidden>Ander seizoen</button><button id="choiceClose" type="button" aria-label="Sluiten">✕</button></div></div>
+  <p id="choiceAvailabilityLegend" hidden>Grijs: controleren · Rood: geen provider bevestigt beschikbaarheid</p>
   <div id="choiceList"></div>
  </div>
 </div>
@@ -343,6 +347,7 @@ var openChoice=null;
 function closeChoice(restoreFocus){
  if(!openChoice)return;
  var trigger=el(openChoice+'Picker');
+ if(openChoice==='episode')resetResultAvailability();
  openChoice=null;el('choiceOverlay').hidden=true;
  document.body.classList.remove('choiceOpen');trigger.setAttribute('aria-expanded','false');
  if(restoreFocus&&!trigger.disabled)trigger.focus();
@@ -395,6 +400,10 @@ function buildChoiceButtons(kind,choices){
   var title=document.createElement('span');title.className='choiceText';title.textContent=(isSelected?'✓ ':'')+label;button.appendChild(title);
   button.title=label+(wasOpened?' · Eerder geopend':'');
   button.setAttribute('aria-label',button.title);
+  if(kind==='episode'){
+   button.setAttribute('data-choice-label',button.title);
+   button.setAttribute('data-episode',String(item.episode));
+  }
   button.setAttribute('aria-pressed',isSelected?'true':'false');
   if(wasOpened){
    var mark=document.createElement('span');mark.className='choiceWatched';mark.textContent='●';mark.setAttribute('aria-hidden','true');
@@ -417,6 +426,14 @@ function populateChoice(kind){
  });
  var selected=buildChoiceButtons(kind,choices);
  layoutChoiceColumns();
+ if(kind==='episode'&&current&&current.type==='series'){
+  var buttons=el('choiceList').getElementsByTagName('button');
+  function enqueue(button){
+   queueResultAvailability('series',current.id,button,{season:season,episode:Number(button.getAttribute('data-episode'))});
+  }
+  if(selected)enqueue(selected);
+  for(var j=0;j<buttons.length;j++)if(buttons[j]!==selected)enqueue(buttons[j]);
+ }
  return selected;
 }
 window.addEventListener('resize',function(){if(openChoice)layoutChoiceColumns();});
@@ -428,6 +445,7 @@ function openEpisodeChoice(kind,fromEpisode){
  var season=Number(el('season').value);
  text(el('choiceTitle'),kind==='season'?'Kies seizoen':(season===0?'Specials':'Seizoen '+season)+' — kies aflevering');
  el('choiceOtherSeason').hidden=kind!=='episode'||el('season').options.length<2;
+ el('choiceAvailabilityLegend').hidden=kind!=='episode';
  el('choiceOverlay').hidden=false;document.body.classList.add('choiceOpen');
  var selected=populateChoice(kind),list=el('choiceList');
  list.scrollTop=0;
@@ -737,16 +755,22 @@ function resetResultAvailability(){
 function setResultAvailability(button,state,target){
  button.setAttribute('data-availability',state);
  var episode=target?' (S'+target.season+' E'+target.episode+')':'';
- button.title=(state==='unconfirmed'?'Geen provider bevestigt beschikbaarheid':state==='pending'?'Beschikbaarheid controleren…':'Minstens één provider bevestigt beschikbaarheid')+episode;
+ var status=(state==='unconfirmed'?'Geen provider bevestigt beschikbaarheid':state==='pending'?'Beschikbaarheid controleren…':'Minstens één provider bevestigt beschikbaarheid')+episode;
+ var label=button.getAttribute('data-choice-label');
+ button.title=label?label+' · '+status:status;
+ if(label)button.setAttribute('aria-label',button.title);
 }
-function queueResultAvailability(type,id,button){
+function episodeAvailabilityKey(id,target){
+ return 'episode:'+id+':'+target.season+':'+target.episode;
+}
+function queueResultAvailability(type,id,button,target){
  var entry=history[id];
- var key=type+':'+id+(type==='series'&&entry?':'+entry.season+':'+entry.episode+':'+entry.at:'');
+ var key=target?episodeAvailabilityKey(id,target):type+':'+id+(type==='series'&&entry?':'+entry.season+':'+entry.episode+':'+entry.at:'');
  var cached=resultAvailabilityCache[key];
  if(cached&&Date.now()-cached.at<300000){setResultAvailability(button,cached.state,cached.target);return;}
- setResultAvailability(button,'pending');
+ setResultAvailability(button,'pending',target);
  if(resultAvailabilityJobs[key]){resultAvailabilityJobs[key].buttons.push(button);return;}
- var job={key:key,type:type,id:id,buttons:[button],requests:[],epoch:resultAvailabilityEpoch,target:null};
+ var job={key:key,type:type,id:id,buttons:[button],requests:[],epoch:resultAvailabilityEpoch,target:target||null,exactEpisode:!!target};
  resultAvailabilityJobs[key]=job;resultAvailabilityQueue.push(job);pumpResultAvailability();
 }
 function pumpResultAvailability(){
@@ -770,7 +794,9 @@ function runResultAvailability(job){
   if(!active())return;
   finished=true;
   var state=positive?'confirmed':'unconfirmed';
-  resultAvailabilityCache[job.key]={state:state,target:job.target,at:Date.now()};
+  var cached={state:state,target:job.target,at:Date.now()};
+  resultAvailabilityCache[job.key]=cached;
+  if(job.target)resultAvailabilityCache[episodeAvailabilityKey(job.id,job.target)]=cached;
   paint(state);delete resultAvailabilityJobs[job.key];resultAvailabilityActive--;pumpResultAvailability();
  }
  function request(url,callback,timeout){
@@ -794,8 +820,16 @@ function runResultAvailability(job){
  function check(list){
   if(!active())return;
   var type=job.type==='movie'?'movie':'tv',opts=el('provider').options,entries=[];
-  if(type==='tv')job.target=initialEpisode(job.id,list);
-  for(var i=0;i<opts.length;i++)entries.push({key:opts[i].value,state:'unknown'});
+  if(type==='tv'&&!job.target)job.target=initialEpisode(job.id,list);
+  if(job.target){
+   var cached=resultAvailabilityCache[episodeAvailabilityKey(job.id,job.target)];
+   if(cached&&Date.now()-cached.at<300000){positive=cached.state==='confirmed';finish();return;}
+  }
+  for(var i=0;i<opts.length;i++){
+   // The season-list endpoint cannot confirm episode availability; avoid repeating it for every overlay row.
+   if(job.exactEpisode&&opts[i].value==='pk')continue;
+   entries.push({key:opts[i].value,state:'unknown'});
+  }
   launching=true;
   probeProviders(type,job.id,job.target&&job.target.season,job.target&&job.target.episode,entries,request,function(entry,state){
    entry.state=state;
@@ -804,7 +838,7 @@ function runResultAvailability(job){
   launching=false;
   if(!pending)finish();
  }
- if(job.type==='movie'){check([]);return;}
+ if(job.type==='movie'||job.exactEpisode){check([]);return;}
  var cached=cachedSeriesVideos(job.id);
  if(cached!==null){check(cached);return;}
  request(base+'/meta/series/'+job.id+'.json',function(code,data){
