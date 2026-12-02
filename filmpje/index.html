@@ -15,6 +15,12 @@ button:focus,input:focus,select:focus,a:focus{outline:3px solid #f5d76e;outline-
 #status{color:#ccc;font-size:17px}
 ul{list-style:none;padding:0;margin:0}li{margin:4px 0}
 .result{display:block;width:100%;text-align:left}
+#providerList{margin:4px 0 12px}
+#providerList button{display:flex;align-items:center;width:100%;text-align:left}
+#providerList button[aria-pressed="true"]{border-color:#86bd91}
+#providerList .providerMark{display:inline-block;width:24px;min-width:24px;margin-right:8px;color:#a6d5ac;font-weight:bold;text-align:center}
+#providerList .providerLabel{flex:1;min-width:0}
+
 .historyEpisodes{margin:6px 0 12px 20px}
 .historyEpisodes button{margin:3px 0}
 label{display:inline-block;margin:8px 12px 8px 0}
@@ -62,7 +68,9 @@ small{color:#aaa;font-size:15px}
 <span id="epstatus" role="status"></span>
 <p id="historyStatus" role="status"></p>
 </div>
-<label>Provider <select id="provider"><option value="sh" selected>VidSrc.sh — beste praktijktest, minder reclame · ondertiteling: taalvolgorde</option><option value="binge">BingeAPI — claimt reclamevrij · ondertiteling: 1 taal</option><option value="vidfast">VidFast — meerdere servers, instelbare player · ondertiteling: 1 taal</option><option value="apiplayer">APIPlayer — HLS, automatische serverwisseling · ondertiteling: EN bevestigd</option><option value="pk">VidSrc.pk — meer reclame · ondertiteling: handmatig</option><option value="auto">AutoEmbed — API beschikbaar, kwaliteit onbekend · taalvoorkeur onbekend</option><option value="viduki">Viduki — uitgebreide player, AI-upscaling optioneel · taalvoorkeur onbekend</option><option value="primesrc">PrimeSrc — instelbare bronvolgorde · taalvoorkeur onbekend</option></select></label>
+<h2 id="providerHeading">Providers</h2>
+<select id="provider" hidden aria-hidden="true" tabindex="-1"><option value="sh" selected>VidSrc.sh — beste praktijktest, minder reclame · ondertiteling: taalvolgorde</option><option value="binge">BingeAPI — claimt reclamevrij · ondertiteling: 1 taal</option><option value="vidfast">VidFast — meerdere servers, instelbare player · ondertiteling: 1 taal</option><option value="apiplayer">APIPlayer — HLS, automatische serverwisseling · ondertiteling: EN bevestigd</option><option value="pk">VidSrc.pk — meer reclame · ondertiteling: handmatig</option><option value="auto">AutoEmbed — API beschikbaar, kwaliteit onbekend · taalvoorkeur onbekend</option><option value="viduki">Viduki — uitgebreide player, AI-upscaling optioneel · taalvoorkeur onbekend</option><option value="primesrc">PrimeSrc — instelbare bronvolgorde · taalvoorkeur onbekend</option></select>
+<ul id="providerList" aria-labelledby="providerHeading"></ul>
 <div>
 <label>Ondertiteling <select id="subtitlePreference">
 <option value="nl,en" selected>Nederlands, anders Engels</option>
@@ -266,6 +274,28 @@ function subtitleParams(provider,pref){
  if(provider==='vidfast')return 'sub='+primary;
  if(provider==='apiplayer'&&primary==='en')return 'ds_lang=en';
  return '';
+}
+function renderProviderList(){
+ var list=el('providerList'),select=el('provider');
+ empty(list);
+ for(var i=0;i<select.options.length;i++)(function(opt){
+  var li=document.createElement('li'),b=document.createElement('button');
+  var mark=document.createElement('span'),label=document.createElement('span');
+  b.type='button';b.setAttribute('data-provider',opt.value);
+  mark.className='providerMark';mark.setAttribute('aria-hidden','true');
+  label.className='providerLabel';label.textContent=opt.textContent;
+  b.appendChild(mark);b.appendChild(label);li.appendChild(b);list.appendChild(li);
+  b.onclick=function(){select.value=opt.value;select.onchange();};
+ })(select.options[i]);
+ syncProviderList();
+}
+function syncProviderList(){
+ var buttons=el('providerList').getElementsByTagName('button'),value=el('provider').value;
+ for(var i=0;i<buttons.length;i++){
+  var selected=buttons[i].getAttribute('data-provider')===value;
+  buttons[i].setAttribute('aria-pressed',selected?'true':'false');
+  buttons[i].firstChild.textContent=selected?'✓':'';
+ }
 }
 function updateSubtitleSupport(){
  var provider=el('provider').value,pref=el('subtitlePreference').value,message;
@@ -610,7 +640,7 @@ function fillEpisodes(selected){
 }
 el('season').onchange=function(){stop();fillEpisodes();updateHistoryStatus();resetAvailability();syncDetailNav();};
 el('episode').onchange=function(){stop();updateHistoryStatus();resetAvailability();syncDetailNav();};
-el('provider').onchange=function(){stop();try{localStorage.setItem('filmpje.provider.v2',el('provider').value);}catch(e){}updateSubtitleSupport();};
+el('provider').onchange=function(){stop();try{localStorage.setItem('filmpje.provider.v2',el('provider').value);}catch(e){}syncProviderList();updateSubtitleSupport();};
 function moveEpisode(direction){
  if(!current||current.type!=='series'||el('play').disabled)return;
  var s=Number(el('season').value),n=Number(el('episode').value);
@@ -673,7 +703,7 @@ el('inline').onclick=function(){
  frame.src=url;
  el('screen').appendChild(frame);
 };
-updateSubtitleSupport();renderHistory();hydrateHistory();
+renderProviderList();updateSubtitleSupport();renderHistory();hydrateHistory();
 if(navigationEnabled){
  var initial=window.history.state;
  if(initial&&initial.filmpje)restoreNavigation(initial);
