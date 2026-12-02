@@ -47,7 +47,17 @@ small{color:#aaa;font-size:15px}
 <button id="next" type="button" disabled>Volgende aflevering</button>
 <p id="historyStatus" role="status"></p>
 </div>
-<label>Provider <select id="provider"><option value="sh" selected>VidSrc.sh — beste praktijktest, minder reclame</option><option value="pk">VidSrc.pk — meer reclame</option><option value="auto">AutoEmbed — API beschikbaar, kwaliteit onbekend</option><option value="binge">BingeAPI — claimt reclamevrij</option><option value="viduki">Viduki — uitgebreide player, AI-upscaling optioneel</option><option value="vidfast">VidFast — meerdere servers, instelbare player</option><option value="primesrc">PrimeSrc — instelbare bronvolgorde</option><option value="apiplayer">APIPlayer — HLS, automatische serverwisseling</option></select></label>
+<label>Provider <select id="provider"><option value="sh" selected>VidSrc.sh — beste praktijktest, minder reclame · ondertiteling: taalvolgorde</option><option value="pk">VidSrc.pk — meer reclame · ondertiteling: handmatig</option><option value="auto">AutoEmbed — API beschikbaar, kwaliteit onbekend · taalvoorkeur onbekend</option><option value="binge">BingeAPI — claimt reclamevrij · ondertiteling: 1 taal</option><option value="viduki">Viduki — uitgebreide player, AI-upscaling optioneel · taalvoorkeur onbekend</option><option value="vidfast">VidFast — meerdere servers, instelbare player · ondertiteling: 1 taal</option><option value="primesrc">PrimeSrc — instelbare bronvolgorde · taalvoorkeur onbekend</option><option value="apiplayer">APIPlayer — HLS, automatische serverwisseling · ondertiteling: EN bevestigd</option></select></label>
+<div>
+<label>Ondertiteling <select id="subtitlePreference">
+<option value="nl,en" selected>Nederlands, anders Engels</option>
+<option value="nl">Nederlands</option>
+<option value="en">Engels</option>
+<option value="en,nl">Engels, anders Nederlands</option>
+<option value="none">Geen automatische voorkeur</option>
+</select></label>
+<small id="subtitleSupport" role="status"></small>
+</div>
 <button id="play" type="button">Afspelen</button>
 <button id="checkProviders" type="button">Check beschikbaarheid</button>
 <div id="availability" hidden aria-live="polite">
@@ -212,6 +222,41 @@ function restoreNext(){
 }
 try{var pref=localStorage.getItem('filmpje.provider.v2');if(pref){el('provider').value=pref;if(!el('provider').value)el('provider').selectedIndex=0;}}catch(e){}
 function el(id){return document.getElementById(id);}
+var subtitleKey='filmpje.subtitles.v1';
+try{
+ var savedSubtitle=localStorage.getItem(subtitleKey);
+ if(savedSubtitle&&/^(nl,en|en,nl|nl|en|none)$/.test(savedSubtitle))el('subtitlePreference').value=savedSubtitle;
+}catch(e){}
+function subtitleParams(provider,pref){
+ if(pref==='none')return '';
+ var primary=pref.split(',')[0];
+ if(provider==='sh')return 'ds_lang='+encodeURIComponent(pref);
+ if(provider==='binge')return 'sub_lang='+primary+'&sub_os=1';
+ if(provider==='vidfast')return 'sub='+primary;
+ if(provider==='apiplayer'&&primary==='en')return 'ds_lang=en';
+ return '';
+}
+function updateSubtitleSupport(){
+ var provider=el('provider').value,pref=el('subtitlePreference').value,message;
+ if(pref==='none')message='Geen taalvoorkeur meegegeven; instellingen van de speler blijven gelden.';
+ else if(provider==='sh')message='Automatische taalkeuze in volgorde van voorkeur.';
+ else if(provider==='binge'||provider==='vidfast'){
+  message='Eerste voorkeurstaal wordt doorgegeven.';
+  if(pref.indexOf(',')>=0)message+=' Tweede taal handmatig kiezen.';
+  if(provider==='binge')message+=' OpenSubtitles als bronfallback.';
+ }else if(provider==='apiplayer'){
+  message=pref.split(',')[0]==='en'?'Engelse voorkeur wordt doorgegeven.':'Nederlandse voorkeur niet gedocumenteerd; kies in de speler.';
+  if(pref==='en,nl')message+=' Tweede taal handmatig kiezen.';
+ }else if(provider==='pk')message='Ondertiteling afhankelijk van bron; handmatige keuze in speler.';
+ else message='Automatische taalvoorkeur niet bevestigd voor deze provider.';
+ text(el('subtitleSupport'),message);
+}
+el('subtitlePreference').onchange=function(){
+ stop();
+ try{localStorage.setItem(subtitleKey,el('subtitlePreference').value);}catch(e){}
+ updateSubtitleSupport();
+};
+
 function get(url,done){
  var xhr=new XMLHttpRequest(), finished=false;
  function end(error,data){if(finished)return;finished=true;done(error,data);}
@@ -469,7 +514,7 @@ function fillEpisodes(selected){
 }
 el('season').onchange=function(){stop();fillEpisodes();updateHistoryStatus();resetAvailability();};
 el('episode').onchange=function(){stop();updateHistoryStatus();resetAvailability();};
-el('provider').onchange=function(){stop();try{localStorage.setItem('filmpje.provider.v2',el('provider').value);}catch(e){}};
+el('provider').onchange=function(){stop();try{localStorage.setItem('filmpje.provider.v2',el('provider').value);}catch(e){}updateSubtitleSupport();};
 el('next').onclick=function(){
  var n=nextEpisode(Number(el('season').value),Number(el('episode').value));
  if(!n)return;stop();el('season').value=String(n.season);fillEpisodes(n.episode);updateHistoryStatus();resetAvailability();el('play').focus();
@@ -500,6 +545,8 @@ el('play').onclick=function(){
  // Request autoplay only where the provider documents support.
  var autoplayParams={sh:'autoplay=1',binge:'autoplay=1',vidfast:'autoPlay=true',apiplayer:'autoplay=1'};
  if(autoplayParams[provider])url+=(url.indexOf('?')<0?'?':'&')+autoplayParams[provider];
+ var subs=subtitleParams(provider,el('subtitlePreference').value);
+ if(subs)url+=(url.indexOf('?')<0?'?':'&')+subs;
  stop();
  el('direct').href=url;el('direct').hidden=false;
  el('inline').hidden=false;
@@ -516,7 +563,7 @@ el('inline').onclick=function(){
  frame.src=url;
  el('screen').appendChild(frame);
 };
-renderHistory();hydrateHistory();
+updateSubtitleSupport();renderHistory();hydrateHistory();
 })();
 </script>
 </body>
