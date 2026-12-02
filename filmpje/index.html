@@ -697,7 +697,7 @@ body[data-layout="17"]{padding:16px 12px 28px}
 /* 18. Bento */
 html[data-layout="18"]{background:#f0f3f8}
 body[data-layout="18"]{background:#f0f3f8;color:#252525;max-width:1420px;font:19px/1.5 'Allo',Arial,sans-serif;padding:28px 30px 44px}
-body[data-layout="18"] h1{color:#3e5485;border-color:#3e5485;font:800 43px/1.05 'Allo',Arial,sans-serif;letter-spacing:-2px}
+body[data-layout="18"] h1{color:#3e5485;border-color:#3e5485;font:600 43px/1.05 'Allo',Arial,sans-serif;letter-spacing:0}
 body[data-layout="18"] h2{color:#252525;text-transform:none;letter-spacing:0;font-size:21px}
 body[data-layout="18"] #results section h2,body[data-layout="18"] #historySection h2,body[data-layout="18"] #searchHistorySection h2,body[data-layout="18"] #providerHeading{border-color:#3e5485}
 body[data-layout="18"] #titleRow h2{font-family:inherit;font-size:34px}
@@ -885,6 +885,10 @@ body[data-layout="20"]{font-variation-settings:"ROND" 20}
 #aiTestPanel .aiStatus[data-state="error"]{color:#a12727}
 #aiTestPanel .aiAnswer{white-space:pre-wrap;overflow-wrap:break-word;word-wrap:break-word;font:inherit;margin:8px 0;background:rgba(127,127,127,.06);padding:10px;max-height:300px;overflow:auto}
 #aiTestPanel .aiTitles button{display:block;width:100%;text-align:left;margin:4px 0}
+
+/* Allo has tight display spacing already; avoid additional negative logo tracking. */
+body[data-layout] h1{letter-spacing:normal}
+body[data-layout="4"] h1,body[data-layout="5"] h1,body[data-layout="17"] h1{letter-spacing:1px}
 </style>
 </head>
 <body>
