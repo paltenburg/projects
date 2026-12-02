@@ -1882,9 +1882,9 @@ function submitSearch(q){
 }
 
 var aiProviders=[
- {name:'Free.ai',url:'https://api.free.ai/v1/chat/completions',model:'qwen7b',wait:0},
- {name:'Pollinations',url:'https://text.pollinations.ai/openai',model:'openai-fast',wait:45000},
- {name:'OVHcloud',url:'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions',model:'Olala-v1.0-mini-7A1B',wait:30000}
+ {name:'Free.ai',url:'https://api.free.ai/v1/chat/completions',model:'qwen7b'},
+ {name:'Pollinations',url:'https://text.pollinations.ai/openai',model:'openai-fast'},
+ {name:'OVHcloud',url:'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions',model:'Olala-v1.0-mini-7A1B'}
 ];
 var aiSearchCache=Object.create(null),aiCooldown=Object.create(null),aiRun=null,aiMode=false;
 function setAiMode(on){
@@ -1997,7 +1997,7 @@ function startAiSearch(){
   var eligible=providers.filter(function(p){
    var remaining=(aiCooldown[p.name]||0)-Date.now();
    if(remaining<=0)return true;
-   var msg='cooldown '+Math.ceil(remaining/1000)+' s';run.errors.push(p.name+': '+msg);log(p.name+': '+msg);return false;
+   var msg='API-wachttijd '+Math.ceil(remaining/1000)+' s';run.errors.push(p.name+': '+msg);log(p.name+': '+msg);return false;
   });
   run.pending+=eligible.length;
   if(!eligible.length){exhausted();return;}
@@ -2008,8 +2008,6 @@ function startAiSearch(){
   if(!active())return;
   var x=new XMLHttpRequest(),req={xhr:x,provider:p,done:false,started:Date.now()};
   run.requests.push(req);
-  // Respect published cooldown even when the competing request wins and this one is aborted.
-  aiCooldown[p.name]=Math.max(aiCooldown[p.name]||0,Date.now()+p.wait);
   var payload={model:p.model,messages:[{role:'user',content:prompt}],temperature:0,max_tokens:2048,stream:false};
   if(p.name==='OVHcloud')payload.reasoning_effort='low';
   log(p.name+' · '+p.model+' · max_tokens='+payload.max_tokens+' · verzoek gestart');
@@ -2027,9 +2025,12 @@ function startAiSearch(){
     if(req.done||!active())return;
     if(x.status<200||x.status>=300){
      if(x.status===429||x.status===402){
-      var retry=0;try{retry=Number(x.getResponseHeader('Retry-After'))||0;}catch(e){}
-      try{var d=JSON.parse(x.responseText);retry=Math.max(retry,Number(d.error&&d.error.retry_after)||0);var m=String(d.error&&d.error.message||'').match(/retry after (\d+)\s*s/i);if(m)retry=Math.max(retry,Number(m[1]));}catch(e){}
-      aiCooldown[p.name]=Date.now()+Math.max(p.wait,60000,retry*1000);
+      // Only honor explicit retry intervals supplied by the API, never a locally chosen delay.
+      var retry=0;
+      try{var header=x.getResponseHeader('Retry-After');if(header){var seconds=Number(header);retry=isFinite(seconds)?Math.max(0,seconds):Math.max(0,(Date.parse(header)-Date.now())/1000)||0;}}catch(e){}
+      try{var d=JSON.parse(x.responseText),err=d.error||{};retry=Math.max(retry,Number(d.retry_after)||0,Number(err.retry_after)||0,Number(err.metadata&&err.metadata.retry_after)||0);var m=String(err.message||d.message||'').match(/retry after (\d+)\s*s/i);if(m)retry=Math.max(retry,Number(m[1]));}catch(e){}
+      if(retry>0&&isFinite(retry)){aiCooldown[p.name]=Date.now()+retry*1000;log(p.name+' · API vraagt '+Math.ceil(retry)+' s wachttijd');}
+      else{delete aiCooldown[p.name];log(p.name+' · geen expliciete wachttijd van API');}
      }
      failed('HTTP '+x.status,x.responseText);return;
     }
@@ -2037,7 +2038,6 @@ function startAiSearch(){
     if(data.error){failed('HTTP '+x.status+' · API-fout',JSON.stringify(data.error));return;}
     var items=aiParse(data);if(items===null){failed('HTTP '+x.status+' · geen bruikbaar antwoord',x.responseText);return;}
     if(!items.length){failed('HTTP '+x.status+' · geen titels');return;}
-    aiCooldown[p.name]=Math.max(aiCooldown[p.name]||0,Date.now()+p.wait);
     var choice=data.choices&&data.choices[0];
     log(p.name+' · HTTP '+x.status+' · '+elapsed()+' · '+(data.model||p.model)+' · '+items.length+' kandidaten'+(choice&&choice.finish_reason?' · finish='+choice.finish_reason:'')+(data.usage?' · usage='+JSON.stringify(data.usage):'')+' · Cinemeta-controle');
     text(el('aiSearchStatus'),p.name+' · '+items.length+' titels controleren…');
