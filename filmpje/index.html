@@ -336,49 +336,105 @@ var choiceRows=1;
 function layoutChoiceColumns(){
  var list=el('choiceList'),count=list.getElementsByTagName('button').length;
  var width=list.clientWidth-10;
- var columns=width<560?1:Math.max(1,Math.floor((width+8)/258));
- columns=Math.max(1,Math.min(columns,count));
- choiceRows=Math.max(1,Math.ceil(count/columns));
- columns=Math.max(1,Math.ceil(count/choiceRows));
- list.style.gridTemplateRows='repeat('+choiceRows+',auto)';
- list.style.gridTemplateColumns='repeat('+columns+',minmax(0,1fr))';
+ var maxColumns=width<560?1:Math.max(1,Math.floor((width+8)/258));
+ maxColumns=Math.max(1,Math.min(maxColumns,count));
+ for(var columns=1;columns<=maxColumns;columns++){
+  choiceRows=Math.max(1,Math.ceil(count/columns));
+  var usedColumns=Math.max(1,Math.ceil(count/choiceRows));
+  list.style.gridTemplateRows='repeat('+choiceRows+',auto)';
+  list.style.gridTemplateColumns='repeat('+usedColumns+',minmax(0,1fr))';
+  // The dialog's max-height constrains the list. Only add columns if it overflows.
+  if(list.scrollHeight<=list.clientHeight+2)return true;
+ }
+ return false;
 }
-window.addEventListener('resize',function(){if(openChoice)layoutChoiceColumns();});
-function openEpisodeChoice(kind){
- var trigger=el(kind+'Picker'),select=el(kind);
- if(trigger.disabled||!select.options.length)return;
- closeChoice(false);openChoice=kind;trigger.setAttribute('aria-expanded','true');
- text(el('choiceTitle'),kind==='season'?'Kies seizoen':'Kies aflevering');
+function buildChoiceButtons(kind,choices,multiSeason){
  var list=el('choiceList'),selected=null;empty(list);
  var entry=current&&history[current.id],opened={},seasonCounts={};
  if(entry)historyItems(entry).forEach(function(item){
   opened[item.season+':'+item.episode]=true;
   seasonCounts[item.season]=(seasonCounts[item.season]||0)+1;
  });
- var season=Number(el('season').value);
- for(var i=0;i<select.options.length;i++)(function(opt){
-  var wasOpened=kind==='episode'&&!!opened[season+':'+Number(opt.value)];
-  var count=kind==='season'?(seasonCounts[Number(opt.value)]||0):0;
-  var label=wasOpened?opt.textContent.replace(/ \(geopend\)$/,''):opt.textContent;
-  var button=makeButton(list,(opt.selected?'✓ ':'')+label,function(){
-   var changed=select.value!==opt.value;
-   select.value=opt.value;closeChoice(false);
-   if(changed)select.onchange();
+ var season=Number(el('season').value),episode=Number(el('episode').value);
+ choices.forEach(function(item){
+  var isSelected=kind==='season'?item.season===season:item.season===season&&item.episode===episode;
+  var wasOpened=kind==='episode'&&!!opened[item.season+':'+item.episode];
+  var count=kind==='season'?(seasonCounts[item.season]||0):0;
+  var label=item.label.replace(/ \(geopend\)$/,'');
+  if(multiSeason)label='S'+item.season+' E'+label;
+  var button=makeButton(list,(isSelected?'✓ ':'')+label,function(){
+   var trigger=el(kind+'Picker');
+   closeChoice(false);
+   if(kind==='season'){
+    if(Number(el('season').value)!==item.season){
+     el('season').value=String(item.season);el('season').onchange();
+    }
+   }else if(Number(el('season').value)!==item.season||Number(el('episode').value)!==item.episode){
+    stop();el('season').value=String(item.season);fillEpisodes(item.episode);
+    updateHistoryStatus();resetAvailability();syncDetailNav();
+   }
    syncEpisodePickers();trigger.focus();
   });
-  button.setAttribute('aria-pressed',opt.selected?'true':'false');
+  button.setAttribute('aria-pressed',isSelected?'true':'false');
   if(wasOpened||count){
    var mark=document.createElement('span');mark.className='choiceWatched';
    mark.textContent=wasOpened?'● Eerder geopend':'· '+count+' '+(count===1?'aflevering geopend':'afleveringen geopend');
    button.appendChild(mark);
    if(wasOpened)button.setAttribute('data-opened','true');
   }
-  if(opt.selected)selected=button;
- })(select.options[i]);
+  if(isSelected)selected=button;
+ });
+ return selected;
+}
+function populateChoice(kind){
+ var select=el(kind),season=Number(el('season').value),choices=[];
+ for(var i=0;i<select.options.length;i++){
+  var opt=select.options[i];
+  choices.push({season:kind==='season'?Number(opt.value):season,episode:kind==='episode'?Number(opt.value):null,label:opt.textContent});
+ }
+ var selected=buildChoiceButtons(kind,choices,false);
+ var fits=layoutChoiceColumns();
+ if(kind==='episode'&&fits&&videos.length){
+  var seasons=seriesSeasons(videos).filter(function(s){return s!==season;});
+  // Prefer adjacent seasons, but display every included season in chronological order.
+  seasons.sort(function(a,b){return Math.abs(a-season)-Math.abs(b-season)||a-b;});
+  var list=el('choiceList'),overlay=el('choiceOverlay');
+  var maxPossible=Math.max(1,Math.floor((list.clientWidth+8)/258))*Math.ceil(overlay.clientHeight/48);
+  var added=false;
+  for(var j=0;j<seasons.length;j++){
+   var s=seasons[j],seen={},extra=[];
+   videos.filter(function(v){return v.season===s;}).sort(function(a,b){return a.episode-b.episode;}).forEach(function(v){
+    if(seen[v.episode])return;seen[v.episode]=true;
+    extra.push({season:s,episode:v.episode,label:String(v.episode)+(v.title?' - '+v.title:'')});
+   });
+   if(!extra.length||choices.length+extra.length>maxPossible)continue;
+   var candidate=choices.concat(extra).sort(function(a,b){return a.season-b.season||a.episode-b.episode;});
+   var candidateSelected=buildChoiceButtons(kind,candidate,true);
+   if(layoutChoiceColumns()){
+    choices=candidate;selected=candidateSelected;added=true;
+   }else{
+    selected=buildChoiceButtons(kind,choices,added);layoutChoiceColumns();
+   }
+  }
+  text(el('choiceTitle'),added?'Kies seizoen en aflevering':'Kies aflevering');
+ }
+ return selected;
+}
+window.addEventListener('resize',function(){
+ if(openChoice){
+  var selected=populateChoice(openChoice);
+  (selected||el('choiceList').firstChild||el('choiceClose')).focus();
+ }
+});
+function openEpisodeChoice(kind){
+ var trigger=el(kind+'Picker'),select=el(kind);
+ if(trigger.disabled||!select.options.length)return;
+ closeChoice(false);openChoice=kind;trigger.setAttribute('aria-expanded','true');
+ text(el('choiceTitle'),kind==='season'?'Kies seizoen':'Kies aflevering');
  el('choiceOverlay').hidden=false;document.body.classList.add('choiceOpen');
- layoutChoiceColumns();list.scrollTop=0;
- var focus=selected||list.firstChild||el('choiceClose');
- focus.focus();
+ var selected=populateChoice(kind),list=el('choiceList');
+ list.scrollTop=0;
+ (selected||list.firstChild||el('choiceClose')).focus();
 }
 el('seasonPicker').onclick=function(){openEpisodeChoice('season');};
 el('episodePicker').onclick=function(){openEpisodeChoice('episode');};
