@@ -20,6 +20,10 @@ ul{list-style:none;padding:0;margin:0}li{margin:4px 0}
 #providerList button[aria-pressed="true"]{border-color:#86bd91}
 #providerList .providerMark{display:inline-block;width:24px;min-width:24px;margin-right:8px;color:#a6d5ac;font-weight:bold;text-align:center}
 #providerList .providerLabel{flex:1;min-width:0}
+#providerList .providerAvailability{color:#bbb}
+#providerList .providerAvailability[data-state="available"]{color:#a6d5ac}
+#providerList .providerAvailability[data-state="missing"]{color:#e4a0a0}
+#availabilityStatus{font-size:15px;color:#bbb;margin:4px 0 12px}
 
 .historyEpisodes{margin:6px 0 12px 20px}
 .historyEpisodes button{margin:3px 0}
@@ -71,6 +75,7 @@ small{color:#aaa;font-size:15px}
 <h2 id="providerHeading">Providers</h2>
 <select id="provider" hidden aria-hidden="true" tabindex="-1"><option value="sh" selected>VidSrc.sh — beste praktijktest, minder reclame · ondertiteling: taalvolgorde</option><option value="binge">BingeAPI — claimt reclamevrij · ondertiteling: 1 taal</option><option value="vidfast">VidFast — meerdere servers, instelbare player · ondertiteling: 1 taal</option><option value="apiplayer">APIPlayer — HLS, automatische serverwisseling · ondertiteling: EN bevestigd</option><option value="pk">VidSrc.pk — meer reclame · ondertiteling: handmatig</option><option value="auto">AutoEmbed — API beschikbaar, kwaliteit onbekend · taalvoorkeur onbekend</option><option value="viduki">Viduki — uitgebreide player, AI-upscaling optioneel · taalvoorkeur onbekend</option><option value="primesrc">PrimeSrc — instelbare bronvolgorde · taalvoorkeur onbekend</option></select>
 <ul id="providerList" aria-labelledby="providerHeading"></ul>
+<p id="availabilityStatus" role="status" aria-live="polite"></p>
 <div>
 <label>Ondertiteling <select id="subtitlePreference">
 <option value="nl,en" selected>Nederlands, anders Engels</option>
@@ -80,12 +85,6 @@ small{color:#aaa;font-size:15px}
 <option value="none">Geen automatische voorkeur</option>
 </select></label>
 <small id="subtitleSupport" role="status"></small>
-</div>
-<button id="checkProviders" type="button">Check beschikbaarheid</button>
-<div id="availability" hidden aria-live="polite">
-<p id="availabilityStatus" role="status"></p>
-<ul id="availableProviders"></ul>
-<small id="availabilityUnknown"></small>
 </div>
 <a id="direct" class="control" href="#" target="_blank" rel="noopener noreferrer" hidden>Open speler opnieuw</a>
 <button id="inline" type="button" hidden>Speel op deze pagina</button>
@@ -284,6 +283,7 @@ function renderProviderList(){
   b.type='button';b.setAttribute('data-provider',opt.value);
   mark.className='providerMark';mark.setAttribute('aria-hidden','true');
   label.className='providerLabel';label.textContent=opt.textContent;
+  var availability=document.createElement('span');availability.className='providerAvailability';availability.id='provider-status-'+opt.value;label.appendChild(availability);
   b.appendChild(mark);b.appendChild(label);li.appendChild(b);list.appendChild(li);
   b.onclick=function(){select.value=opt.value;select.onchange();};
  })(select.options[i]);
@@ -333,14 +333,18 @@ function get(url,done){
 }
 function empty(node){while(node.firstChild)node.removeChild(node.firstChild);}
 function text(node,value){node.textContent=value;}
-var availabilityToken=0;
+var availabilityToken=0, availabilityRequests=[];
 function resetAvailability(){
  ++availabilityToken;
- el('availability').hidden=true;
- el('checkProviders').disabled=!current||el('play').disabled;
- empty(el('availableProviders'));
+ var requests=availabilityRequests;availabilityRequests=[];
+ for(var i=0;i<requests.length;i++){try{requests[i].abort();}catch(e){}}
+ var opts=el('provider').options;
+ for(var j=0;j<opts.length;j++){
+  var label=el('provider-status-'+opts[j].value);
+  if(label){label.textContent='';label.removeAttribute('data-state');}
+ }
  text(el('availabilityStatus'),'');
- text(el('availabilityUnknown'),'');
+ if(current&&!el('play').disabled)checkAvailability();
 }
 function checkAvailability(){
  if(!current||el('play').disabled)return;
@@ -349,8 +353,7 @@ function checkAvailability(){
  if(!/^tt\d+$/.test(id)||type==='tv'&&(!/^\d+$/.test(season)||!/^\d+$/.test(episode)))return;
  var token=++availabilityToken,path=type+'/'+id;
  if(type==='tv')path+='/'+season+'/'+episode;
- var list=el('availableProviders'),opts=el('provider').options,entries=[],pending=0;
- empty(list);el('availability').hidden=false;el('checkProviders').disabled=true;
+ var opts=el('provider').options,entries=[],pending=0;
  function summary(){
   var available=0,missing=0,unknown=0;
   for(var i=0;i<entries.length;i++){
@@ -359,19 +362,20 @@ function checkAvailability(){
    else if(entries[i].state!=='pending')unknown++;
   }
   text(el('availabilityStatus'),available+' catalogusbevestigd · '+missing+' niet in catalogus · '+unknown+' onzeker'+(pending?' · '+pending+' bezig':''));
-  el('checkProviders').disabled=pending>0;
+
  }
  function status(entry,state,label){
   entry.state=state;
-  entry.button.textContent=entry.name+' — '+label;
-  entry.button.style.borderColor=state==='available'?'#78b881':state==='missing'?'#c98686':'';
+  if(entry.label){entry.label.textContent=' · '+label;entry.label.setAttribute('data-state',state);}
  }
  function request(url,callback){
   pending++;
   var xhr=new XMLHttpRequest(),done=false;
+  availabilityRequests.push(xhr);
   function finish(code,data){
    if(done)return;done=true;
    if(token!==availabilityToken)return;
+   var idx=availabilityRequests.indexOf(xhr);if(idx>=0)availabilityRequests.splice(idx,1);
    pending--;callback(code,data);summary();
   }
   try{
@@ -382,16 +386,12 @@ function checkAvailability(){
   }catch(e){finish(0,null);}
  }
  for(var i=0;i<opts.length;i++)(function(opt){
-  var key=opt.value,name=opt.textContent.split(' — ')[0],li=document.createElement('li');
-  var entry={key:key,name:name,state:'unknown'};
-  entry.button=makeButton(li,name,function(){
-   el('provider').value=key;el('provider').onchange();el('play').focus();
-  },true);
-  entries.push(entry);list.appendChild(li);
+  var key=opt.value;
+  var entry={key:key,label:el('provider-status-'+key),state:'unknown'};
+  entries.push(entry);
   if(key==='sh'||key==='primesrc'||(key==='pk'&&type==='tv'))status(entry,'pending','Controleren…');
   else status(entry,'unknown','Onbekend – geen bevestigde titel-API');
  })(opts[i]);
- text(el('availabilityUnknown'),'Klik een provider om die te selecteren. Een catalogusvermelding is geen afspeelgarantie. Onbekend betekent niet onbeschikbaar.');
  entries.forEach(function(entry){
   if(entry.key==='sh'){
    request('https://vidsrc.sh/info/'+path+'.json',function(code,d){
@@ -408,13 +408,13 @@ function checkAvailability(){
     var servers=d&&(d.servers||(d.data&&d.data.servers));
     if(code===200&&d&&Array.isArray(servers)&&d.success!==false&&!d.error){
      if(servers.length)status(entry,'available',servers.length+' server(s) in catalogus');
-     else status(entry,'missing','Geen eigen servers gemeld (fallback onbekend)');
+     else status(entry,'unknown','Geen eigen servers gemeld (fallback onbekend)');
     }else status(entry,'unknown','Onbekend – API-fout of onbekend antwoord');
    });
   }else if(entry.key==='pk'&&type==='tv'){
    request('https://embed.vidsrc.pk/api/season-list?id='+encodeURIComponent(id)+'&type=tv',function(code,d){
     var seasons=d&&d.data&&d.data.seasons;
-    if(code===200&&d.success===true&&Array.isArray(seasons)){
+    if(code===200&&d&&d.success===true&&Array.isArray(seasons)){
      for(var j=0;j<seasons.length;j++){
       var item=seasons[j],m=String(item.season).match(/\d+/);
       if(m&&Number(m[0])===Number(season)&&Number(item.totalEpisodes)>=Number(episode)){
@@ -428,7 +428,6 @@ function checkAvailability(){
  });
  summary();
 }
-el('checkProviders').onclick=checkAvailability;
 function stop(){
  empty(el('screen'));
  el('direct').hidden=true;
