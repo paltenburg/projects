@@ -377,6 +377,10 @@ body[data-layout="9"] #episodeControls{grid-row:2}
 body[data-layout="9"] #episodeStatus{grid-row:3}
 body[data-layout="9"] #titleInfo{grid-column:1;grid-row:4;margin-top:24px}
 body[data-layout="9"] #providerArea{grid-column:2;grid-row:4}
+body[data-layout="9"] #inline{grid-row:5}
+body[data-layout="9"] #screen{grid-row:6}
+body[data-layout="9"] #subtitleArea{grid-column:1/-1;grid-row:7}
+body[data-layout="9"] #detail>small{grid-row:8}
 }
 @media(max-width:500px){
 body[data-layout="9"] #choiceHeader{flex-wrap:wrap}
@@ -500,6 +504,10 @@ body[data-layout="12"] #episodeControls{grid-row:2}
 body[data-layout="12"] #episodeStatus{grid-row:3}
 body[data-layout="12"] #titleInfo{grid-column:1;grid-row:4;margin-top:24px}
 body[data-layout="12"] #providerArea{grid-column:2;grid-row:4}
+body[data-layout="12"] #inline{grid-row:5}
+body[data-layout="12"] #screen{grid-row:6}
+body[data-layout="12"] #subtitleArea{grid-column:1/-1;grid-row:7}
+body[data-layout="12"] #detail>small{grid-row:8}
 }
 @media(max-width:500px){
 body[data-layout="12"] #choiceHeader{flex-wrap:wrap}
@@ -618,6 +626,10 @@ body[data-layout="15"] #episodeControls{grid-row:2}
 body[data-layout="15"] #episodeStatus{grid-row:3}
 body[data-layout="15"] #titleInfo{grid-column:1;grid-row:4;margin-top:24px}
 body[data-layout="15"] #providerArea{grid-column:2;grid-row:4}
+body[data-layout="15"] #inline{grid-row:5}
+body[data-layout="15"] #screen{grid-row:6}
+body[data-layout="15"] #subtitleArea{grid-column:1/-1;grid-row:7}
+body[data-layout="15"] #detail>small{grid-row:8}
 }
 @media(max-width:500px){
 body[data-layout="15"] #choiceHeader{flex-wrap:wrap}
@@ -740,6 +752,10 @@ body[data-layout="18"] #episodeControls{grid-row:2}
 body[data-layout="18"] #episodeStatus{grid-row:3}
 body[data-layout="18"] #titleInfo{grid-column:1;grid-row:4;margin-top:24px}
 body[data-layout="18"] #providerArea{grid-column:2;grid-row:4}
+body[data-layout="18"] #inline{grid-row:5}
+body[data-layout="18"] #screen{grid-row:6}
+body[data-layout="18"] #subtitleArea{grid-column:1/-1;grid-row:7}
+body[data-layout="18"] #detail>small{grid-row:8}
 }
 @media(max-width:500px){
 body[data-layout="18"] #choiceHeader{flex-wrap:wrap}
@@ -826,6 +842,10 @@ body[data-layout="20"] #episodeControls{grid-row:2}
 body[data-layout="20"] #episodeStatus{grid-row:3}
 body[data-layout="20"] #titleInfo{grid-column:1;grid-row:4;margin-top:24px}
 body[data-layout="20"] #providerArea{grid-column:2;grid-row:4}
+body[data-layout="20"] #inline{grid-row:5}
+body[data-layout="20"] #screen{grid-row:6}
+body[data-layout="20"] #subtitleArea{grid-column:1/-1;grid-row:7}
+body[data-layout="20"] #detail>small{grid-row:8}
 }
 @media(max-width:500px){
 body[data-layout="20"] #choiceHeader{flex-wrap:wrap}
@@ -957,6 +977,8 @@ body[data-layout="4"] h1,body[data-layout="5"] h1,body[data-layout="17"] h1{lett
 <ul id="providerList" aria-labelledby="providerHeading"></ul>
 <p id="availabilityStatus" role="status" aria-live="polite"></p>
 </div>
+<button id="inline" type="button" hidden>Speel op deze pagina</button>
+<div id="screen"></div>
 <div id="subtitleArea">
 <label>Ondertiteling <select id="subtitlePreference">
 <option value="nl,en">Nederlands, anders Engels</option>
@@ -967,9 +989,6 @@ body[data-layout="4"] h1,body[data-layout="5"] h1,body[data-layout="17"] h1{lett
 </select></label>
 <small id="subtitleSupport" role="status"></small>
 </div>
-<a id="direct" class="control" href="#" target="_blank" rel="noopener noreferrer" hidden>Open speler opnieuw</a>
-<button id="inline" type="button" hidden>Speel op deze pagina</button>
-<div id="screen"></div>
 <small>Externe spelers kunnen advertenties tonen. Gebruik alleen bronnen waarvoor je kijkrechten hebt.</small>
 </section>
 <footer id="layoutFooter"><button id="cycleLayout" type="button" aria-label="Volgende layout">Layout 1/20 ↻</button></footer>
@@ -1659,11 +1678,11 @@ function probeProviders(type,id,season,episode,entries,request,status){
   }
  });
 }
+var lastPlayerUrl='';
 function stop(){
  empty(el('screen'));
- el('direct').hidden=true;
  el('inline').hidden=true;
- el('direct').removeAttribute('href');
+ lastPlayerUrl='';
 }
 function option(select,value,label){
  var o=document.createElement('option');
@@ -2280,14 +2299,14 @@ el('play').onclick=function(){
  var subs=subtitleParams(provider,el('subtitlePreference').value);
  if(subs)url+=(url.indexOf('?')<0?'?':'&')+subs;
  stop();
- el('direct').href=url;el('direct').hidden=false;
+ lastPlayerUrl=url;
  el('inline').hidden=provider==='sh';
  record();
  window.open(url,'_blank','noopener,noreferrer');
 };
 el('inline').onclick=function(){
  if(el('provider').value==='sh'||el('inline').hidden)return;
- var url=el('direct').href;
+ var url=lastPlayerUrl;if(!url)return;
  empty(el('screen'));
  var frame=document.createElement('iframe');
  frame.id='player';frame.title='Videoplayer';frame.setAttribute('allowfullscreen','');
