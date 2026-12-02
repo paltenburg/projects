@@ -6,53 +6,78 @@
 <title>Filmpje</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0 auto;padding:24px;max-width:1000px;background:#111;color:#eee;font:20px/1.5 Arial,sans-serif}
-h1{font-size:30px;margin:0 0 16px}h1 a{color:inherit;text-decoration:none}h1 a:hover{text-decoration:underline}h2{font-size:24px;margin:22px 0 8px}
-input,button,select,a.control{font:inherit;color:#eee;background:#262626;border:1px solid #777;border-radius:4px;padding:10px 14px;min-height:48px}
-button,a.control{cursor:pointer}a.control{display:inline-block;text-decoration:none}
-button:focus,input:focus,select:focus,a:focus{outline:3px solid #f5d76e;outline-offset:2px}
-#query{width:72%;max-width:660px}#search button{margin-left:8px}
-#status{color:#ccc;font-size:17px}
+html{background:#f4f6f8}
+body{margin:0 auto;padding:24px 28px 40px;max-width:1060px;background:#f4f6f8;color:#202936;font:19px/1.45 Arial,sans-serif}
+h1{font-size:32px;line-height:1.15;letter-spacing:-1px;margin:0 0 20px;font-weight:700}
+h1 a{color:#172b44;text-decoration:none}
+h1 a:hover{color:#235eaa}
+h2{font-size:22px;line-height:1.25;letter-spacing:-.3px;margin:24px 0 10px}
+input,button,select,a.control{font:inherit;color:#243347;background:#fff;border:1px solid #cbd4df;border-radius:6px;padding:10px 14px;min-height:48px}
+button,a.control{cursor:pointer}
+a.control{display:inline-block;text-decoration:none}
+button:hover,a.control:hover{background:#eef4fb;border-color:#94acc8}
+button:disabled,select:disabled{opacity:.48;cursor:default}
+button:focus,input:focus,select:focus,a:focus{outline:3px solid #246bc2;outline-offset:2px}
+#search{display:flex;align-items:stretch}
+#query{flex:1 1 auto;width:0;min-width:0;background:#fff}
+#search button{margin-left:8px;min-width:92px;background:#235eaa;color:#fff;border-color:#235eaa;font-weight:bold}
+#search button:hover{background:#194b8c}
+#status{color:#536477;font-size:16px;margin:12px 0 0}
 #status:empty{display:none}
-#results{margin-top:20px}
-ul{list-style:none;padding:0;margin:0}li{margin:4px 0}
+#results{margin-top:22px}
+#sortResults{font-size:16px;min-height:42px}
+ul{list-style:none;padding:0;margin:0}
+li{margin:5px 0}
 .result{display:block;width:100%;text-align:left}
-.result[data-availability="unconfirmed"]{color:#f18f8f;border-color:#a85959}
-.result[data-availability="pending"]{color:#ccc}
-#providerList{margin:4px 0 12px}
-#providerList button{display:flex;align-items:center;width:100%;text-align:left}
-#providerList button[aria-pressed="true"]{border-color:#86bd91}
-#providerList .providerMark{display:inline-block;width:24px;min-width:24px;margin-right:8px;color:#a6d5ac;font-weight:bold;text-align:center}
-#providerList .providerLabel{flex:1;min-width:0}
-#providerList .providerAvailability{color:#bbb}
-#providerList .providerAvailability[data-state="available"]{color:#a6d5ac}
-#providerList .providerAvailability[data-state="missing"]{color:#e4a0a0}
-#availabilityStatus{font-size:15px;color:#bbb;margin:4px 0 12px}
-
+.result[data-availability="unconfirmed"]{color:#ad2929;border-color:#e1b4b4;background:#fff7f7}
+.result[data-availability="pending"]{color:#687588}
+#historySection,#searchHistorySection{margin-top:24px}
+#results section h2,#historySection h2,#searchHistorySection h2,#providerHeading{padding-bottom:8px;border-bottom:1px solid #d5dee8}
 .historyTitleRow{display:flex;align-items:stretch}
 .historyTitleRow .result{flex:1;min-width:0;width:auto}
 .historyTitleRow .historyExpand{flex:0 0 auto;margin-left:6px;min-width:48px}
-.historyEpisodes{margin:6px 0 12px 20px}
+.historyEpisodes{margin:8px 0 14px 18px;padding-left:14px;border-left:2px solid #d5dee8}
 .historyEpisodes button{margin:3px 0}
-label{display:inline-block;margin:8px 12px 8px 0}
-#titleRow{display:flex;flex-direction:row;align-items:center;flex-wrap:nowrap;margin:22px 0 8px}
-#titleRow h2{margin:0;flex:0 1 auto;min-width:0;overflow-wrap:break-word;word-wrap:break-word}
-#titleInfo{font-size:17px;color:#ccc;margin:8px 0 16px;line-height:1.45}
+#detail{margin-top:24px}
+#titleRow{display:flex;flex-direction:row;align-items:center;flex-wrap:nowrap;margin:0 0 12px}
+#titleRow h2{margin:0;flex:0 1 auto;min-width:0;overflow-wrap:break-word;word-wrap:break-word;font-size:29px;letter-spacing:-.5px}
+#titleInfo{font-size:17px;color:#425166;margin:0 0 18px;padding:14px 16px;background:#fff;border:1px solid #d9e1e9;border-radius:8px;line-height:1.5}
 #titleInfo p{margin:6px 0}
-#titleInfo strong{color:#eee}
-#titleInfo .metaFacts{color:#aaa}
+#titleInfo p:first-child{margin-top:0}
+#titleInfo p:last-child{margin-bottom:0}
+#titleInfo strong{color:#202936}
+#titleInfo .metaFacts{color:#58697e;font-size:15px;font-weight:bold}
 #titleRow #playControls{flex:0 0 auto;margin:0 0 0 12px}
 #titleRow #play{margin-right:0}
 #episodeControls{display:flex;flex-wrap:nowrap;align-items:center;width:100%}
 #episodeControls #episodes{flex:1 1 0;min-width:0}
 #episodeControls #playControls{flex:0 0 auto;margin-left:auto}
 #episodeControls #next{margin-right:0}
-@media(max-width:500px){#episodeControls{flex-wrap:wrap}#episodeControls #episodes{flex:1 1 100%}}
 #episodes{display:flex;flex-wrap:wrap;align-items:center;min-width:0}
-#episodes .episodePicker{display:inline-block;margin:8px 12px 8px 0;max-width:calc(100% - 12px);text-align:left;white-space:normal;word-wrap:break-word}
+#episodes .episodePicker{display:inline-block;margin:6px 12px 6px 0;max-width:calc(100% - 12px);text-align:left;white-space:normal;word-wrap:break-word}
 #episodes .episodePicker:disabled{opacity:.5}
-#choiceOverlay{position:fixed;z-index:1000;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px}
-#choicePanel{background:#1b1b1b;border:1px solid #777;border-radius:8px;width:100%;max-width:680px;min-width:0;max-height:90vh;display:flex;flex-direction:column;padding:16px}
+#episodeStatus{font-size:15px;color:#58697e}
+#historyStatus{margin:6px 0}
+#epstatus:empty,#historyStatus:empty{display:none}
+#providerList{margin:4px 0 12px}
+#providerList button{display:flex;align-items:center;width:100%;text-align:left;font-size:17px;padding:11px 14px}
+#providerList button[aria-pressed="true"]{border-color:#3976bb;background:#eaf2fd}
+#providerList .providerMark{display:inline-block;width:24px;min-width:24px;margin-right:8px;color:#235eaa;font-weight:bold;text-align:center}
+#providerList .providerLabel{flex:1;min-width:0;overflow-wrap:break-word;word-wrap:break-word}
+#providerList .providerAvailability{color:#5d6b7b}
+#providerList .providerAvailability[data-state="available"]{color:#267345}
+#providerList .providerAvailability[data-state="missing"]{color:#ad2929}
+#availabilityStatus{font-size:15px;color:#58697e;margin:4px 0 12px}
+label{display:inline-block;margin:8px 12px 8px 0}
+#subtitlePreference{max-width:100%}
+#subtitleSupport{display:block;margin:4px 0 12px}
+#playControls{display:flex;align-items:center;flex-shrink:0;margin:8px 0}
+#playControls button{font-size:22px;min-width:58px;margin-right:8px;line-height:1.2}
+#playControls #play{font-size:28px;min-width:72px;min-height:56px;background:#235eaa;color:#fff;border-color:#235eaa}
+#playControls #play:hover{background:#194b8c}
+#playControls button:disabled{opacity:.4}
+#choiceOverlay{position:fixed;z-index:1000;top:0;right:0;bottom:0;left:0;background:rgba(22,35,52,.48);display:flex;align-items:center;justify-content:center;padding:16px}
+#choicePanel{background:#f9fafc;border:1px solid #cbd4df;border-radius:12px;box-shadow:0 12px 40px rgba(22,35,52,.22);width:100%;max-width:680px;min-width:0;max-height:90vh;display:flex;flex-direction:column;padding:18px}
 #choiceHeader{display:flex;align-items:center;justify-content:space-between;flex-shrink:0;margin-bottom:12px}
 #choiceHeader h2{margin:0 12px 0 0;min-width:0}
 #choiceHeaderActions{display:flex;align-items:center;flex-shrink:0}
@@ -62,23 +87,31 @@ label{display:inline-block;margin:8px 12px 8px 0}
 #choiceList{overflow-y:auto;min-height:0;flex:0 1 auto;padding:5px;display:grid;grid-template-columns:1fr;grid-auto-flow:column;grid-gap:8px;align-content:start;grid-auto-rows:72px}
 #choiceList button{display:flex;align-items:center;width:100%;height:72px;min-height:72px;min-width:0;text-align:left;margin:0;padding:8px 12px;line-height:1.25;overflow:hidden}
 #choiceList .choiceText{flex:1;min-width:0;overflow:hidden;max-height:2.5em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;word-wrap:break-word}
-#choiceList .choiceWatched{flex-shrink:0}
-@media(max-width:500px){#choiceHeader{flex-wrap:wrap}#choiceHeaderActions{margin-top:4px}}
-#choiceList button[aria-pressed="true"]{border-color:#86bd91;color:#a6d5ac}
-#choiceList .choiceWatched{color:#a6d5ac;font-size:.85em;margin-left:10px}
-#choiceList button[data-opened="true"]{background:#203326}
-#choiceList button[data-availability="pending"]{color:#aaa}
-#choiceList button[data-availability="unconfirmed"]{color:#f18f8f;border-color:#a85959}
-#choiceAvailabilityLegend{font-size:14px;color:#bbb;margin:0 5px 8px;flex-shrink:0}
+#choiceList .choiceWatched{flex-shrink:0;color:#267345;font-size:.85em;margin-left:10px}
+#choiceList button[data-opened="true"]{background:#e5f3e9}
+#choiceList button[aria-pressed="true"]{border-color:#3976bb;box-shadow:inset 0 0 0 1px #3976bb;color:#194b8c;font-weight:bold}
+#choiceList button[data-availability="pending"]{color:#687588}
+#choiceList button[data-availability="unconfirmed"]{color:#ad2929;border-color:#d49b9b}
+#choiceAvailabilityLegend{font-size:14px;color:#58697e;margin:0 5px 8px;flex-shrink:0}
 body.choiceOpen{overflow:hidden}
-#playControls{display:flex;align-items:center;flex-shrink:0;margin:8px 0}
-#playControls button{font-size:22px;min-width:58px;margin-right:8px;line-height:1.2}
-#playControls #play{font-size:28px;min-width:72px;min-height:56px}
-#playControls button:disabled{opacity:.4}
 #player{display:block;width:100%;height:52vw;max-height:540px;border:0;background:#000;margin-top:12px}
 [hidden]{display:none!important}
-small{color:#aaa;font-size:15px}
-@media(max-width:500px){body{padding:12px;font-size:17px}#query{width:66%}input,button,select,a.control{padding:9px}}
+small{color:#58697e;font-size:15px}
+@media(max-width:500px){
+ body{padding:16px 12px 24px;font-size:17px}
+ h1{font-size:29px;margin-bottom:16px}
+ h2{font-size:20px}
+ input,button,select,a.control{padding:9px}
+ #search button{min-width:68px}
+ #titleRow h2{font-size:24px}
+ #titleInfo{padding:12px;font-size:16px}
+ #episodeControls{flex-wrap:wrap}
+ #episodeControls #episodes{flex:1 1 100%}
+ #choicePanel{padding:12px}
+ #choiceHeader{flex-wrap:wrap}
+ #choiceHeaderActions{margin-top:4px}
+ #providerList button{padding:10px;font-size:16px}
+}
 </style>
 </head>
 <body>
