@@ -61,6 +61,7 @@ small{color:#aaa;font-size:15px}
 <section><h2>Series</h2><ul id="series"></ul></section>
 </main>
 <section id="historySection" hidden><h2>Kijkgeschiedenis</h2><ul id="historyList"></ul></section>
+<section id="searchHistorySection" hidden><h2>Zoekgeschiedenis</h2><ul id="searchHistoryList"></ul></section>
 <section id="detail" hidden>
 <div id="titleRow"><h2 id="title" tabindex="-1"></h2></div>
 <div id="episodeControls">
@@ -105,6 +106,36 @@ var current=null, videos=[], generation=0, lastButton=null, fromHistory=false;
 var expandedHistory={}, expandedEpisodes={}, showAllHistory=false;
 var historyKey='filmpje.history.v1', history={}, storageOK=true;
 try{history=JSON.parse(localStorage.getItem(historyKey)||'{}')||{};if(typeof history!=='object'||Array.isArray(history))history={};}catch(e){storageOK=false;}
+var searchHistoryKey='filmpje.searchHistory.v1',searchHistory=[],showAllSearchHistory=false;
+try{
+ var storedSearchHistory=JSON.parse(localStorage.getItem(searchHistoryKey)||'[]');
+ if(Array.isArray(storedSearchHistory))searchHistory=storedSearchHistory.filter(function(q){return typeof q==='string'&&q.trim();}).slice(0,50);
+}catch(e){}
+function rememberSearch(q){
+ var key=q.toLowerCase();
+ searchHistory=searchHistory.filter(function(old){return old.toLowerCase()!==key;});
+ searchHistory.unshift(q);searchHistory=searchHistory.slice(0,50);
+ try{localStorage.setItem(searchHistoryKey,JSON.stringify(searchHistory));}catch(e){}
+}
+function renderSearchHistory(){
+ var section=el('searchHistorySection'),list=el('searchHistoryList');
+ section.hidden=!!current||!el('results').hidden||!searchHistory.length;
+ empty(list);
+ if(section.hidden)return;
+ var limit=showAllSearchHistory?searchHistory.length:Math.min(5,searchHistory.length);
+ for(var i=0;i<limit;i++)(function(q){
+  var li=document.createElement('li');
+  makeButton(li,q,function(){el('query').value=q;submitSearch(q);},true);
+  list.appendChild(li);
+ })(searchHistory[i]);
+ if(searchHistory.length>5){
+  var moreLi=document.createElement('li');
+  var more=makeButton(moreLi,showAllSearchHistory?'Toon minder':'Toon meer ('+(searchHistory.length-5)+')',function(){
+   showAllSearchHistory=!showAllSearchHistory;renderSearchHistory();el('searchHistoryMore').focus();
+  });
+  more.id='searchHistoryMore';more.setAttribute('aria-expanded',showAllSearchHistory?'true':'false');list.appendChild(moreLi);
+ }
+}
 function saveHistory(){
  try{localStorage.setItem(historyKey,JSON.stringify(history));}catch(e){storageOK=false;}
 }
@@ -699,19 +730,23 @@ function showResults(type,data,error){
 el('search').onsubmit=function(e){
  e.preventDefault();
  var q=el('query').value.replace(/^\s+|\s+$/g,'');
+ submitSearch(q);
+};
+function submitSearch(q){
  if(!q)return;
+ rememberSearch(q);
  if(!current&&q===searchQuery&&!el('results').hidden){
   showSearch(q,false,sortMode,{});writeNav('results',null,true);
  }else{
   showSearch(q,false,sortMode,{});writeNav('results');
  }
-};
+}
 function showSearch(q,useCache,mode,expanded){
  resetResultAvailability();
  var token=++generation,pending=0;
  searchQuery=q;sortMode=mode||0;resultExpanded=expanded||{};
  resultCache={};updateSortButton();
- current=null;fromHistory=false;resetAvailability();stop();el('detail').hidden=true;el('results').hidden=false;renderHistory();
+ current=null;fromHistory=false;resetAvailability();stop();el('detail').hidden=true;el('results').hidden=false;renderHistory();renderSearchHistory();
  el('query').value=q;
  empty(el('movies'));empty(el('series'));
  var cached=useCache&&searchCaches[q];
@@ -737,7 +772,7 @@ function choose(type,id,name,target,historyOrigin,skipPush){
  var token=++generation;
  fromHistory=!!historyOrigin;
  current={type:type,id:id,name:name};
- el('historySection').hidden=true;
+ el('historySection').hidden=true;el('searchHistorySection').hidden=true;
  videos=[];stop();el('results').hidden=true;el('detail').hidden=false;
  text(el('title'),name);el('episodes').hidden=type!=='series';el('episodeStatus').hidden=type!=='series';
  el('previous').hidden=type!=='series';el('next').hidden=type!=='series';
@@ -806,7 +841,7 @@ function showHome(push){
  resetAvailability();el('detail').hidden=true;el('results').hidden=true;
  el('query').value='';text(el('status'),'');empty(el('movies'));empty(el('series'));
  resultCache={};sortMode=0;resultExpanded={};searchQuery='';updateSortButton();
- expandedHistory={};expandedEpisodes={};showAllHistory=false;renderHistory();
+ expandedHistory={};expandedEpisodes={};showAllHistory=false;showAllSearchHistory=false;renderHistory();renderSearchHistory();
  el('home').focus();
  window.scrollTo(0,0);
  if(push&&!wasHome)writeNav('home');
@@ -849,7 +884,7 @@ el('inline').onclick=function(){
  frame.src=url;
  el('screen').appendChild(frame);
 };
-renderProviderList();updateSubtitleSupport();renderHistory();hydrateHistory();
+renderProviderList();updateSubtitleSupport();renderHistory();renderSearchHistory();hydrateHistory();
 if(navigationEnabled){
  var initial=window.history.state;
  if(initial&&initial.filmpje)restoreNavigation(initial);
