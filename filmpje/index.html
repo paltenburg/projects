@@ -898,6 +898,7 @@ body[data-layout="4"] h1,body[data-layout="5"] h1,body[data-layout="17"] h1{lett
 #aiTestLink{color:inherit;opacity:.7;text-decoration:underline}
 
 #aiMore{margin-top:14px;font-size:15px;min-height:44px}
+#aiDebug{font:12px/1.35 'Allo',Arial,sans-serif;opacity:.63;white-space:pre-wrap;overflow-wrap:break-word;word-wrap:break-word;margin:12px 0 0;user-select:text;-webkit-user-select:text;text-align:left}
 </style>
 </head>
 <body>
@@ -911,7 +912,7 @@ body[data-layout="4"] h1,body[data-layout="5"] h1,body[data-layout="17"] h1{lett
 <div id="resultsToolbar"><button id="sortResults" type="button" aria-label="Sorteer zoekresultaten" disabled>Sortering: relevantie</button><button id="aiSearch" type="button" title="Verstuur de zoekopdracht naar een externe AI-dienst">AI-resultaten</button></div>
 <section id="regularSeries"><h2>Series</h2><ul id="series"></ul></section>
 <section id="regularMovies"><h2>Films</h2><ul id="movies"></ul></section>
-<section id="aiResults" hidden><h2>AI-resultaten</h2><p id="aiSearchStatus" role="status"></p><ul id="aiResultList"></ul><button id="aiMore" type="button" hidden>Meer AI-resultaten</button></section>
+<section id="aiResults" hidden><h2>AI-resultaten</h2><p id="aiSearchStatus" role="status"></p><ul id="aiResultList"></ul><button id="aiMore" type="button" hidden>Meer AI-resultaten</button><pre id="aiDebug" aria-label="AI-diagnostiek" hidden></pre></section>
 </main>
 <div id="historyArea">
 <section id="historySection" hidden><h2>Kijkgeschiedenis</h2><ul id="historyList"></ul></section>
@@ -1867,11 +1868,12 @@ function setAiMode(on){
 }
 function stopAiSearch(){
  var run=aiRun;aiRun=null;
- if(run&&run.xhr){try{run.xhr.abort();}catch(e){}}
+ if(run&&run.requests){run.requests.forEach(function(req){if(!req.done){req.done=true;try{req.xhr.abort();}catch(e){}}});}
  el('aiSearch').disabled=false;el('aiMore').disabled=false;
 }
 function renderAiResults(q){
  var entry=aiSearchCache[q];if(!aiMode||!entry)return;
+ if(!aiRun){text(el('aiDebug'),entry.debug||'');el('aiDebug').hidden=!entry.debug;}
  el('aiResults').hidden=false;empty(el('aiResultList'));
  var items=sortItems(entry.items);
  text(el('aiSearchStatus'),entry.provider+' · '+items.length+' titels'+(entry.skipped?' · '+entry.skipped+' zonder bruikbaar IMDb-ID overgeslagen':''));
@@ -1899,62 +1901,92 @@ function aiParse(data){
 }
 function startAiSearch(){
  if(!searchQuery||current||aiRun)return;
- var q=searchQuery,previous=aiMode&&aiSearchCache[q],run={q:q,token:generation,xhr:null,index:0,errors:[]};
+ var q=searchQuery,previous=aiMode&&aiSearchCache[q],run={q:q,token:generation,requests:[],errors:[],logs:[],pending:0,backup:false};
  if(!aiMode){
   ++generation;run.token=generation;resetResultAvailability();text(el('status'),'');empty(el('aiResultList'));
   delete aiSearchCache[q];setAiMode(true);syncResultsNav();
  }
  aiRun=run;el('aiSearch').disabled=true;el('aiMore').disabled=true;
+ el('aiDebug').hidden=false;text(el('aiDebug'),'');
  function active(){return aiRun===run&&run.token===generation&&searchQuery===q&&!current&&aiMode;}
+ function log(message){run.logs.push(message);text(el('aiDebug'),run.logs.join('\n'));}
  function finish(message){if(!active())return;aiRun=null;el('aiSearch').disabled=false;el('aiMore').disabled=false;text(el('aiSearchStatus'),message);}
  var existing=previous?previous.items:[],known=Object.create(null),names=Object.create(null);
  function nameKey(title,year){return String(title||'').trim().toLowerCase().replace(/\s+/g,' ')+'|'+String(year||'');}
  existing.forEach(function(it){known[it.id]=true;names[nameKey(it.name,it.releaseInfo)]=true;});
- function next(){
+ var prompt='Interpret this movie or TV search query semantically. Return as many genuinely relevant real titles as fit in your output token budget, ordered by relevance, without padding with irrelevant titles. Use a compact JSON array of objects with title (original title), year (release year), type ("movie" or "series"), imdb_id (IMDb title identifier, null if unknown). Do not invent titles or identifiers. Return [] if there are no more relevant titles. JSON only. Query: '+JSON.stringify(q.slice(0,400));
+ if(existing.length)prompt+='\nAlready returned; exclude these titles and IDs, find additional distinct matches only: '+JSON.stringify(existing.map(function(it){return [it.id,it.name,it.releaseInfo];}));
+ function exhausted(){
+  if(!active()||run.pending>0)return;
+  if(!run.backup){run.backup=true;launch([aiProviders[2]]);return;}
+  finish((existing.length?existing.length+' titels · Geen nieuwe resultaten: ':'AI-zoeken niet beschikbaar: ')+run.errors.join(' · '));
+ }
+ function launch(providers){
   if(!active())return;
-  if(run.index>=aiProviders.length){finish((existing.length?existing.length+' titels · Geen nieuwe resultaten: ':'AI-zoeken niet beschikbaar: ')+run.errors.join(' · '));return;}
-  var p=aiProviders[run.index++],now=Date.now();
-  if((aiCooldown[p.name]||0)>now){run.errors.push(p.name+': wacht '+Math.ceil((aiCooldown[p.name]-now)/1000)+' s');next();return;}
-  text(el('aiSearchStatus'),(existing.length?existing.length+' titels · meer zoeken met ':'Zoeken met ')+p.name+'…');
-  var x=new XMLHttpRequest(),done=false;run.xhr=x;
-  function failed(reason){if(done)return;done=true;if(!active())return;run.errors.push(p.name+': '+reason);next();}
-  var prompt='Interpret this movie or TV search query semantically. Return as many genuinely relevant real titles as fit in your output token budget, ordered by relevance, without padding with irrelevant titles. Use a compact JSON array of objects with title (original title), year (release year), type ("movie" or "series"), imdb_id (IMDb title identifier, null if unknown). Do not invent titles or identifiers. Return [] if there are no more relevant titles. JSON only. Query: '+JSON.stringify(q.slice(0,400));
-  if(existing.length)prompt+='\nAlready returned; exclude these titles and IDs, find additional distinct matches only: '+JSON.stringify(existing.map(function(it){return [it.id,it.name,it.releaseInfo];}));
+  var eligible=providers.filter(function(p){
+   var remaining=(aiCooldown[p.name]||0)-Date.now();
+   if(remaining<=0)return true;
+   var msg='cooldown '+Math.ceil(remaining/1000)+' s';run.errors.push(p.name+': '+msg);log(p.name+': '+msg);return false;
+  });
+  run.pending+=eligible.length;
+  if(!eligible.length){exhausted();return;}
+  text(el('aiSearchStatus'),(existing.length?existing.length+' titels · meer zoeken met ':'Zoeken met ')+eligible.map(function(p){return p.name;}).join(' + ')+'…');
+  eligible.forEach(function(p){send(p);});
+ }
+ function send(p){
+  if(!active())return;
+  var x=new XMLHttpRequest(),req={xhr:x,provider:p,done:false,started:Date.now()};
+  run.requests.push(req);
+  // Respect published cooldown even when the competing request wins and this one is aborted.
+  aiCooldown[p.name]=Math.max(aiCooldown[p.name]||0,Date.now()+p.wait);
   var payload={model:p.model,messages:[{role:'user',content:prompt}],temperature:0,max_tokens:2048,stream:false};
   if(p.name==='OVHcloud')payload.reasoning_effort='low';
+  log(p.name+' · '+p.model+' · max_tokens='+payload.max_tokens+' · verzoek gestart');
+  function elapsed(){return ((Date.now()-req.started)/1000).toFixed(1)+' s';}
+  function failed(reason,body){
+   if(req.done||!active())return;
+   req.done=true;run.pending--;run.errors.push(p.name+': '+reason);
+   log(p.name+' · '+elapsed()+' · '+reason+(body?' · '+String(body).slice(0,1800):''));
+   exhausted();
+  }
   try{
    x.open('POST',p.url,true);x.timeout=45000;x.setRequestHeader('Content-Type','application/json');
    x.onerror=function(){failed('netwerk/CORS');};x.ontimeout=function(){failed('time-out');};
    x.onload=function(){
-    if(done||!active())return;
+    if(req.done||!active())return;
     if(x.status<200||x.status>=300){
      if(x.status===429||x.status===402){
       var retry=0;try{retry=Number(x.getResponseHeader('Retry-After'))||0;}catch(e){}
       try{var d=JSON.parse(x.responseText);retry=Math.max(retry,Number(d.error&&d.error.retry_after)||0);var m=String(d.error&&d.error.message||'').match(/retry after (\d+)\s*s/i);if(m)retry=Math.max(retry,Number(m[1]));}catch(e){}
       aiCooldown[p.name]=Date.now()+Math.max(p.wait,60000,retry*1000);
      }
-     failed('HTTP '+x.status);return;
+     failed('HTTP '+x.status,x.responseText);return;
     }
-    var data;try{data=JSON.parse(x.responseText);}catch(e){failed('ongeldig JSON');return;}
-    var items=aiParse(data);if(items===null){failed('geen bruikbaar antwoord');return;}
-    done=true;run.xhr=null;aiCooldown[p.name]=Date.now()+p.wait;
-    var fresh=[],skipped=0;
+    var data;try{data=JSON.parse(x.responseText);}catch(e){failed('HTTP '+x.status+' · ongeldig JSON',x.responseText);return;}
+    if(data.error){failed('HTTP '+x.status+' · API-fout',JSON.stringify(data.error));return;}
+    var items=aiParse(data);if(items===null){failed('HTTP '+x.status+' · geen bruikbaar antwoord',x.responseText);return;}
+    var fresh=[],skipped=0,localIds=Object.create(null),localNames=Object.create(null);
     items.forEach(function(item){
      var id=item.imdb_id,year=String(item.year||'').slice(0,12),name=item.title.trim(),key=nameKey(name,year);
      if(typeof id!=='string'||!/^tt\d{5,12}$/.test(id)){skipped++;return;}
-     if(known[id]||names[key])return;
-     known[id]=true;names[key]=true;
+     if(known[id]||names[key]||localIds[id]||localNames[key])return;
+     localIds[id]=true;localNames[key]=true;
      fresh.push({type:item.type,id:id,name:name,releaseInfo:year});
     });
-    if(!fresh.length){run.errors.push(p.name+': '+(skipped?'geen bruikbare nieuwe IMDb-ID’s':'geen nieuwe titels'));next();return;}
+    if(!fresh.length){failed('HTTP '+x.status+' · '+(skipped?'geen bruikbare nieuwe IMDb-ID’s':'geen nieuwe titels'),x.responseText);return;}
+    req.done=true;run.pending--;aiCooldown[p.name]=Math.max(aiCooldown[p.name]||0,Date.now()+p.wait);
+    var choice=data.choices&&data.choices[0];
+    log(p.name+' · HTTP '+x.status+' · '+elapsed()+' · '+(data.model||p.model)+' · '+fresh.length+' nieuwe titels'+(choice&&choice.finish_reason?' · finish='+choice.finish_reason:'')+(data.usage?' · usage='+JSON.stringify(data.usage):'')+' · winnaar');
+    aiRun=null;
+    run.requests.forEach(function(other){if(!other.done){other.done=true;log(other.provider.name+' · afgebroken: ander model was sneller');try{other.xhr.abort();}catch(e){}}});
     var keys=Object.keys(aiSearchCache);if(!aiSearchCache[q]&&keys.length>=20)delete aiSearchCache[keys[0]];
-    aiSearchCache[q]={at:Date.now(),items:existing.concat(fresh),provider:p.name,skipped:(previous?previous.skipped||0:0)+skipped};
-    aiRun=null;el('aiSearch').disabled=false;el('aiMore').disabled=false;renderAiResults(q);syncResultsNav();
+    aiSearchCache[q]={at:Date.now(),items:existing.concat(fresh),provider:p.name,skipped:(previous?previous.skipped||0:0)+skipped,debug:run.logs.join('\n')};
+    el('aiSearch').disabled=false;el('aiMore').disabled=false;renderAiResults(q);syncResultsNav();
    };
    x.send(JSON.stringify(payload));
-  }catch(e){failed('aanroep mislukt');}
+  }catch(e){failed('aanroep mislukt',String(e));}
  }
- next();
+ launch(aiProviders.slice(0,2));
 }
 el('aiSearch').onclick=startAiSearch;
 el('aiMore').onclick=startAiSearch;
@@ -1966,7 +1998,7 @@ el('aiTestLink').onclick=function(e){
 if(window.location.hash==='#aiTestPanel'){el('aiTestPanel').hidden=false;el('aiTestLink').setAttribute('aria-expanded','true');el('aiTestLink').textContent='AI-testpaneel verbergen';}
 
 function showSearch(q,useCache,mode,expanded,restoreAi){
- stopAiSearch();setAiMode(false);
+ stopAiSearch();setAiMode(false);el('aiDebug').hidden=true;text(el('aiDebug'),'');
  closeChoice(false);resetResultAvailability();
  var token=++generation,pending=0;
  searchQuery=q;sortMode=mode||0;resultExpanded=expanded||{};
