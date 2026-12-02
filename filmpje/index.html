@@ -241,49 +241,86 @@ function checkAvailability(){
  var type=current.type==='movie'?'movie':'tv',id=current.id;
  var season=el('season').value,episode=el('episode').value;
  if(!/^tt\d+$/.test(id)||type==='tv'&&(!/^\d+$/.test(season)||!/^\d+$/.test(episode)))return;
- var token=++availabilityToken, path=type+'/'+id;
+ var token=++availabilityToken,path=type+'/'+id;
  if(type==='tv')path+='/'+season+'/'+episode;
- var list=el('availableProviders'), unknown=[];
- var opts=el('provider').options;
- for(var i=0;i<opts.length;i++)if(opts[i].value!=='sh')unknown.push(opts[i].textContent.split(' — ')[0]);
- empty(list);
- el('availability').hidden=false;
- el('checkProviders').disabled=true;
- text(el('availabilityStatus'),'Beschikbaarheid controleren...');
- text(el('availabilityUnknown'),unknown.length?'Niet automatisch verifieerbaar: '+unknown.join(', ')+'.':'');
- var xhr=new XMLHttpRequest(),done=false;
- function finish(state,quality){
-  if(done)return;done=true;
-  if(token!==availabilityToken)return;
-  el('checkProviders').disabled=false;
-  if(state==='available'){
-   text(el('availabilityStatus'),'Beschikbaar volgens providercatalogus:');
-   var li=document.createElement('li');
-   makeButton(li,'VidSrc.sh'+(quality?' — '+quality:''),function(){
-    el('provider').value='sh';el('provider').onchange();el('play').focus();
-   },true);
-   list.appendChild(li);
-  }else if(state==='missing'){
-   text(el('availabilityStatus'),'VidSrc.sh meldt dat deze titel of aflevering niet beschikbaar is.');
-  }else{
-   text(el('availabilityStatus'),'VidSrc.sh: beschikbaarheid onbekend (API niet bereikbaar of onverwacht antwoord).');
+ var list=el('availableProviders'),opts=el('provider').options,entries=[],pending=0;
+ empty(list);el('availability').hidden=false;el('checkProviders').disabled=true;
+ function summary(){
+  var available=0,missing=0,unknown=0;
+  for(var i=0;i<entries.length;i++){
+   if(entries[i].state==='available')available++;
+   else if(entries[i].state==='missing')missing++;
+   else if(entries[i].state!=='pending')unknown++;
   }
+  text(el('availabilityStatus'),available+' catalogusbevestigd · '+missing+' niet in catalogus · '+unknown+' onzeker'+(pending?' · '+pending+' bezig':''));
+  el('checkProviders').disabled=pending>0;
  }
- try{
-  xhr.open('GET','https://vidsrc.sh/info/'+path+'.json',true);
-  xhr.timeout=8000;
-  xhr.onload=function(){
-   var data;
-   try{data=JSON.parse(xhr.responseText);}catch(e){finish('unknown');return;}
-   if(xhr.status===200&&Number(data.status_code)===200&&data.imdb_id===id&&
-      (type==='movie'?data.type==='movie':data.type==='episode'&&Number(data.season)===Number(season)&&Number(data.episode)===Number(episode))){
-    finish('available',typeof data.quality==='string'?data.quality:'');
-   }else if(xhr.status===404&&Number(data.status_code)===404){finish('missing');}
-   else finish('unknown');
-  };
-  xhr.onerror=xhr.ontimeout=xhr.onabort=function(){finish('unknown');};
-  xhr.send();
- }catch(e){finish('unknown');}
+ function status(entry,state,label){
+  entry.state=state;
+  entry.button.textContent=entry.name+' — '+label;
+  entry.button.style.borderColor=state==='available'?'#78b881':state==='missing'?'#c98686':'';
+ }
+ function request(url,callback){
+  pending++;
+  var xhr=new XMLHttpRequest(),done=false;
+  function finish(code,data){
+   if(done)return;done=true;
+   if(token!==availabilityToken)return;
+   pending--;callback(code,data);summary();
+  }
+  try{
+   xhr.open('GET',url,true);xhr.timeout=8000;
+   xhr.onload=function(){var data=null;try{data=JSON.parse(xhr.responseText);}catch(e){}finish(xhr.status,data);};
+   xhr.onerror=xhr.ontimeout=xhr.onabort=function(){finish(0,null);};
+   xhr.send();
+  }catch(e){finish(0,null);}
+ }
+ for(var i=0;i<opts.length;i++)(function(opt){
+  var key=opt.value,name=opt.textContent.split(' — ')[0],li=document.createElement('li');
+  var entry={key:key,name:name,state:'unknown'};
+  entry.button=makeButton(li,name,function(){
+   el('provider').value=key;el('provider').onchange();el('play').focus();
+  },true);
+  entries.push(entry);list.appendChild(li);
+  if(key==='sh'||key==='primesrc'||(key==='pk'&&type==='tv'))status(entry,'pending','Controleren…');
+  else status(entry,'unknown','Onbekend – geen bevestigde titel-API');
+ })(opts[i]);
+ text(el('availabilityUnknown'),'Klik een provider om die te selecteren. Een catalogusvermelding is geen afspeelgarantie. Onbekend betekent niet onbeschikbaar.');
+ entries.forEach(function(entry){
+  if(entry.key==='sh'){
+   request('https://vidsrc.sh/info/'+path+'.json',function(code,d){
+    if(d&&code===200&&Number(d.status_code)===200&&d.imdb_id===id&&
+      (type==='movie'?d.type==='movie':d.type==='episode'&&Number(d.season)===Number(season)&&Number(d.episode)===Number(episode))){
+     status(entry,'available','In catalogus'+(typeof d.quality==='string'?' · '+d.quality:''));
+    }else if(d&&code===404&&Number(d.status_code)===404)status(entry,'missing','Niet in catalogus');
+    else status(entry,'unknown','Onbekend – API-fout of CORS');
+   });
+  }else if(entry.key==='primesrc'){
+   var url='https://primesrc.me/api/v1/list_servers?type='+type+'&imdb='+encodeURIComponent(id);
+   if(type==='tv')url+='&season='+encodeURIComponent(season)+'&episode='+encodeURIComponent(episode);
+   request(url,function(code,d){
+    var servers=d&&(d.servers||(d.data&&d.data.servers));
+    if(code===200&&d&&Array.isArray(servers)&&d.success!==false&&!d.error){
+     if(servers.length)status(entry,'available',servers.length+' server(s) in catalogus');
+     else status(entry,'missing','Geen eigen servers gemeld (fallback onbekend)');
+    }else status(entry,'unknown','Onbekend – API-fout of onbekend antwoord');
+   });
+  }else if(entry.key==='pk'&&type==='tv'){
+   request('https://embed.vidsrc.pk/api/season-list?id='+encodeURIComponent(id)+'&type=tv',function(code,d){
+    var seasons=d&&d.data&&d.data.seasons;
+    if(code===200&&d.success===true&&Array.isArray(seasons)){
+     for(var j=0;j<seasons.length;j++){
+      var item=seasons[j],m=String(item.season).match(/\d+/);
+      if(m&&Number(m[0])===Number(season)&&Number(item.totalEpisodes)>=Number(episode)){
+       status(entry,'unknown','Aflevering binnen seizoenbereik; stream onbevestigd');return;
+      }
+     }
+     status(entry,'unknown','Niet in seizoenbereik; stream onbevestigd');
+    }else status(entry,'unknown','Onbekend – API-fout of CORS');
+   });
+  }
+ });
+ summary();
 }
 el('checkProviders').onclick=checkAvailability;
 function stop(){
