@@ -899,6 +899,11 @@ body[data-layout="4"] h1,body[data-layout="5"] h1,body[data-layout="17"] h1{lett
 
 #aiMore{margin-top:14px;font-size:15px;min-height:44px}
 #aiDebug{font:12px/1.35 'Allo',Arial,sans-serif;opacity:.63;white-space:pre-wrap;overflow-wrap:break-word;word-wrap:break-word;margin:12px 0 0;user-select:text;-webkit-user-select:text;text-align:left}
+#resetHistory{font-size:13px;min-height:36px;padding:5px 0;margin-top:8px;background:transparent;border:0;text-decoration:underline;opacity:.72}
+#confirmResetHistory{font-size:14px;padding:8px 0}
+#confirmResetHistory p{margin:0 0 8px}
+#confirmResetHistory button{font-size:14px;min-height:40px;padding:7px 12px}
+#resetHistoryError{font-size:14px;color:#a12727}
 </style>
 </head>
 <body>
@@ -915,7 +920,7 @@ body[data-layout="4"] h1,body[data-layout="5"] h1,body[data-layout="17"] h1{lett
 <section id="aiResults" hidden><h2>AI-resultaten</h2><p id="aiSearchStatus" role="status"></p><ul id="aiResultList"></ul><button id="aiMore" type="button" hidden>Meer AI-resultaten</button><pre id="aiDebug" aria-label="AI-diagnostiek" hidden></pre></section>
 </main>
 <div id="historyArea">
-<section id="historySection" hidden><h2>Kijkgeschiedenis</h2><ul id="historyList"></ul></section>
+<section id="historySection" hidden><h2>Kijkgeschiedenis</h2><ul id="historyList"></ul><button id="resetHistory" type="button">Kijkgeschiedenis wissen</button><div id="confirmResetHistory" hidden><p>Alle kijkgeschiedenis en onthouden afleveringen wissen?</p><button id="doResetHistory" type="button">Ja, wissen</button> <button id="cancelResetHistory" type="button">Annuleren</button></div><p id="resetHistoryError" role="status" hidden></p></section>
 <section id="searchHistorySection" hidden><h2>Zoekgeschiedenis</h2><ul id="searchHistoryList"></ul></section>
 </div>
 <section id="detail" hidden>
@@ -1103,6 +1108,27 @@ function renderHistory(){
   list.appendChild(moreLi);
  }
 }
+el('resetHistory').onclick=function(){
+ el('confirmResetHistory').hidden=false;el('resetHistory').hidden=true;el('resetHistoryError').hidden=true;el('cancelResetHistory').focus();
+};
+el('cancelResetHistory').onclick=function(){
+ el('confirmResetHistory').hidden=true;el('resetHistory').hidden=false;el('resetHistory').focus();
+};
+el('doResetHistory').onclick=function(){
+ try{localStorage.removeItem(historyKey);}catch(e){
+  text(el('resetHistoryError'),'Kijkgeschiedenis kon niet uit lokale opslag worden verwijderd.');el('resetHistoryError').hidden=false;return;
+ }
+ history={};expandedHistory={};expandedEpisodes={};showAllHistory=false;
+ el('confirmResetHistory').hidden=true;el('resetHistory').hidden=false;el('resetHistoryError').hidden=true;
+ resetResultAvailability();
+ resultAvailabilityCache={};
+ renderHistory();
+ if(!current&&!el('results').hidden){
+  if(aiMode)renderAiResults(searchQuery);
+  else ['series','movie'].forEach(function(type){var c=resultCache[type];if(c)showResults(type,c.data,c.error);});
+ }
+ el('query').focus();
+};
 function hydrateHistory(){
  var ids=Object.keys(history).filter(function(id){return /^tt\d+$/.test(id)&&history[id]&&history[id].type!=='movie'&&!history[id].name;});
  function next(){
