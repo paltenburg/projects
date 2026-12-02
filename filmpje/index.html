@@ -29,6 +29,9 @@ ul{list-style:none;padding:0;margin:0}li{margin:4px 0}
 #providerList .providerAvailability[data-state="missing"]{color:#e4a0a0}
 #availabilityStatus{font-size:15px;color:#bbb;margin:4px 0 12px}
 
+.historyTitleRow{display:flex;align-items:stretch}
+.historyTitleRow .result{flex:1;min-width:0;width:auto}
+.historyTitleRow .historyExpand{flex:0 0 auto;margin-left:6px;min-width:48px}
 .historyEpisodes{margin:6px 0 12px 20px}
 .historyEpisodes button{margin:3px 0}
 label{display:inline-block;margin:8px 12px 8px 0}
@@ -213,14 +216,20 @@ function renderHistory(){
    list.appendChild(li);return;
   }
   var label=name+(entry.season!=null?' - S'+entry.season+' E'+entry.episode:'');
-  var seriesButton=makeButton(li,label,function(){
-   expandedHistory[id]=!expandedHistory[id];
-   panel.hidden=!expandedHistory[id];seriesButton.setAttribute('aria-expanded',expandedHistory[id]?'true':'false');
-  },true);
+  var titleRow=document.createElement('div');titleRow.className='historyTitleRow';li.appendChild(titleRow);
+  var seriesButton=makeButton(titleRow,label,function(){lastButton=seriesButton;choose('series',id,name,null,true);},true);
   seriesButton.id='history-'+id;
-  seriesButton.setAttribute('aria-expanded',expandedHistory[id]?'true':'false');
-  var panel=document.createElement('div');panel.className='historyEpisodes';panel.hidden=!expandedHistory[id];
-  makeButton(panel,'Verder kijken',function(){lastButton=seriesButton;choose('series',id,name,null,true);},true);
+  var panel=document.createElement('div');panel.id='history-episodes-'+id;panel.className='historyEpisodes';panel.hidden=!expandedHistory[id];
+  var expand=makeButton(titleRow,expandedHistory[id]?'▴':'▾',function(){
+   expandedHistory[id]=!expandedHistory[id];
+   panel.hidden=!expandedHistory[id];expand.textContent=expandedHistory[id]?'▴':'▾';
+   expand.setAttribute('aria-expanded',expandedHistory[id]?'true':'false');
+   expand.setAttribute('aria-label',(expandedHistory[id]?'Verberg':'Toon')+' afleveringsgeschiedenis van '+name);
+  });
+  expand.className='historyExpand';
+  expand.setAttribute('aria-controls',panel.id);
+  expand.setAttribute('aria-expanded',expandedHistory[id]?'true':'false');
+  expand.setAttribute('aria-label',(expandedHistory[id]?'Verberg':'Toon')+' afleveringsgeschiedenis van '+name);
   var items=historyItems(entry);
   var caption=document.createElement('small');caption.textContent='Laatst geopende afleveringen';panel.appendChild(caption);
   var epList=document.createElement('ul'),extras=[];
@@ -742,7 +751,15 @@ function queueResultAvailability(type,id,button){
 }
 function pumpResultAvailability(){
  while(resultAvailabilityActive<3&&resultAvailabilityQueue.length){
-  var job=resultAvailabilityQueue.shift();resultAvailabilityActive++;runResultAvailability(job);
+  // Prefer currently visible search results; collapsed results are checked afterwards.
+  var next=0;
+  for(var i=0;i<resultAvailabilityQueue.length;i++){
+   var buttons=resultAvailabilityQueue[i].buttons;
+   if(buttons.some(function(b){return document.documentElement.contains(b)&&b.parentNode&&!b.parentNode.hidden;})){
+    next=i;break;
+   }
+  }
+  var job=resultAvailabilityQueue.splice(next,1)[0];resultAvailabilityActive++;runResultAvailability(job);
  }
 }
 function runResultAvailability(job){
@@ -875,7 +892,7 @@ function showResults(type,data,error){
  var list=el(type==='movie'?'movies':'series'), items=sortItems(data&&data.metas||[]), count=0, extra=[];
  empty(list);
  if(error){row(list,'Zoeken mislukt: '+error);return;}
- for(var i=0;i<items.length&&count<35;i++){
+ for(var i=0;i<items.length;i++){
   var item=items[i], id=item.imdb_id||item.id;
   if(!/^tt\d+$/.test(id||''))continue;
   (function(item,id){
@@ -884,8 +901,8 @@ function showResults(type,data,error){
    b.textContent=(item.name||item.title||id)+(item.releaseInfo?' ('+item.releaseInfo+')':'');
    b.onclick=function(){lastButton=b;choose(type,id,b.textContent);};
    li.appendChild(b);list.appendChild(li);
-   queueResultAvailability(type,id,b);
    if(count>=5){li.hidden=!resultExpanded[type];extra.push(li);}
+   queueResultAvailability(type,id,b);
   })(item,id);
   count++;
  }
@@ -898,6 +915,7 @@ function showResults(type,data,error){
   toggle.onclick=function(){
    expanded=!expanded;resultExpanded[type]=expanded;syncResultsNav();
    for(var j=0;j<extra.length;j++)extra[j].hidden=!expanded;
+   pumpResultAvailability();
    toggle.setAttribute('aria-expanded',expanded?'true':'false');
    toggle.textContent=expanded?'Toon minder':'Toon meer ('+extra.length+')';
    if(expanded)extra[0].firstChild.focus();
