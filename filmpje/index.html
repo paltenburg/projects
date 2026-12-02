@@ -6,48 +6,48 @@
 <title>Filmpje</title>
 <style>
 *{box-sizing:border-box}
-html{background:#f9f8f4}
-body{margin:0 auto;padding:32px 32px 48px;max-width:1080px;background:#f9f8f4;color:#242420;font:19px/1.45 Arial,sans-serif}
-h1{font: bold 46px/.95 Georgia,serif;letter-spacing:-2.7px;margin:0 0 24px;padding-bottom:18px;border-bottom:3px solid #252520}
+html{background:#fff}
+body{margin:0 auto;padding:32px 32px 48px;max-width:1080px;background:#fff;color:#242424;font:19px/1.45 Arial,sans-serif}
+h1{font: bold 46px/.95 Arial,sans-serif;letter-spacing:-1.6px;margin:0 0 24px;padding-bottom:18px;border-bottom:3px solid #252520}
 h1 a{color:inherit;text-decoration:none}
 h1 a:hover{text-decoration:underline}
 h2{font-size:15px;line-height:1.3;text-transform:uppercase;letter-spacing:1.6px;margin:30px 0 8px;font-weight:bold}
-input,button,select,a.control{font:inherit;color:inherit;background:transparent;border:1px solid #8e8d85;border-radius:0;padding:10px 14px;min-height:48px}
+input,button,select,a.control{font:inherit;color:inherit;background:transparent;border:1px solid #999;border-radius:0;padding:10px 14px;min-height:48px}
 button,a.control{cursor:pointer}
 a.control{display:inline-block;text-decoration:none}
-button:hover,a.control:hover{background:#ebe9e0}
+button:hover,a.control:hover{background:#f1f1f1}
 button:disabled,select:disabled{opacity:.42;cursor:default}
 button:focus,input:focus,select:focus,a:focus{outline:3px solid #426d58;outline-offset:2px}
 #search{display:flex;align-items:stretch}
-#query{flex:1 1 auto;width:0;min-width:0;background:#fffefa;font-size:21px;border-color:#393a34}
-#search button{margin-left:0;min-width:100px;background:#292b26;color:#fffefa;border-color:#292b26;font-weight:bold}
-#search button:hover{background:#494b43}
+#query{flex:1 1 auto;width:0;min-width:0;background:#fff;font-size:21px;border-color:#393a34}
+#search button{margin-left:0;min-width:100px;background:#252525;color:#fff;border-color:#252525;font-weight:bold}
+#search button:hover{background:#444}
 #status{color:#686960;font-size:16px;margin:12px 0 0}
 #status:empty{display:none}
 #results{margin-top:24px}
 #sortResults{font-size:15px;min-height:40px;padding:8px 12px}
 ul{list-style:none;padding:0;margin:0}
 li{margin:0}
-.result{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #d5d3c9;padding:12px 10px 12px 2px;background:transparent;overflow-wrap:break-word;word-wrap:break-word}
-.result:hover{background:#ebe9e0}
+.result{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #dedede;padding:12px 10px 12px 2px;background:transparent;overflow-wrap:break-word;word-wrap:break-word}
+.result:hover{background:#f1f1f1}
 .result[data-availability="unconfirmed"]{color:#a12727}
 .result[data-availability="pending"]{color:#76776e}
 #historySection,#searchHistorySection{margin-top:28px}
-#results section h2,#historySection h2,#searchHistorySection h2,#providerHeading{padding-bottom:10px;border-bottom:2px solid #292b26}
+#results section h2,#historySection h2,#searchHistorySection h2,#providerHeading{padding-bottom:10px;border-bottom:2px solid #252525}
 #results li>button:not(.result),#historyList>li>button:not(.result),#searchHistoryList>li>button:not(.result){border:0;min-height:44px;padding:10px 2px;text-decoration:underline;font-size:16px;color:#4e594d}
-.historyTitleRow{display:flex;align-items:stretch;border-bottom:1px solid #d5d3c9}
+.historyTitleRow{display:flex;align-items:stretch;border-bottom:1px solid #dedede}
 .historyTitleRow .result{flex:1;min-width:0;width:auto;border:0}
 .historyTitleRow .historyExpand{flex:0 0 auto;margin-left:6px;min-width:48px;border:0;font-size:21px}
-.historyEpisodes{margin:8px 0 14px 18px;padding-left:14px;border-left:2px solid #d5d3c9}
+.historyEpisodes{margin:8px 0 14px 18px;padding-left:14px;border-left:2px solid #dedede}
 .historyEpisodes button{margin:0}
 #detail{margin-top:28px}
 #titleRow{display:flex;flex-direction:row;align-items:center;flex-wrap:nowrap;margin:0 0 14px}
-#titleRow h2{margin:0;flex:0 1 auto;min-width:0;overflow-wrap:break-word;word-wrap:break-word;font: bold 36px/1.13 Georgia,serif;letter-spacing:-1px;text-transform:none}
-#titleInfo{font-size:17px;color:#41433a;margin:0 0 24px;padding:0 0 18px;border-bottom:1px solid #d5d3c9;line-height:1.55;max-width:none}
+#titleRow h2{margin:0;flex:0 1 auto;min-width:0;overflow-wrap:break-word;word-wrap:break-word;font: bold 36px/1.13 Arial,sans-serif;letter-spacing:-1px;text-transform:none}
+#titleInfo{font-size:17px;color:#41433a;margin:0 0 24px;padding:0 0 18px;border-bottom:1px solid #dedede;line-height:1.55;max-width:none}
 #titleInfo p{margin:7px 0}
 #titleInfo p:first-child{margin-top:0}
 #titleInfo p:last-child{margin-bottom:0}
-#titleInfo strong{color:#242420}
+#titleInfo strong{color:#242424}
 #titleInfo .metaFacts{color:#62665a;font-size:15px;font-weight:bold}
 #titleRow #playControls{flex:0 0 auto;margin:0 0 0 16px}
 #titleRow #play{margin-right:0}
@@ -62,8 +62,8 @@ li{margin:0}
 #historyStatus{margin:6px 0}
 #epstatus:empty,#historyStatus:empty{display:none}
 #providerList{margin:0 0 12px}
-#providerList button{display:flex;align-items:center;width:100%;text-align:left;font-size:17px;padding:12px 10px 12px 2px;border:0;border-bottom:1px solid #d5d3c9}
-#providerList button[aria-pressed="true"]{background:#e8e9de;box-shadow:inset 3px 0 #465c43}
+#providerList button{display:flex;align-items:center;width:100%;text-align:left;font-size:17px;padding:12px 10px 12px 2px;border:0;border-bottom:1px solid #dedede}
+#providerList button[aria-pressed="true"]{background:#edf0ed;box-shadow:inset 3px 0 #465c43}
 #providerList .providerMark{display:inline-block;width:25px;min-width:25px;margin-right:8px;color:#36563e;font-weight:bold;text-align:center}
 #providerList .providerLabel{flex:1;min-width:0;overflow-wrap:break-word;word-wrap:break-word}
 #providerList .providerName{font-weight:bold}
@@ -76,23 +76,23 @@ label{display:inline-block;margin:8px 12px 8px 0}
 #subtitleSupport{display:block;margin:4px 0 16px}
 #playControls{display:flex;align-items:center;flex-shrink:0;margin:8px 0}
 #playControls button{font-size:22px;min-width:58px;margin-right:8px;line-height:1.2}
-#playControls #play{font-size:28px;min-width:72px;min-height:56px;background:#292b26;color:#fffefa;border-color:#292b26}
-#playControls #play:hover{background:#494b43}
+#playControls #play{font-size:28px;min-width:72px;min-height:56px;background:#252525;color:#fff;border-color:#252525}
+#playControls #play:hover{background:#444}
 #playControls button:disabled{opacity:.4}
 #choiceOverlay{position:fixed;z-index:1000;top:0;right:0;bottom:0;left:0;background:rgba(31,32,28,.58);display:flex;align-items:center;justify-content:center;padding:16px}
-#choicePanel{background:#f9f8f4;border:1px solid #292b26;border-radius:0;width:100%;max-width:680px;min-width:0;max-height:90vh;display:flex;flex-direction:column;padding:22px}
-#choiceHeader{display:flex;align-items:center;justify-content:space-between;flex-shrink:0;margin-bottom:12px;padding-bottom:12px;border-bottom:2px solid #292b26}
-#choiceHeader h2{margin:0 12px 0 0;min-width:0;font: bold 25px/1.2 Georgia,serif;text-transform:none;letter-spacing:-.4px}
+#choicePanel{background:#fff;border:1px solid #252525;border-radius:0;width:100%;max-width:680px;min-width:0;max-height:90vh;display:flex;flex-direction:column;padding:22px}
+#choiceHeader{display:flex;align-items:center;justify-content:space-between;flex-shrink:0;margin-bottom:12px;padding-bottom:12px;border-bottom:2px solid #252525}
+#choiceHeader h2{margin:0 12px 0 0;min-width:0;font: bold 25px/1.2 Arial,sans-serif;text-transform:none;letter-spacing:-.4px}
 #choiceHeaderActions{display:flex;align-items:center;flex-shrink:0}
 #choiceHeaderActions button+button{margin-left:6px}
 #choicePreviousSeason,#choiceNextSeason{font-size:23px;min-width:48px;line-height:1.2}
 #choiceHeaderActions button:disabled{opacity:.35}
 #choiceList{overflow-y:auto;min-height:0;flex:0 1 auto;padding:5px;display:grid;grid-template-columns:1fr;grid-auto-flow:column;grid-gap:8px;align-content:start;grid-auto-rows:72px}
-#choiceList button{display:flex;align-items:center;width:100%;height:72px;min-height:72px;min-width:0;text-align:left;margin:0;padding:8px 10px;line-height:1.25;overflow:hidden;border:0;border-bottom:1px solid #d5d3c9}
+#choiceList button{display:flex;align-items:center;width:100%;height:72px;min-height:72px;min-width:0;text-align:left;margin:0;padding:8px 10px;line-height:1.25;overflow:hidden;border:0;border-bottom:1px solid #dedede}
 #choiceList .choiceText{flex:1;min-width:0;overflow:hidden;max-height:2.5em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;word-wrap:break-word}
 #choiceList .choiceWatched{flex-shrink:0;color:#27653b;font-size:.85em;margin-left:10px}
 #choiceList button[data-opened="true"]{background:#e8eee1}
-#choiceList button[aria-pressed="true"]{box-shadow:inset 3px 0 #465c43;background:#e8e9de;font-weight:bold}
+#choiceList button[aria-pressed="true"]{box-shadow:inset 3px 0 #465c43;background:#edf0ed;font-weight:bold}
 #choiceList button[data-availability="pending"]{color:#76776e}
 #choiceList button[data-availability="unconfirmed"]{color:#a12727}
 #choiceAvailabilityLegend{font-size:14px;color:#66685e;margin:0 5px 8px;flex-shrink:0}
