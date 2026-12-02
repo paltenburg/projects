@@ -1575,6 +1575,7 @@ function get(url,done){
  xhr.onerror=function(){end('Netwerkfout');};
  xhr.ontimeout=function(){end('Time-out');};
  xhr.send();
+ return xhr;
 }
 function empty(node){while(node.firstChild)node.removeChild(node.firstChild);}
 function text(node,value){node.textContent=value;}
@@ -1824,6 +1825,7 @@ function syncDetailNav(){
  writeNav('detail',{type:current.type,id:current.id,name:current.name,target:target,origin:fromHistory},true);
 }
 function restoreNavigation(state){
+ cancelLiveTimer();liveSearchActive=false;
  closeChoice(false);
  restoringNavigation=true;
  try{
@@ -1905,6 +1907,36 @@ function showResults(type,data,error){
   more.appendChild(toggle);list.appendChild(more);
  }
 }
+var liveSearchTimer=null,liveSearchActive=false,catalogRequests=[];
+function cancelLiveTimer(){clearTimeout(liveSearchTimer);liveSearchTimer=null;}
+function cancelCatalogRequests(){
+ var old=catalogRequests;catalogRequests=[];
+ old.forEach(function(xhr){try{xhr.abort();}catch(e){}});
+}
+function finishLiveSearch(){
+ cancelLiveTimer();
+ if(!liveSearchActive)return;
+ liveSearchActive=false;
+ rememberSearch(searchQuery);
+ displayActiveSearch(searchQuery);
+}
+el('query').addEventListener('input',function(){
+ cancelLiveTimer();
+ var q=this.value.replace(/^\s+|\s+$/g,'');
+ if(!q){
+  if(liveSearchActive){
+   showHome(false);writeNav('home',null,true);el('query').focus();
+  }
+  return;
+ }
+ liveSearchTimer=setTimeout(function(){
+  liveSearchTimer=null;
+  var replace=liveSearchActive;
+  liveSearchActive=true;
+  showSearch(q,false,sortMode,{},false,true);
+  writeNav('results',null,replace);
+ },300);
+});
 el('search').onsubmit=function(e){
  e.preventDefault();
  var q=el('query').value.replace(/^\s+|\s+$/g,'');
@@ -1917,8 +1949,16 @@ function displayActiveSearch(q){
 }
 function submitSearch(q){
  if(!q)return;
+ cancelLiveTimer();
+ var wasLive=liveSearchActive;
+ if(wasLive&&!current&&q===searchQuery&&!el('results').hidden){
+  finishLiveSearch();syncResultsNav();return;
+ }
+ liveSearchActive=false;
  rememberSearch(q);
- if(!current&&q===searchQuery&&!el('results').hidden){
+ if(wasLive){
+  showSearch(q,false,sortMode,{});writeNav('results',null,true);
+ }else if(!current&&q===searchQuery&&!el('results').hidden){
   showSearch(q,false,sortMode,{});writeNav('results',null,true);
  }else{
   showSearch(q,false,sortMode,{});writeNav('results');
@@ -2015,10 +2055,12 @@ function resolveAiTitle(item,active,done){
  });
 }
 function startAiSearch(){
+ var draft=el('query').value.replace(/^\s+|\s+$/g,'');
+ if(draft&&draft!==searchQuery)submitSearch(draft);else finishLiveSearch();
  if(!searchQuery||current||aiRun)return;
  var q=searchQuery,previous=aiMode&&aiSearchCache[q],run={q:q,token:generation,requests:[],errors:[],logs:[],pending:0,backup:false};
  if(!aiMode){
-  ++generation;run.token=generation;resetResultAvailability();text(el('status'),'');empty(el('aiResultList'));
+  ++generation;run.token=generation;cancelCatalogRequests();resetResultAvailability();text(el('status'),'');empty(el('aiResultList'));
   delete aiSearchCache[q];setAiMode(true);syncResultsNav();
  }
  aiRun=run;el('aiSearch').disabled=true;el('aiMore').disabled=true;
@@ -2129,14 +2171,15 @@ el('aiTestLink').onclick=function(e){
 };
 if(window.location.hash==='#aiTestPanel'){el('aiTestPanel').hidden=false;el('aiTestLink').setAttribute('aria-expanded','true');el('aiTestLink').textContent='AI-testpaneel verbergen';}
 
-function showSearch(q,useCache,mode,expanded,restoreAi){
+function showSearch(q,useCache,mode,expanded,restoreAi,live){
  stopAiSearch();setAiMode(false);el('aiDebug').hidden=true;text(el('aiDebug'),'');
  closeChoice(false);resetResultAvailability();
  var token=++generation,pending=0;
+ cancelCatalogRequests();
  searchQuery=q;sortMode=mode||0;resultExpanded=expanded||{};
  resultCache={};updateSortButton();
  current=null;fromHistory=false;resetAvailability();stop();el('detail').hidden=true;el('results').hidden=false;renderHistory();renderSearchHistory();
- displayActiveSearch(q);
+ if(live){el('activeSearch').hidden=true;}else displayActiveSearch(q);
  empty(el('movies'));empty(el('series'));
  if(restoreAi){
   setAiMode(true);empty(el('aiResultList'));text(el('status'),'');
@@ -2149,13 +2192,15 @@ function showSearch(q,useCache,mode,expanded,restoreAi){
   var previous=cached&&cached.cache[type];
   if(previous){showResults(type,previous.data,previous.error);return;}
   pending++;row(el(type==='movie'?'movies':'series'),'Zoeken...');
-  get(base+'/catalog/'+type+'/top/search='+encodeURIComponent(q)+'.json',function(err,data){
+  var xhr=get(base+'/catalog/'+type+'/top/search='+encodeURIComponent(q)+'.json',function(err,data){
+   var index=catalogRequests.indexOf(xhr);if(index>=0)catalogRequests.splice(index,1);
    if(token!==generation)return;
    showResults(type,data,err);
    pending--;
    if(!pending)text(el('status'),'');
    rememberResults();
   });
+  catalogRequests.push(xhr);
  });
  if(!pending)text(el('status'),'');
  rememberResults();
@@ -2187,10 +2232,12 @@ function renderTitleInfo(meta){
  node.hidden=!node.firstChild;
 }
 function choose(type,id,name,target,historyOrigin,skipPush){
+ finishLiveSearch();
  stopAiSearch();
  closeChoice(false);resetResultAvailability();
  if(!skipPush){syncResultsNav();writeNav('detail',{type:type,id:id,name:name,target:target||null,origin:!!historyOrigin});}
  var token=++generation;
+ cancelCatalogRequests();
  fromHistory=!!historyOrigin;
  current={type:type,id:id,name:name};
  el('historySection').hidden=true;el('searchHistorySection').hidden=true;
@@ -2265,10 +2312,11 @@ el('home').onclick=function(e){
  e.preventDefault();showHome(true);
 };
 function showHome(push){
+ cancelLiveTimer();liveSearchActive=false;
  stopAiSearch();setAiMode(false);
  closeChoice(false);resetResultAvailability();
  var wasHome=!current&&el('results').hidden&&!searchQuery;
- ++generation;stop();current=null;videos=[];fromHistory=false;lastButton=null;
+ ++generation;cancelCatalogRequests();stop();current=null;videos=[];fromHistory=false;lastButton=null;
  resetAvailability();el('detail').hidden=true;el('results').hidden=true;
  displayActiveSearch('');text(el('status'),'');empty(el('movies'));empty(el('series'));
  resultCache={};sortMode=0;resultExpanded={};searchQuery='';updateSortButton();
