@@ -364,6 +364,9 @@ el('play').onclick=function(){
   url=bases[provider]+(provider==='pk'&&type==='movie'?'movies':type)+'/'+current.id;
   if(type==='tv')url+='/'+season+'/'+episode;
  }
+ // Request autoplay only where the provider documents support.
+ var autoplayParams={sh:'autoplay=1',binge:'autoplay=1',vidfast:'autoPlay=true',apiplayer:'autoplay=1'};
+ if(autoplayParams[provider])url+=(url.indexOf('?')<0?'?':'&')+autoplayParams[provider];
  stop();
  el('direct').href=url;el('direct').hidden=false;
  el('inline').hidden=false;
