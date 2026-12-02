@@ -131,13 +131,22 @@ function makeButton(parent,label,handler,wide){
 }
 function renderHistory(){
  var list=el('historyList'),ids=Object.keys(history).filter(function(id){return /^tt\d+$/.test(id)&&history[id]&&typeof history[id]==='object';});
- ids.sort(function(a,b){return (Number(history[b].at)||0)-(Number(history[a].at)||0)||a.localeCompare(b);});
+ ids.sort(function(a,b){
+  var am=history[a].type==='movie',bm=history[b].type==='movie';
+  if(am!==bm)return am?1:-1;
+  return (Number(history[b].at)||0)-(Number(history[a].at)||0)||a.localeCompare(b);
+ });
  empty(list);
  el('historySection').hidden=!!current||!ids.length;
  if(!ids.length)return;
  var limit=showAllHistory?ids.length:Math.min(5,ids.length);
  for(var i=0;i<limit;i++)(function(id){
   var entry=history[id],name=entry.name||id,li=document.createElement('li');
+  if(entry.type==='movie'){
+   var movieButton=makeButton(li,name,function(){lastButton=movieButton;choose('movie',id,name,null,true);},true);
+   movieButton.id='history-'+id;
+   list.appendChild(li);return;
+  }
   var label=name+(entry.season!=null?' - S'+entry.season+' E'+entry.episode:'');
   var seriesButton=makeButton(li,label,function(){
    expandedHistory[id]=!expandedHistory[id];
@@ -180,7 +189,7 @@ function renderHistory(){
  }
 }
 function hydrateHistory(){
- var ids=Object.keys(history).filter(function(id){return /^tt\d+$/.test(id)&&history[id]&&!history[id].name;});
+ var ids=Object.keys(history).filter(function(id){return /^tt\d+$/.test(id)&&history[id]&&history[id].type!=='movie'&&!history[id].name;});
  function next(){
   if(!ids.length)return;
   var id=ids.shift();
@@ -204,12 +213,17 @@ function hydrateHistory(){
  next();
 }
 function record(){
- if(!current||current.type!=='series')return;
+ if(!current)return;
+ if(current.type==='movie'){
+  history[current.id]={type:'movie',name:current.name,at:Date.now()};
+  saveHistory();return;
+ }
+ if(current.type!=='series')return;
  var s=Number(el('season').value),n=Number(el('episode').value),id=current.id;
  var entry=history[id]||{played:{}};
  entry.played=entry.played||{};
  var title='';for(var i=0;i<videos.length;i++){if(videos[i].season===s&&videos[i].episode===n){title=videos[i].title;break;}}
- entry.at=Date.now();entry.name=current.name;entry.played[s+':'+n]={at:entry.at,title:title};entry.season=s;entry.episode=n;
+ entry.type='series';entry.at=Date.now();entry.name=current.name;entry.played[s+':'+n]={at:entry.at,title:title};entry.season=s;entry.episode=n;
  history[id]=entry;
  saveHistory();
  fillEpisodes(n);updateHistoryStatus();
