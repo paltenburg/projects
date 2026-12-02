@@ -118,6 +118,275 @@ small{color:#66685e;font-size:15px}
  #choiceHeaderActions{margin-top:6px}
  #providerList button{font-size:16px}
 }
+
+/* Layout experiments: one shared DOM and one functional implementation. */
+#layoutFooter{margin-top:48px;padding-top:12px;border-top:1px solid #dedede;text-align:right}
+#cycleLayout{font:14px/1.3 Arial,sans-serif;min-height:44px;padding:8px 12px;border:1px solid #aaa;color:#444;background:#fff}
+#cycleLayout:hover{background:#eee}
+#historyArea>section{min-width:0}
+#providerArea{min-width:0}
+body[data-layout="2"]{max-width:1160px;}
+body[data-layout="2"] h1{font-size:60px;}
+body[data-layout="2"] #search button,body[data-layout="2"] #playControls #play{background:#111;border-color:#111;color:#fff;}
+body[data-layout="2"] #providerList button[aria-pressed='true'],body[data-layout="2"] #choiceList button[aria-pressed='true']{box-shadow:inset 4px 0 #111;background:#f0f0f0;}
+body[data-layout="2"] #providerList .providerMark{color:#111;}
+body[data-layout="2"] button:focus,body[data-layout="2"] input:focus,body[data-layout="2"] select:focus,body[data-layout="2"] a:focus{outline-color:#111;}
+body[data-layout="2"] h1{letter-spacing:-4px;border-bottom:1px solid #111}
+body[data-layout="3"]{max-width:920px;font-size:17px;}
+body[data-layout="3"] h1{font-size:27px;letter-spacing:-.7px;padding-bottom:10px;margin-bottom:16px;}
+body[data-layout="3"] h2{font-size:21px;letter-spacing:-.4px;text-transform:none;}
+body[data-layout="3"] #results section h2,body[data-layout="3"] #historySection h2,body[data-layout="3"] #searchHistorySection h2,body[data-layout="3"] #providerHeading{border-bottom:1px solid #bbb;padding-bottom:7px;}
+body[data-layout="3"] .result,body[data-layout="3"] #providerList button,body[data-layout="3"] #choiceList button{padding:7px 8px;min-height:44px;font-size:16px;}
+body[data-layout="3"] #choiceList button{padding:6px 10px;}
+body[data-layout="3"] #search button,body[data-layout="3"] #playControls #play{background:#333;border-color:#333;color:#fff;}
+body[data-layout="3"] #providerList button[aria-pressed='true'],body[data-layout="3"] #choiceList button[aria-pressed='true']{box-shadow:inset 4px 0 #333;background:#f0f0f0;}
+body[data-layout="3"] #providerList .providerMark{color:#333;}
+body[data-layout="3"] button:focus,body[data-layout="3"] input:focus,body[data-layout="3"] select:focus,body[data-layout="3"] a:focus{outline-color:#333;}
+body[data-layout="4"]{max-width:1440px;}
+body[data-layout="4"] h1{font-size:35px;}
+body[data-layout="4"] h2{font-size:21px;letter-spacing:-.4px;text-transform:none;}
+body[data-layout="4"] #results section h2,body[data-layout="4"] #historySection h2,body[data-layout="4"] #searchHistorySection h2,body[data-layout="4"] #providerHeading{border-bottom:1px solid #bbb;padding-bottom:7px;}
+body[data-layout="4"] #search button,body[data-layout="4"] #playControls #play{background:#235b45;border-color:#235b45;color:#fff;}
+body[data-layout="4"] #providerList button[aria-pressed='true'],body[data-layout="4"] #choiceList button[aria-pressed='true']{box-shadow:inset 4px 0 #235b45;background:#f0f0f0;}
+body[data-layout="4"] #providerList .providerMark{color:#235b45;}
+body[data-layout="4"] button:focus,body[data-layout="4"] input:focus,body[data-layout="4"] select:focus,body[data-layout="4"] a:focus{outline-color:#235b45;}
+body[data-layout="4"] h1{border-bottom:1px solid #bbb}
+@media(min-width:900px){
+body[data-layout="4"] #results{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-column-gap:32px;align-items:start;}
+body[data-layout="4"] #sortResults{grid-column:1/-1;justify-self:start;}
+body[data-layout="4"] #historyArea{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-column-gap:32px;align-items:start;}
+}
+body[data-layout="5"]{max-width:1440px;font-size:23px;}
+body[data-layout="5"] h1{font-size:52px;}
+body[data-layout="5"] h2{font-size:25px;letter-spacing:-.6px;text-transform:none;}
+body[data-layout="5"] .result,body[data-layout="5"] #providerList button,body[data-layout="5"] #choiceList button{padding:16px 12px;min-height:60px;font-size:21px;}
+body[data-layout="5"] #providerList button{font-size:20px;}
+body[data-layout="5"] #search button,body[data-layout="5"] #playControls #play{background:#333;border-color:#333;color:#fff;}
+body[data-layout="5"] #providerList button[aria-pressed='true'],body[data-layout="5"] #choiceList button[aria-pressed='true']{box-shadow:inset 4px 0 #333;background:#f0f0f0;}
+body[data-layout="5"] #providerList .providerMark{color:#333;}
+body[data-layout="5"] button:focus,body[data-layout="5"] input:focus,body[data-layout="5"] select:focus,body[data-layout="5"] a:focus{outline-color:#333;}
+body[data-layout="6"]{max-width:1080px;font-size:18px;}
+body[data-layout="6"] h1{font-size:30px;letter-spacing:-.7px;padding-bottom:10px;margin-bottom:16px;}
+body[data-layout="6"] .result,body[data-layout="6"] #providerList button,body[data-layout="6"] #choiceList button{padding:10px 12px;border-bottom:1px solid #d5d5d5;border-left:3px solid #b5b5b5;}
+body[data-layout="6"] #search button,body[data-layout="6"] #playControls #play{background:#222;border-color:#222;color:#fff;}
+body[data-layout="6"] #providerList button[aria-pressed='true'],body[data-layout="6"] #choiceList button[aria-pressed='true']{box-shadow:inset 4px 0 #222;background:#f0f0f0;}
+body[data-layout="6"] #providerList .providerMark{color:#222;}
+body[data-layout="6"] button:focus,body[data-layout="6"] input:focus,body[data-layout="6"] select:focus,body[data-layout="6"] a:focus{outline-color:#222;}
+body[data-layout="7"]{max-width:1180px;}
+body[data-layout="7"] h1{font-size:40px;}
+body[data-layout="7"] h2{font-size:15px;letter-spacing:1px;text-transform:uppercase;}
+body[data-layout="7"] #results section h2,body[data-layout="7"] #historySection h2,body[data-layout="7"] #searchHistorySection h2,body[data-layout="7"] #providerHeading{background:#252525;color:#fff;padding:10px 12px;border:0;}
+body[data-layout="7"] #search button,body[data-layout="7"] #playControls #play{background:#161616;border-color:#161616;color:#fff;}
+body[data-layout="7"] #providerList button[aria-pressed='true'],body[data-layout="7"] #choiceList button[aria-pressed='true']{box-shadow:inset 4px 0 #161616;background:#f0f0f0;}
+body[data-layout="7"] #providerList .providerMark{color:#161616;}
+body[data-layout="7"] button:focus,body[data-layout="7"] input:focus,body[data-layout="7"] select:focus,body[data-layout="7"] a:focus{outline-color:#161616;}
+@media(min-width:900px){
+body[data-layout="7"] #results{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-column-gap:32px;align-items:start;}
+body[data-layout="7"] #sortResults{grid-column:1/-1;justify-self:start;}
+body[data-layout="7"] #historyArea{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-column-gap:32px;align-items:start;}
+}
+body[data-layout="8"]{max-width:1080px;}
+body[data-layout="8"] h1{font-size:36px;}
+body[data-layout="8"] h2{font-size:21px;letter-spacing:-.4px;text-transform:none;}
+body[data-layout="8"] #results section h2,body[data-layout="8"] #historySection h2,body[data-layout="8"] #searchHistorySection h2,body[data-layout="8"] #providerHeading{border-bottom:1px solid #bbb;padding-bottom:7px;}
+body[data-layout="8"] .result,body[data-layout="8"] #providerList button,body[data-layout="8"] #choiceList button{border:1px solid #aaa;margin:4px 0;padding:10px 12px;}
+body[data-layout="8"] .historyTitleRow{border:1px solid #aaa;margin:4px 0;}
+body[data-layout="8"] .historyTitleRow .result{border:0;margin:0;}
+body[data-layout="8"] #search button,body[data-layout="8"] #playControls #play{background:#333;border-color:#333;color:#fff;}
+body[data-layout="8"] #providerList button[aria-pressed='true'],body[data-layout="8"] #choiceList button[aria-pressed='true']{box-shadow:inset 4px 0 #333;background:#f0f0f0;}
+body[data-layout="8"] #providerList .providerMark{color:#333;}
+body[data-layout="8"] button:focus,body[data-layout="8"] input:focus,body[data-layout="8"] select:focus,body[data-layout="8"] a:focus{outline-color:#333;}
+body[data-layout="9"]{max-width:960px;}
+body[data-layout="9"] h1{font-size:52px;}
+body[data-layout="9"] h2{font-size:25px;letter-spacing:-.6px;text-transform:none;}
+body[data-layout="9"] .result,body[data-layout="9"] #providerList button,body[data-layout="9"] #choiceList button{padding:18px 4px;min-height:64px;border-bottom:1px solid #ddd;}
+body[data-layout="9"] #search button,body[data-layout="9"] #playControls #play{background:#525252;border-color:#525252;color:#fff;}
+body[data-layout="9"] #providerList button[aria-pressed='true'],body[data-layout="9"] #choiceList button[aria-pressed='true']{box-shadow:inset 4px 0 #525252;background:#f0f0f0;}
+body[data-layout="9"] #providerList .providerMark{color:#525252;}
+body[data-layout="9"] button:focus,body[data-layout="9"] input:focus,body[data-layout="9"] select:focus,body[data-layout="9"] a:focus{outline-color:#525252;}
+body[data-layout="10"]{max-width:1380px;}
+body[data-layout="10"] h1{font-size:38px;}
+body[data-layout="10"] #search button,body[data-layout="10"] #playControls #play{background:#354c70;border-color:#354c70;color:#fff;}
+body[data-layout="10"] #providerList button[aria-pressed='true'],body[data-layout="10"] #choiceList button[aria-pressed='true']{box-shadow:inset 4px 0 #354c70;background:#f0f0f0;}
+body[data-layout="10"] #providerList .providerMark{color:#354c70;}
+body[data-layout="10"] button:focus,body[data-layout="10"] input:focus,body[data-layout="10"] select:focus,body[data-layout="10"] a:focus{outline-color:#354c70;}
+@media(min-width:900px){
+body[data-layout="10"] #results{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-column-gap:32px;align-items:start;}
+body[data-layout="10"] #sortResults{grid-column:1/-1;justify-self:start;}
+body[data-layout="10"] #historyArea{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-column-gap:32px;align-items:start;}
+body[data-layout="10"] #detail{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);grid-column-gap:32px;align-items:start;}
+body[data-layout="10"] #detail>*{grid-column:1/-1;min-width:0;}
+body[data-layout="10"] #titleRow{grid-row:1;}
+body[data-layout="10"] #episodeControls{grid-row:2;}
+body[data-layout="10"] #episodeStatus{grid-row:3;}
+body[data-layout="10"] #titleInfo{grid-column:1;grid-row:4;margin-top:24px;padding-right:10px;}
+body[data-layout="10"] #providerArea{grid-column:2;grid-row:4;}
+body[data-layout="10"] #providerHeading{margin-top:24px;}
+}
+body[data-layout="11"]{max-width:1100px;font-size:17px;font-family:Consolas,'Courier New',monospace;}
+body[data-layout="11"] h1{font-size:32px;letter-spacing:-.7px;padding-bottom:10px;margin-bottom:16px;}
+body[data-layout="11"] h1,body[data-layout="11"] #titleRow h2,body[data-layout="11"] #choiceHeader h2{font-family:Consolas,'Courier New',monospace;}
+body[data-layout="11"] .result,body[data-layout="11"] #providerList button,body[data-layout="11"] #choiceList button{padding:7px 8px;min-height:44px;font-size:16px;}
+body[data-layout="11"] #choiceList button{padding:6px 10px;}
+body[data-layout="11"] #search button,body[data-layout="11"] #playControls #play{background:#075d39;border-color:#075d39;color:#fff;}
+body[data-layout="11"] #providerList button[aria-pressed='true'],body[data-layout="11"] #choiceList button[aria-pressed='true']{box-shadow:inset 4px 0 #075d39;background:#f0f0f0;}
+body[data-layout="11"] #providerList .providerMark{color:#075d39;}
+body[data-layout="11"] button:focus,body[data-layout="11"] input:focus,body[data-layout="11"] select:focus,body[data-layout="11"] a:focus{outline-color:#075d39;}
+body[data-layout="12"]{max-width:1480px;}
+body[data-layout="12"] h1{font-size:36px;}
+body[data-layout="12"] h2{font-size:21px;letter-spacing:-.4px;text-transform:none;}
+body[data-layout="12"] #results section h2,body[data-layout="12"] #historySection h2,body[data-layout="12"] #searchHistorySection h2,body[data-layout="12"] #providerHeading{border-bottom:1px solid #bbb;padding-bottom:7px;}
+body[data-layout="12"] .result,body[data-layout="12"] #providerList button,body[data-layout="12"] #choiceList button{border:1px solid #b8b8b8;padding:12px;min-height:60px;}
+body[data-layout="12"] .historyTitleRow{border:1px solid #aaa;margin:4px 0;}
+body[data-layout="12"] .historyTitleRow .result{border:0;margin:0;}
+body[data-layout="12"] #search button,body[data-layout="12"] #playControls #play{background:#333;border-color:#333;color:#fff;}
+body[data-layout="12"] #providerList button[aria-pressed='true'],body[data-layout="12"] #choiceList button[aria-pressed='true']{box-shadow:inset 4px 0 #333;background:#f0f0f0;}
+body[data-layout="12"] #providerList .providerMark{color:#333;}
+body[data-layout="12"] button:focus,body[data-layout="12"] input:focus,body[data-layout="12"] select:focus,body[data-layout="12"] a:focus{outline-color:#333;}
+@media(min-width:900px){
+body[data-layout="12"] #series,body[data-layout="12"] #movies,body[data-layout="12"] #historyList,body[data-layout="12"] #searchHistoryList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-gap:8px;align-items:start;}
+body[data-layout="12"] #historyList>li,body[data-layout="12"] #series>li,body[data-layout="12"] #movies>li,body[data-layout="12"] #searchHistoryList>li{min-width:0;}
+}
+body[data-layout="13"]{max-width:1250px;}
+body[data-layout="13"] h1{font-size:42px;}
+body[data-layout="13"] h2{font-size:15px;letter-spacing:1px;text-transform:uppercase;}
+body[data-layout="13"] #results section h2,body[data-layout="13"] #historySection h2,body[data-layout="13"] #searchHistorySection h2,body[data-layout="13"] #providerHeading{background:#252525;color:#fff;padding:10px 12px;border:0;}
+body[data-layout="13"] .result,body[data-layout="13"] #providerList button,body[data-layout="13"] #choiceList button{padding:10px 12px;border-bottom:1px solid #d5d5d5;border-left:3px solid #b5b5b5;}
+body[data-layout="13"] #search button,body[data-layout="13"] #playControls #play{background:#222;border-color:#222;color:#fff;}
+body[data-layout="13"] #providerList button[aria-pressed='true'],body[data-layout="13"] #choiceList button[aria-pressed='true']{box-shadow:inset 4px 0 #222;background:#f0f0f0;}
+body[data-layout="13"] #providerList .providerMark{color:#222;}
+body[data-layout="13"] button:focus,body[data-layout="13"] input:focus,body[data-layout="13"] select:focus,body[data-layout="13"] a:focus{outline-color:#222;}
+body[data-layout="13"] h1{border-bottom:6px double #222}
+body[data-layout="14"]{max-width:1360px;font-size:17px;}
+body[data-layout="14"] h1{font-size:29px;letter-spacing:-.7px;padding-bottom:10px;margin-bottom:16px;}
+body[data-layout="14"] h2{font-size:21px;letter-spacing:-.4px;text-transform:none;}
+body[data-layout="14"] #results section h2,body[data-layout="14"] #historySection h2,body[data-layout="14"] #searchHistorySection h2,body[data-layout="14"] #providerHeading{border-bottom:1px solid #bbb;padding-bottom:7px;}
+body[data-layout="14"] .result,body[data-layout="14"] #providerList button,body[data-layout="14"] #choiceList button{padding:9px 10px;border-bottom:1px solid #ddd;}
+body[data-layout="14"] #historyList>li:nth-child(even),body[data-layout="14"] #searchHistoryList>li:nth-child(even),body[data-layout="14"] #series>li:nth-child(even),body[data-layout="14"] #movies>li:nth-child(even),body[data-layout="14"] #providerList>li:nth-child(even),body[data-layout="14"] #choiceList button:nth-child(even){background:#f3f3f3;}
+body[data-layout="14"] #search button,body[data-layout="14"] #playControls #play{background:#305a73;border-color:#305a73;color:#fff;}
+body[data-layout="14"] #providerList button[aria-pressed='true'],body[data-layout="14"] #choiceList button[aria-pressed='true']{box-shadow:inset 4px 0 #305a73;background:#f0f0f0;}
+body[data-layout="14"] #providerList .providerMark{color:#305a73;}
+body[data-layout="14"] button:focus,body[data-layout="14"] input:focus,body[data-layout="14"] select:focus,body[data-layout="14"] a:focus{outline-color:#305a73;}
+@media(min-width:900px){
+body[data-layout="14"] #results{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-column-gap:32px;align-items:start;}
+body[data-layout="14"] #sortResults{grid-column:1/-1;justify-self:start;}
+body[data-layout="14"] #historyArea{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-column-gap:32px;align-items:start;}
+body[data-layout="14"] #detail{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);grid-column-gap:32px;align-items:start;}
+body[data-layout="14"] #detail>*{grid-column:1/-1;min-width:0;}
+body[data-layout="14"] #titleRow{grid-row:1;}
+body[data-layout="14"] #episodeControls{grid-row:2;}
+body[data-layout="14"] #episodeStatus{grid-row:3;}
+body[data-layout="14"] #titleInfo{grid-column:1;grid-row:4;margin-top:24px;padding-right:10px;}
+body[data-layout="14"] #providerArea{grid-column:2;grid-row:4;}
+body[data-layout="14"] #providerHeading{margin-top:24px;}
+}
+body[data-layout="15"]{max-width:860px;}
+body[data-layout="15"] h1{font-size:32px;letter-spacing:-.7px;padding-bottom:10px;margin-bottom:16px;}
+body[data-layout="15"] h2{font-size:21px;letter-spacing:-.4px;text-transform:none;}
+body[data-layout="15"] #results section h2,body[data-layout="15"] #historySection h2,body[data-layout="15"] #searchHistorySection h2,body[data-layout="15"] #providerHeading{border-bottom:1px solid #bbb;padding-bottom:7px;}
+body[data-layout="15"] .result,body[data-layout="15"] #providerList button,body[data-layout="15"] #choiceList button{padding:11px 2px;border:0;}
+body[data-layout="15"] #search button,body[data-layout="15"] #playControls #play{background:#333;border-color:#333;color:#fff;}
+body[data-layout="15"] #providerList button[aria-pressed='true'],body[data-layout="15"] #choiceList button[aria-pressed='true']{box-shadow:inset 4px 0 #333;background:#f0f0f0;}
+body[data-layout="15"] #providerList .providerMark{color:#333;}
+body[data-layout="15"] button:focus,body[data-layout="15"] input:focus,body[data-layout="15"] select:focus,body[data-layout="15"] a:focus{outline-color:#333;}
+body[data-layout="15"] h1{border:0;padding-bottom:0}
+body[data-layout="16"]{max-width:1480px;}
+body[data-layout="16"] h1{font-size:32px;letter-spacing:-.7px;padding-bottom:10px;margin-bottom:16px;}
+body[data-layout="16"] .result,body[data-layout="16"] #providerList button,body[data-layout="16"] #choiceList button{border:1px solid #aaa;margin:4px 0;padding:10px 12px;}
+body[data-layout="16"] .historyTitleRow{border:1px solid #aaa;margin:4px 0;}
+body[data-layout="16"] .historyTitleRow .result{border:0;margin:0;}
+body[data-layout="16"] #search button,body[data-layout="16"] #playControls #play{background:#344f67;border-color:#344f67;color:#fff;}
+body[data-layout="16"] #providerList button[aria-pressed='true'],body[data-layout="16"] #choiceList button[aria-pressed='true']{box-shadow:inset 4px 0 #344f67;background:#f0f0f0;}
+body[data-layout="16"] #providerList .providerMark{color:#344f67;}
+body[data-layout="16"] button:focus,body[data-layout="16"] input:focus,body[data-layout="16"] select:focus,body[data-layout="16"] a:focus{outline-color:#344f67;}
+@media(min-width:900px){
+body[data-layout="16"] #results{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-column-gap:32px;align-items:start;}
+body[data-layout="16"] #sortResults{grid-column:1/-1;justify-self:start;}
+body[data-layout="16"] #historyArea{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-column-gap:32px;align-items:start;}
+body[data-layout="16"] #detail{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);grid-column-gap:32px;align-items:start;}
+body[data-layout="16"] #detail>*{grid-column:1/-1;min-width:0;}
+body[data-layout="16"] #titleRow{grid-row:1;}
+body[data-layout="16"] #episodeControls{grid-row:2;}
+body[data-layout="16"] #episodeStatus{grid-row:3;}
+body[data-layout="16"] #titleInfo{grid-column:1;grid-row:4;margin-top:24px;padding-right:10px;}
+body[data-layout="16"] #providerArea{grid-column:2;grid-row:4;}
+body[data-layout="16"] #providerHeading{margin-top:24px;}
+}
+body[data-layout="17"]{max-width:1400px;}
+body[data-layout="17"] h1{font-size:56px;}
+body[data-layout="17"] #search button,body[data-layout="17"] #playControls #play{background:#9b3024;border-color:#9b3024;color:#fff;}
+body[data-layout="17"] #providerList button[aria-pressed='true'],body[data-layout="17"] #choiceList button[aria-pressed='true']{box-shadow:inset 4px 0 #9b3024;background:#f0f0f0;}
+body[data-layout="17"] #providerList .providerMark{color:#9b3024;}
+body[data-layout="17"] button:focus,body[data-layout="17"] input:focus,body[data-layout="17"] select:focus,body[data-layout="17"] a:focus{outline-color:#9b3024;}
+body[data-layout="17"] h1{text-align:center;border-bottom:4px double #111}
+@media(min-width:900px){
+body[data-layout="17"] #results{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-column-gap:32px;align-items:start;}
+body[data-layout="17"] #sortResults{grid-column:1/-1;justify-self:start;}
+body[data-layout="17"] #historyArea{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-column-gap:32px;align-items:start;}
+}
+body[data-layout="18"]{max-width:1040px;font-size:18px;font-family:Consolas,'Courier New',monospace;}
+body[data-layout="18"] h1{font-size:28px;letter-spacing:-.7px;padding-bottom:10px;margin-bottom:16px;}
+body[data-layout="18"] h2{font-size:21px;letter-spacing:-.4px;text-transform:none;}
+body[data-layout="18"] #results section h2,body[data-layout="18"] #historySection h2,body[data-layout="18"] #searchHistorySection h2,body[data-layout="18"] #providerHeading{border-bottom:1px solid #bbb;padding-bottom:7px;}
+body[data-layout="18"] h1,body[data-layout="18"] #titleRow h2,body[data-layout="18"] #choiceHeader h2{font-family:Consolas,'Courier New',monospace;}
+body[data-layout="18"] .result,body[data-layout="18"] #providerList button,body[data-layout="18"] #choiceList button{padding:9px 10px;border-bottom:1px solid #ddd;}
+body[data-layout="18"] #historyList>li:nth-child(even),body[data-layout="18"] #searchHistoryList>li:nth-child(even),body[data-layout="18"] #series>li:nth-child(even),body[data-layout="18"] #movies>li:nth-child(even),body[data-layout="18"] #providerList>li:nth-child(even),body[data-layout="18"] #choiceList button:nth-child(even){background:#f3f3f3;}
+body[data-layout="18"] #search button,body[data-layout="18"] #playControls #play{background:#3b5361;border-color:#3b5361;color:#fff;}
+body[data-layout="18"] #providerList button[aria-pressed='true'],body[data-layout="18"] #choiceList button[aria-pressed='true']{box-shadow:inset 4px 0 #3b5361;background:#f0f0f0;}
+body[data-layout="18"] #providerList .providerMark{color:#3b5361;}
+body[data-layout="18"] button:focus,body[data-layout="18"] input:focus,body[data-layout="18"] select:focus,body[data-layout="18"] a:focus{outline-color:#3b5361;}
+body[data-layout="19"]{max-width:1600px;font-size:21px;}
+body[data-layout="19"] h1{font-size:40px;}
+body[data-layout="19"] h2{font-size:25px;letter-spacing:-.6px;text-transform:none;}
+body[data-layout="19"] .result,body[data-layout="19"] #providerList button,body[data-layout="19"] #choiceList button{padding:16px 12px;min-height:60px;font-size:21px;}
+body[data-layout="19"] #providerList button{font-size:20px;}
+body[data-layout="19"] #search button,body[data-layout="19"] #playControls #play{background:#333;border-color:#333;color:#fff;}
+body[data-layout="19"] #providerList button[aria-pressed='true'],body[data-layout="19"] #choiceList button[aria-pressed='true']{box-shadow:inset 4px 0 #333;background:#f0f0f0;}
+body[data-layout="19"] #providerList .providerMark{color:#333;}
+body[data-layout="19"] button:focus,body[data-layout="19"] input:focus,body[data-layout="19"] select:focus,body[data-layout="19"] a:focus{outline-color:#333;}
+@media(min-width:900px){
+body[data-layout="19"] #results{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-column-gap:32px;align-items:start;}
+body[data-layout="19"] #sortResults{grid-column:1/-1;justify-self:start;}
+body[data-layout="19"] #historyArea{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-column-gap:32px;align-items:start;}
+body[data-layout="19"] #detail{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);grid-column-gap:32px;align-items:start;}
+body[data-layout="19"] #detail>*{grid-column:1/-1;min-width:0;}
+body[data-layout="19"] #titleRow{grid-row:1;}
+body[data-layout="19"] #episodeControls{grid-row:2;}
+body[data-layout="19"] #episodeStatus{grid-row:3;}
+body[data-layout="19"] #titleInfo{grid-column:1;grid-row:4;margin-top:24px;padding-right:10px;}
+body[data-layout="19"] #providerArea{grid-column:2;grid-row:4;}
+body[data-layout="19"] #providerHeading{margin-top:24px;}
+}
+body[data-layout="20"]{max-width:1200px;}
+body[data-layout="20"] h1{font-size:44px;}
+body[data-layout="20"] h2{font-size:21px;letter-spacing:-.4px;text-transform:none;}
+body[data-layout="20"] #results section h2,body[data-layout="20"] #historySection h2,body[data-layout="20"] #searchHistorySection h2,body[data-layout="20"] #providerHeading{border-bottom:1px solid #bbb;padding-bottom:7px;}
+body[data-layout="20"] .result,body[data-layout="20"] #providerList button,body[data-layout="20"] #choiceList button{border:1px solid #b8b8b8;padding:12px;min-height:60px;}
+body[data-layout="20"] .historyTitleRow{border:1px solid #aaa;margin:4px 0;}
+body[data-layout="20"] .historyTitleRow .result{border:0;margin:0;}
+body[data-layout="20"] #search button,body[data-layout="20"] #playControls #play{background:#715039;border-color:#715039;color:#fff;}
+body[data-layout="20"] #providerList button[aria-pressed='true'],body[data-layout="20"] #choiceList button[aria-pressed='true']{box-shadow:inset 4px 0 #715039;background:#f0f0f0;}
+body[data-layout="20"] #providerList .providerMark{color:#715039;}
+body[data-layout="20"] button:focus,body[data-layout="20"] input:focus,body[data-layout="20"] select:focus,body[data-layout="20"] a:focus{outline-color:#715039;}
+@media(min-width:900px){
+body[data-layout="20"] #series,body[data-layout="20"] #movies,body[data-layout="20"] #historyList,body[data-layout="20"] #searchHistoryList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-gap:8px;align-items:start;}
+body[data-layout="20"] #historyList>li,body[data-layout="20"] #series>li,body[data-layout="20"] #movies>li,body[data-layout="20"] #searchHistoryList>li{min-width:0;}
+body[data-layout="20"] #detail{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);grid-column-gap:32px;align-items:start;}
+body[data-layout="20"] #detail>*{grid-column:1/-1;min-width:0;}
+body[data-layout="20"] #titleRow{grid-row:1;}
+body[data-layout="20"] #episodeControls{grid-row:2;}
+body[data-layout="20"] #episodeStatus{grid-row:3;}
+body[data-layout="20"] #titleInfo{grid-column:1;grid-row:4;margin-top:24px;padding-right:10px;}
+body[data-layout="20"] #providerArea{grid-column:2;grid-row:4;}
+body[data-layout="20"] #providerHeading{margin-top:24px;}
+}
+/* Preserve the fixed row heights used by the overlay's keyboard/grid logic. */
+#choiceList button{height:72px;min-height:72px;margin:0}
+@media(max-width:500px){
+ body[data-layout] h1{font-size:34px;letter-spacing:-1px}
+ body[data-layout] #titleRow h2{font-size:26px}
+ body[data-layout] #providerList button{font-size:16px}
+}
 </style>
 </head>
 <body>
@@ -132,8 +401,10 @@ small{color:#66685e;font-size:15px}
 <section><h2>Series</h2><ul id="series"></ul></section>
 <section><h2>Films</h2><ul id="movies"></ul></section>
 </main>
+<div id="historyArea">
 <section id="historySection" hidden><h2>Kijkgeschiedenis</h2><ul id="historyList"></ul></section>
 <section id="searchHistorySection" hidden><h2>Zoekgeschiedenis</h2><ul id="searchHistoryList"></ul></section>
+</div>
 <section id="detail" hidden>
 <div id="titleRow"><h2 id="title" tabindex="-1"></h2></div>
 <div id="titleInfo" hidden></div>
@@ -153,11 +424,13 @@ small{color:#66685e;font-size:15px}
 <span id="epstatus" role="status"></span>
 <p id="historyStatus" role="status"></p>
 </div>
+<div id="providerArea">
 <h2 id="providerHeading">Providers</h2>
 <select id="provider" hidden aria-hidden="true" tabindex="-1"><option value="sh" selected>VidSrc.sh — beste praktijktest, minder reclame · ondertiteling: taalvolgorde</option><option value="binge">BingeAPI — claimt reclamevrij · ondertiteling: 1 taal</option><option value="vidfast">VidFast — meerdere servers, instelbare player · ondertiteling: 1 taal</option><option value="apiplayer">APIPlayer — HLS, automatische serverwisseling · ondertiteling: EN bevestigd</option><option value="pk">VidSrc.pk — meer reclame · ondertiteling: handmatig</option><option value="auto">AutoEmbed — API beschikbaar, kwaliteit onbekend · taalvoorkeur onbekend</option><option value="viduki">Viduki — uitgebreide player, AI-upscaling optioneel · taalvoorkeur onbekend</option><option value="primesrc">PrimeSrc — instelbare bronvolgorde · taalvoorkeur onbekend</option></select>
 <ul id="providerList" aria-labelledby="providerHeading"></ul>
 <p id="availabilityStatus" role="status" aria-live="polite"></p>
-<div>
+</div>
+<div id="subtitleArea">
 <label>Ondertiteling <select id="subtitlePreference">
 <option value="nl,en" selected>Nederlands, anders Engels</option>
 <option value="nl">Nederlands</option>
@@ -172,6 +445,7 @@ small{color:#66685e;font-size:15px}
 <div id="screen"></div>
 <small>Externe spelers kunnen advertenties tonen. Gebruik alleen bronnen waarvoor je kijkrechten hebt.</small>
 </section>
+<footer id="layoutFooter"><button id="cycleLayout" type="button" aria-label="Volgende layout">Layout 1/20 ↻</button></footer>
 <div id="choiceOverlay" hidden>
  <div id="choicePanel" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
   <div id="choiceHeader"><h2 id="choiceTitle"><button id="choiceTitleButton" type="button" aria-label="Kies seizoen">Kies ▾</button></h2><div id="choiceHeaderActions"><button id="choicePreviousSeason" type="button" aria-label="Vorig seizoen" title="Vorig seizoen" hidden>◀</button><button id="choiceNextSeason" type="button" aria-label="Volgend seizoen" title="Volgend seizoen" hidden>▶</button><button id="choiceClose" type="button" aria-label="Sluiten">✕</button></div></div>
@@ -1237,6 +1511,23 @@ el('inline').onclick=function(){
  frame.src=url;
  el('screen').appendChild(frame);
 };
+var layoutNames=["Lijnen","Swiss","Compact","Dubbele kolom","TV groot","Index","Zwart-wit","Kaders","Open ruimte","Bibliotheek","Terminal","Raster","Filmstrip","Directory","Minimal","Dashboard","Krant","Werkblad","Breedscherm","Studiomodus"],layoutIndex=0;
+try{
+ var storedLayout=Number(localStorage.getItem('filmpje.layout.v1'));
+ if(isFinite(storedLayout)&&storedLayout>=1&&storedLayout<=layoutNames.length&&Math.floor(storedLayout)===storedLayout)layoutIndex=storedLayout-1;
+}catch(e){}
+function applyLayout(){
+ document.body.setAttribute('data-layout',String(layoutIndex+1));
+ var button=el('cycleLayout');
+ button.textContent='Layout '+(layoutIndex+1)+'/'+layoutNames.length+' · '+layoutNames[layoutIndex]+' ↻';
+ button.setAttribute('aria-label','Huidige layout: '+layoutNames[layoutIndex]+'. Volgende layout kiezen.');
+}
+el('cycleLayout').onclick=function(){
+ layoutIndex=(layoutIndex+1)%layoutNames.length;
+ applyLayout();
+ try{localStorage.setItem('filmpje.layout.v1',String(layoutIndex+1));}catch(e){}
+};
+applyLayout();
 renderProviderList();updateSubtitleSupport();renderHistory();renderSearchHistory();hydrateHistory();
 if(navigationEnabled){
  var initial=window.history.state;
