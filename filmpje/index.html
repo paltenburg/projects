@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>filmpje</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:24px;max-width:1000px;background:#111;color:#eee;font:20px/1.5 Arial,sans-serif}
+h1{font-size:30px;margin:0 0 16px}h2{font-size:24px;margin:22px 0 8px}
+input,button,select,a.control{font:inherit;color:#eee;background:#262626;border:1px solid #777;border-radius:4px;padding:10px 14px;min-height:48px}
+button,a.control{cursor:pointer}a.control{display:inline-block;text-decoration:none}
+button:focus,input:focus,select:focus,a:focus{outline:3px solid #f5d76e;outline-offset:2px}
+#query{width:72%;max-width:660px}#search button{margin-left:8px}
+#status{color:#ccc;font-size:17px}
+ul{list-style:none;padding:0;margin:0}li{margin:4px 0}
+.result{display:block;width:100%;text-align:left}
+label{display:inline-block;margin:8px 12px 8px 0}
+#player{display:block;width:100%;height:52vw;max-height:540px;border:0;background:#000;margin-top:12px}
+[hidden]{display:none!important}
+small{color:#aaa;font-size:15px}
+@media(max-width:500px){body{padding:12px;font-size:17px}#query{width:66%}input,button,select,a.control{padding:9px}}
+</style>
+</head>
+<body>
+<h1>filmpje</h1>
+<form id="search">
+<input id="query" type="search" placeholder="Zoek een film of serie" aria-label="Titel" autocomplete="off" required>
+<button type="submit">Zoek</button>
+</form>
+<p id="status" role="status" aria-live="polite"></p>
+<main id="results" hidden>
+<section><h2>Films</h2><ul id="movies"></ul></section>
+<section><h2>Series</h2><ul id="series"></ul></section>
+</main>
+<section id="detail" hidden>
+<button id="back" type="button">Terug naar resultaten</button>
+<h2 id="title"></h2>
+<div id="episodes" hidden>
+<label>Seizoen <select id="season"></select></label>
+<label>Aflevering <select id="episode"></select></label>
+<span id="epstatus" role="status"></span>
+</div>
+<label>Provider <select id="provider"><option value="pk">VidSrc.pk</option><option value="sh">VidSrc.sh</option></select></label>
+<button id="play" type="button">Afspelen</button>
+<a id="direct" class="control" href="#" hidden>Open speler direct</a>
+<div id="screen"></div>
+<small>Externe spelers kunnen advertenties tonen. Gebruik alleen bronnen waarvoor je kijkrechten hebt.</small>
+</section>
+<script>
+(function(){
+'use strict';
+var base='https://v3-cinemeta.strem.io';
+var current=null, videos=[], generation=0, lastButton=null;
+function el(id){return document.getElementById(id);}
+function get(url,done){
+ var xhr=new XMLHttpRequest(), finished=false;
+ function end(error,data){if(finished)return;finished=true;done(error,data);}
+ xhr.open('GET',url,true);
+ xhr.timeout=15000;
+ xhr.onload=function(){
+  if(xhr.status<200||xhr.status>=300){end('HTTP '+xhr.status);return;}
+  try{end(null,JSON.parse(xhr.responseText));}catch(e){end('Ongeldig antwoord');}
+ };
+ xhr.onerror=function(){end('Netwerkfout');};
+ xhr.ontimeout=function(){end('Time-out');};
+ xhr.send();
+}
+function empty(node){while(node.firstChild)node.removeChild(node.firstChild);}
+function text(node,value){node.textContent=value;}
+function stop(){
+ empty(el('screen'));
+ el('direct').hidden=true;
+ el('direct').removeAttribute('href');
+}
+function option(select,value,label){
+ var o=document.createElement('option');
+ o.value=value;o.textContent=label;select.appendChild(o);
+}
+function row(list,message){var li=document.createElement('li');li.textContent=message;list.appendChild(li);}
+function showResults(type,data,error){
+ var list=el(type==='movie'?'movies':'series'), items=data&&data.metas||[], count=0;
+ empty(list);
+ if(error){row(list,'Zoeken mislukt: '+error);return;}
+ for(var i=0;i<items.length&&count<35;i++){
+  var item=items[i], id=item.imdb_id||item.id;
+  if(!/^tt\d+$/.test(id||''))continue;
+  (function(item,id){
+   var li=document.createElement('li'),b=document.createElement('button');
+   b.type='button';b.className='result';
+   b.textContent=(item.name||item.title||id)+(item.releaseInfo?' ('+item.releaseInfo+')':'');
+   b.onclick=function(){lastButton=b;choose(type,id,b.textContent);};
+   li.appendChild(b);list.appendChild(li);
+  })(item,id);
+  count++;
+ }
+ if(!count)row(list,'Geen resultaten');
+}
+el('search').onsubmit=function(e){
+ e.preventDefault();
+ var q=el('query').value.replace(/^\s+|\s+$/g,'');
+ if(!q)return;
+ var token=++generation,pending=2;
+ current=null;stop();el('detail').hidden=true;el('results').hidden=false;
+ empty(el('movies'));empty(el('series'));row(el('movies'),'Zoeken...');row(el('series'),'Zoeken...');
+ text(el('status'),'Zoeken naar '+q+'...');
+ function search(type){
+  get(base+'/catalog/'+type+'/top/search='+encodeURIComponent(q)+'.json',function(err,data){
+   if(token!==generation)return;
+   showResults(type,data,err);
+   pending--;
+   if(!pending)text(el('status'),'Resultaten voor '+q);
+  });
+ }
+ search('movie');search('series');
+};
+function choose(type,id,name){
+ var token=++generation;
+ current={type:type,id:id};
+ videos=[];stop();el('results').hidden=true;el('detail').hidden=false;
+ text(el('title'),name);el('episodes').hidden=type!=='series';
+ el('play').disabled=type==='series';text(el('epstatus'),'');
+ el('back').focus();
+ if(type==='movie')return;
+ empty(el('season'));empty(el('episode'));
+ text(el('epstatus'),'Afleveringen laden...');
+ get(base+'/meta/series/'+id+'.json',function(err,data){
+  if(token!==generation)return;
+  var raw=data&&data.meta&&data.meta.videos||[], seasons={}, keys=[];
+  for(var i=0;i<raw.length;i++){
+   var v=raw[i],s=Number(v.season),n=Number(v.episode);
+   if(!isFinite(s)||!isFinite(n)||s<0||n<1||s%1||n%1)continue;
+   if(!seasons[s]){seasons[s]=true;keys.push(s);}
+   videos.push({season:s,episode:n,title:v.title||v.name||''});
+  }
+  keys.sort(function(a,b){return a-b;});
+  if(!keys.length){
+   // Handmatige selectie als afleveringmetadata niet beschikbaar is.
+   for(var j=1;j<=30;j++)option(el('season'),j,j);
+   text(el('epstatus'),'Afleveringen onbekend; kies handmatig.');
+  }else{
+   for(var k=0;k<keys.length;k++)option(el('season'),keys[k],keys[k]);
+   if(seasons[1])el('season').value='1';
+   text(el('epstatus'),'');
+  }
+  fillEpisodes();el('play').disabled=false;
+ });
+}
+function fillEpisodes(){
+ var select=el('episode'),s=Number(el('season').value),seen={};
+ empty(select);
+ if(!videos.length){for(var i=1;i<=100;i++)option(select,i,i);return;}
+ var matching=videos.filter(function(v){return v.season===s;});
+ matching.sort(function(a,b){return a.episode-b.episode;});
+ for(var j=0;j<matching.length;j++){
+  var v=matching[j];if(seen[v.episode])continue;seen[v.episode]=true;
+  option(select,v.episode,v.episode+(v.title?' - '+v.title:''));
+ }
+}
+el('season').onchange=function(){stop();fillEpisodes();};
+el('episode').onchange=stop;
+el('provider').onchange=stop;
+el('back').onclick=function(){
+ ++generation;stop();current=null;el('detail').hidden=true;el('results').hidden=false;
+ if(lastButton)lastButton.focus();
+};
+el('play').onclick=function(){
+ if(!current)return;
+ var pk=el('provider').value==='pk';
+ var url=(pk?'https://embed.vidsrc.pk/':'https://vidsrc.sh/embed/')+
+  (current.type==='movie'?(pk?'movies/':'movie/'):'tv/')+current.id;
+ if(current.type==='series'){
+  if(!el('season').value||!el('episode').value)return;
+  url+='/'+el('season').value+'/'+el('episode').value;
+ }
+ stop();
+ var frame=document.createElement('iframe');
+ frame.id='player';frame.title='Videoplayer';frame.setAttribute('allowfullscreen','');
+ frame.setAttribute('allow','autoplay; fullscreen; encrypted-media; picture-in-picture');
+ frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
+ frame.src=url;
+ el('screen').appendChild(frame);
+ el('direct').href=url;el('direct').hidden=false;
+};
+})();
+</script>
+</body>
+</html>
