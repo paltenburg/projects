@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>filmpje</title>
+<title>Filmpje</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0 auto;padding:24px;max-width:1000px;background:#111;color:#eee;font:20px/1.5 Arial,sans-serif}
@@ -23,7 +23,7 @@ small{color:#aaa;font-size:15px}
 </style>
 </head>
 <body>
-<h1>filmpje</h1>
+<h1>Filmpje</h1>
 <form id="search">
 <input id="query" type="search" placeholder="Zoek een film of serie" aria-label="Titel" autocomplete="off" required>
 <button type="submit">Zoek</button>
@@ -40,8 +40,10 @@ small{color:#aaa;font-size:15px}
 <label>Seizoen <select id="season"></select></label>
 <label>Aflevering <select id="episode"></select></label>
 <span id="epstatus" role="status"></span>
+<button id="next" type="button" disabled>Volgende aflevering</button>
+<p id="historyStatus" role="status"></p>
 </div>
-<label>Provider <select id="provider"><option value="pk">VidSrc.pk</option><option value="sh">VidSrc.sh</option></select></label>
+<label>Provider <select id="provider"><option value="pk">VidSrc.pk</option><option value="sh">VidSrc.sh</option><option value="auto">AutoEmbed</option><option value="binge">BingeAPI</option><option value="viduki">Viduki</option></select></label>
 <button id="play" type="button">Afspelen</button>
 <a id="direct" class="control" href="#" hidden>Open speler direct</a>
 <div id="screen"></div>
@@ -52,6 +54,48 @@ small{color:#aaa;font-size:15px}
 'use strict';
 var base='https://v3-cinemeta.strem.io';
 var current=null, videos=[], generation=0, lastButton=null;
+var historyKey='filmpje.history.v1', history={}, storageOK=true;
+try{history=JSON.parse(localStorage.getItem(historyKey)||'{}')||{};if(typeof history!=='object'||Array.isArray(history))history={};}catch(e){storageOK=false;}
+function record(){
+ if(!current||current.type!=='series')return;
+ var s=Number(el('season').value),n=Number(el('episode').value),id=current.id;
+ var entry=history[id]||{played:{}};
+ entry.played=entry.played||{};entry.played[s+':'+n]=true;entry.season=s;entry.episode=n;
+ history[id]=entry;
+ try{localStorage.setItem(historyKey,JSON.stringify(history));}catch(e){storageOK=false;}
+ fillEpisodes(n);updateHistoryStatus();
+}
+function nextEpisode(s,n){
+ if(!videos.length){if(n<100)return {season:s,episode:n+1};return s<30?{season:s+1,episode:1}:null;}
+ var next=null;
+ for(var i=0;i<videos.length;i++){
+  var v=videos[i];
+  if(v.season===0&&s!==0)continue;
+  if(v.season>s||(v.season===s&&v.episode>n)){
+   if(!next||v.season<next.season||(v.season===next.season&&v.episode<next.episode))next=v;
+  }
+ }
+ return next;
+}
+function updateHistoryStatus(){
+ if(!current||current.type!=='series')return;
+ var entry=history[current.id], s=Number(el('season').value), n=Number(el('episode').value);
+ el('next').disabled=!el('episode').value||!nextEpisode(s,n);
+ var msg=entry?'Laatst geopend: S'+entry.season+' E'+entry.episode+'.':'';
+ if(entry&&!nextEpisode(entry.season,entry.episode))msg+=' Geen volgende aflevering bekend.';
+ if(!storageOK)msg+=' Kijkgeschiedenis kan niet permanent worden opgeslagen.';
+ text(el('historyStatus'),msg);
+}
+function restoreNext(){
+ var entry=history[current.id];
+ if(!entry){fillEpisodes();updateHistoryStatus();return;}
+ var next=nextEpisode(Number(entry.season),Number(entry.episode));
+ var target=next||entry;
+ el('season').value=String(target.season);
+ if(!el('season').value){el('season').selectedIndex=0;fillEpisodes();}else fillEpisodes(target.episode);
+ updateHistoryStatus();
+}
+try{var pref=localStorage.getItem('filmpje.provider');if(pref){el('provider').value=pref;if(!el('provider').value)el('provider').selectedIndex=0;}}catch(e){}
 function el(id){return document.getElementById(id);}
 function get(url,done){
  var xhr=new XMLHttpRequest(), finished=false;
@@ -119,7 +163,7 @@ function choose(type,id,name){
  current={type:type,id:id};
  videos=[];stop();el('results').hidden=true;el('detail').hidden=false;
  text(el('title'),name);el('episodes').hidden=type!=='series';
- el('play').disabled=type==='series';text(el('epstatus'),'');
+ el('play').disabled=type==='series';text(el('epstatus'),'');text(el('historyStatus'),'');el('next').disabled=true;
  el('back').focus();
  if(type==='movie')return;
  empty(el('season'));empty(el('episode'));
@@ -143,32 +187,39 @@ function choose(type,id,name){
    if(seasons[1])el('season').value='1';
    text(el('epstatus'),'');
   }
-  fillEpisodes();el('play').disabled=false;
+  restoreNext();el('play').disabled=false;
  });
 }
-function fillEpisodes(){
+function fillEpisodes(selected){
  var select=el('episode'),s=Number(el('season').value),seen={};
  empty(select);
- if(!videos.length){for(var i=1;i<=100;i++)option(select,i,i);return;}
+ var entry=current&&history[current.id],played=entry&&entry.played||{};
+ if(!videos.length){for(var i=1;i<=100;i++)option(select,i,i+(played[s+':'+i]?' (geopend)':''));if(selected!=null)select.value=String(selected);if(!select.value)select.selectedIndex=0;return;}
  var matching=videos.filter(function(v){return v.season===s;});
  matching.sort(function(a,b){return a.episode-b.episode;});
  for(var j=0;j<matching.length;j++){
   var v=matching[j];if(seen[v.episode])continue;seen[v.episode]=true;
-  option(select,v.episode,v.episode+(v.title?' - '+v.title:''));
+  option(select,v.episode,v.episode+(v.title?' - '+v.title:'')+(played[s+':'+v.episode]?' (geopend)':''));
  }
+ if(selected!=null)select.value=String(selected);
+ if(!select.value)select.selectedIndex=0;
 }
-el('season').onchange=function(){stop();fillEpisodes();};
-el('episode').onchange=stop;
-el('provider').onchange=stop;
+el('season').onchange=function(){stop();fillEpisodes();updateHistoryStatus();};
+el('episode').onchange=function(){stop();updateHistoryStatus();};
+el('provider').onchange=function(){stop();try{localStorage.setItem('filmpje.provider',el('provider').value);}catch(e){}};
+el('next').onclick=function(){
+ var n=nextEpisode(Number(el('season').value),Number(el('episode').value));
+ if(!n)return;stop();el('season').value=String(n.season);fillEpisodes(n.episode);updateHistoryStatus();el('play').focus();
+};
 el('back').onclick=function(){
  ++generation;stop();current=null;el('detail').hidden=true;el('results').hidden=false;
  if(lastButton)lastButton.focus();
 };
 el('play').onclick=function(){
  if(!current)return;
- var pk=el('provider').value==='pk';
- var url=(pk?'https://embed.vidsrc.pk/':'https://vidsrc.sh/embed/')+
-  (current.type==='movie'?(pk?'movies/':'movie/'):'tv/')+current.id;
+ var provider=el('provider').value;
+ var bases={pk:'https://embed.vidsrc.pk/',sh:'https://vidsrc.sh/embed/',auto:'https://player.autoembed.app/embed/',binge:'https://bingeapi.st/embed/',viduki:'https://www.viduki.net/1/'};
+ var url=bases[provider]+(current.type==='movie'?(provider==='pk'?'movies/':'movie/'):'tv/')+current.id;
  if(current.type==='series'){
   if(!el('season').value||!el('episode').value)return;
   url+='/'+el('season').value+'/'+el('episode').value;
@@ -181,6 +232,7 @@ el('play').onclick=function(){
  frame.src=url;
  el('screen').appendChild(frame);
  el('direct').href=url;el('direct').hidden=false;
+ record();
 };
 })();
 </script>
