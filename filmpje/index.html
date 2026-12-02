@@ -18,7 +18,11 @@ ul{list-style:none;padding:0;margin:0}li{margin:4px 0}
 .historyEpisodes{margin:6px 0 12px 20px}
 .historyEpisodes button{margin:3px 0}
 label{display:inline-block;margin:8px 12px 8px 0}
-#playControls{display:flex;align-items:center;margin:8px 0}
+#episodeControls{display:flex;flex-wrap:wrap;align-items:center}
+#episodes{display:flex;flex-wrap:wrap;align-items:center;min-width:0}
+#episodes label{max-width:100%}
+#episode{max-width:100%}
+#playControls{display:flex;align-items:center;flex-shrink:0;margin:8px 0}
 #playControls button{font-size:22px;min-width:58px;margin-right:8px;line-height:1.2}
 #playControls #play{font-size:28px;min-width:72px;min-height:56px}
 #playControls button:disabled{opacity:.4}
@@ -43,16 +47,20 @@ small{color:#aaa;font-size:15px}
 <section id="historySection" hidden><h2>Kijkgeschiedenis</h2><ul id="historyList"></ul></section>
 <section id="detail" hidden>
 <h2 id="title" tabindex="-1"></h2>
+<div id="episodeControls">
 <div id="episodes" hidden>
 <label>Seizoen <select id="season"></select></label>
 <label>Aflevering <select id="episode"></select></label>
-<span id="epstatus" role="status"></span>
-<p id="historyStatus" role="status"></p>
 </div>
 <div id="playControls">
 <button id="previous" type="button" aria-label="Vorige aflevering" title="Vorige aflevering" disabled>|◀</button>
 <button id="play" type="button" aria-label="Afspelen" title="Afspelen">▶</button>
 <button id="next" type="button" aria-label="Volgende aflevering" title="Volgende aflevering" disabled>▶|</button>
+</div>
+</div>
+<div id="episodeStatus" hidden>
+<span id="epstatus" role="status"></span>
+<p id="historyStatus" role="status"></p>
 </div>
 <label>Provider <select id="provider"><option value="sh" selected>VidSrc.sh — beste praktijktest, minder reclame · ondertiteling: taalvolgorde</option><option value="binge">BingeAPI — claimt reclamevrij · ondertiteling: 1 taal</option><option value="vidfast">VidFast — meerdere servers, instelbare player · ondertiteling: 1 taal</option><option value="apiplayer">APIPlayer — HLS, automatische serverwisseling · ondertiteling: EN bevestigd</option><option value="pk">VidSrc.pk — meer reclame · ondertiteling: handmatig</option><option value="auto">AutoEmbed — API beschikbaar, kwaliteit onbekend · taalvoorkeur onbekend</option><option value="viduki">Viduki — uitgebreide player, AI-upscaling optioneel · taalvoorkeur onbekend</option><option value="primesrc">PrimeSrc — instelbare bronvolgorde · taalvoorkeur onbekend</option></select></label>
 <div>
@@ -553,7 +561,7 @@ function choose(type,id,name,target,historyOrigin,skipPush){
  current={type:type,id:id,name:name};
  el('historySection').hidden=true;
  videos=[];stop();el('results').hidden=true;el('detail').hidden=false;
- text(el('title'),name);el('episodes').hidden=type!=='series';
+ text(el('title'),name);el('episodes').hidden=type!=='series';el('episodeStatus').hidden=type!=='series';
  el('previous').hidden=type!=='series';el('next').hidden=type!=='series';
  el('play').disabled=type==='series';resetAvailability();text(el('epstatus'),'');text(el('historyStatus'),'');el('next').disabled=true;el('previous').disabled=true;
  el('title').focus();
