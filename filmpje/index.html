@@ -46,7 +46,7 @@ small{color:#aaa;font-size:15px}
 <button id="next" type="button" disabled>Volgende aflevering</button>
 <p id="historyStatus" role="status"></p>
 </div>
-<label>Provider <select id="provider"><option value="pk">VidSrc.pk</option><option value="sh">VidSrc.sh</option><option value="auto">AutoEmbed</option><option value="binge">BingeAPI</option><option value="viduki">Viduki</option></select></label>
+<label>Provider <select id="provider"><option value="sh" selected>VidSrc.sh</option><option value="pk">VidSrc.pk</option><option value="auto">AutoEmbed</option><option value="binge">BingeAPI</option><option value="viduki">Viduki</option></select></label>
 <button id="play" type="button">Afspelen</button>
 <a id="direct" class="control" href="#" target="_blank" rel="noopener noreferrer" hidden>Open speler opnieuw</a>
 <button id="inline" type="button" hidden>Speel op deze pagina</button>
@@ -203,7 +203,7 @@ function restoreNext(){
  if(!el('season').value){el('season').selectedIndex=0;fillEpisodes();}else fillEpisodes(target.episode);
  updateHistoryStatus();
 }
-try{var pref=localStorage.getItem('filmpje.provider');if(pref){el('provider').value=pref;if(!el('provider').value)el('provider').selectedIndex=0;}}catch(e){}
+try{var pref=localStorage.getItem('filmpje.provider.v2');if(pref){el('provider').value=pref;if(!el('provider').value)el('provider').selectedIndex=0;}}catch(e){}
 function el(id){return document.getElementById(id);}
 function get(url,done){
  var xhr=new XMLHttpRequest(), finished=false;
@@ -336,7 +336,7 @@ function fillEpisodes(selected){
 }
 el('season').onchange=function(){stop();fillEpisodes();updateHistoryStatus();};
 el('episode').onchange=function(){stop();updateHistoryStatus();};
-el('provider').onchange=function(){stop();try{localStorage.setItem('filmpje.provider',el('provider').value);}catch(e){}};
+el('provider').onchange=function(){stop();try{localStorage.setItem('filmpje.provider.v2',el('provider').value);}catch(e){}};
 el('next').onclick=function(){
  var n=nextEpisode(Number(el('season').value),Number(el('episode').value));
  if(!n)return;stop();el('season').value=String(n.season);fillEpisodes(n.episode);updateHistoryStatus();el('play').focus();
