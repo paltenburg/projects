@@ -948,6 +948,7 @@ body[data-layout] #providerList .providerPlay{flex:0 0 48px;width:48px;min-width
 
 #providerNetworkSummary{font-size:13px;opacity:.78;line-height:1.4;margin:0 0 10px}
 #providerList .providerRelationship{font-size:.85em;font-style:italic}
+#providerAuditDetails,#providerCatalogueDetails{font-size:14px;line-height:1.45;margin:10px 0;overflow-wrap:anywhere}#providerAuditDetails summary,#providerCatalogueDetails summary{cursor:pointer;font-weight:bold}#providerAuditText,#providerCatalogueText{white-space:pre-wrap;padding:8px 0}
 #providerList li.providerGroupHeader{display:block;margin:10px 0 3px}
 #providerList .providerGroupToggle{width:100%;font-size:14px;font-weight:600;min-height:44px;padding:8px 5px;text-align:left;white-space:normal}
 </style>
@@ -994,6 +995,8 @@ body[data-layout] #providerList .providerPlay{flex:0 0 48px;width:48px;min-width
 <h2 id="providerHeading">Providers</h2><p id="providerNetworkSummary"></p>
 <select id="provider" hidden aria-hidden="true" tabindex="-1"><option value="sh" selected>VidSrc.sh — beste praktijktest, minder reclame · ondertiteling: taalvolgorde</option><option value="binge">BingeAPI — claimt reclamevrij · ondertiteling: 1 taal</option><option value="vidfast">VidFast — meerdere servers, instelbare player · ondertiteling: 1 taal</option><option value="apiplayer">APIPlayer — HLS, automatische serverwisseling · ondertiteling: EN bevestigd</option><option value="pk">VidSrc.pk — meer reclame · ondertiteling: handmatig</option><option value="auto">AutoEmbed — API beschikbaar, kwaliteit onbekend · taalvoorkeur onbekend</option><option value="viduki">Viduki — uitgebreide player, AI-upscaling optioneel · taalvoorkeur onbekend</option><option value="primesrc">PrimeSrc — instelbare bronvolgorde · taalvoorkeur onbekend</option></select>
 <ul id="providerList" aria-labelledby="providerHeading"></ul>
+<details id="providerAuditDetails"><summary id="providerAuditTitle">Auditdetails</summary><div id="providerAuditText"></div></details>
+<details id="providerCatalogueDetails"><summary>Catalogusoverlap en meetbeperkingen</summary><div id="providerCatalogueText"></div></details>
 <p id="availabilityStatus" role="status" aria-live="polite"></p><p id="providerPlayStatus" role="status" aria-live="polite"></p>
 </div>
 <button id="inline" type="button" hidden>Speel op deze pagina</button>
@@ -1725,39 +1728,77 @@ function subtitleParams(provider,pref){
  if(provider==='apiplayer'&&primary==='en')return 'ds_lang=en';
  return '';
 }
-// Player relationships are independent of catalogue/API status.
-// Evidence is limited to the existing provider audit; a redirect does not prove a shared backend.
-var providerRelationships={
- audit_autoembed_co:{kind:'redirect',target:'AutoEmbed.me',evidence:'Homepage-redirect; playerroute onbevestigd.'},
- audit_vidcore:{kind:'redirect',target:'VidCore.io',evidence:'Homepage-redirect; playerroute onbevestigd.'},
- audit_vidfast_pro:{kind:'redirect',target:'VidFast.vc',evidence:'Homepage-redirect; playerroute onbevestigd.'},
- audit_vidsrc_me:{kind:'redirect',target:'VidSrc.sh',evidence:'Homepage-redirect; playerroute onbevestigd.'},
- audit_vidsrc_wtf:{kind:'redirect',target:'Viduki.net',evidence:'Homepage-redirect; API-4-route onbevestigd.'},
- audit_vidrift_in:{kind:'samePlayer',target:'VidRift.net',evidence:'Volgens documentatie dezelfde speler; backend niet afzonderlijk onderzocht.'},
- audit_viduki2:{kind:'alternatePlayer',target:'Viduki',evidence:'Zelfde host, tweede playerroute; catalogusoverlap onbekend.'},
- audit_vidbolt:{kind:'related',target:'VidBolt.pro',evidence:'Documentatie verwijst naar .xyz; backendoverlap onbekend.'},
- audit_vsembed:{kind:'related',target:'VidSrc-familie',evidence:'Overeenkomstige documentatie; gedeelde backend niet aangetoond.'}
-};
-var providerRelationshipLabels={redirect:'Domeinredirect naar ',samePlayer:'Zelfde speler als ',alternatePlayer:'Alternatieve speler van ',related:'Mogelijk verwant aan '};
+// Windows/Playwright audit, 2026-12-03, source d856c8494a8c.
+// Compact derived evidence only. No raw streams, paths, credentials, or request logs.
+// Columns: movie route state, tv route state, API evidence, subtitle evidence,
+// [movie mode, adtech, trackers, popups, tv mode, adtech, trackers, popups].
+var measuredProviderAudit={"audit_111movies":[0,0,0,0,["L","0","0","0","L","0","0","0"]],"audit_123embed":[0,0,0,0,["L","0","0","0","L","0","0","0"]],"audit_1embed":[4,4,0,0,["P","0","0","-","P","0","0","-"]],"audit_2embed_cc":[3,3,1,0,["P","0","0","-","P","0","0","-"]],"audit_2embed_skin":[2,2,0,0,["P","0","0","-","P","0","0","-"]],"audit_2embed_stream":[3,3,0,0,["P","1","3","-","P","1","3","-"]],"audit_anyembed":[0,0,0,0,["L","0","2","0","L","0","2","0"]],"audit_atlantic":[0,0,0,1,["C","0","1","0","C","0","1","0"]],"audit_autoembed_cc":[2,2,0,0,["P","0","0","-","P","0","0","-"]],"audit_autoembed_co":[0,0,2,2,["L","0","5","0","L","0","5","0"]],"audit_bingr":[1,1,0,0,["P","0","0","-","P","0","0","-"]],"audit_cinejoy":[0,0,0,3,["L","0","0","0","L","0","0","0"]],"audit_cinemaos":[0,3,0,0,["L","0","2","0","P","0","2","-"]],"audit_cinesrc":[0,7,0,0,["L","1","1","0","P","0","0","-"]],"audit_cinextream":[0,0,0,0,["C","1","0","0","C","1","0","0"]],"audit_cinezo":[1,1,0,0,["P","0","0","-","P","0","0","-"]],"audit_embed_api":[9,9,0,0,["P","0","0","-","P","0","0","-"]],"audit_embedheaven":[3,3,0,0,["P","2","0","-","P","2","1","-"]],"audit_embedwave":[0,0,0,0,["C","2","2","0","C","2","2","0"]],"audit_filmku":[2,2,0,0,["P","0","0","-","P","0","0","-"]],"audit_filmu":[1,1,0,0,["P","0","0","-","P","0","0","-"]],"audit_flaxmovies":[0,0,0,4,["C","0","2","0","C","0","2","0"]],"audit_fmov":[0,0,0,5,["C","0","10","0","C","0","8","0"]],"audit_framextv":[3,11,0,0,["P","0","4","-","P","0","0","-"]],"audit_frembed_help":[7,7,0,0,["P","0","0","-","P","0","0","-"]],"audit_frembed_mom":[5,5,0,0,["P","0","0","-","P","0","0","-"]],"audit_frembed_uno":[0,0,0,0,["L","4","0","0","L","3","0","0"]],"audit_godrive":[8,8,0,0,["P","0","0","-","P","0","0","-"]],"audit_hnembed":[7,7,0,0,["P","0","0","-","P","0","0","-"]],"audit_insertunit":[0,0,0,0,["C","0","0","0","C","0","0","0"]],"audit_le_movie":[0,0,0,0,["C","0","0","0","C","0","1","0"]],"audit_mapple_fun":[1,1,0,0,["P","0","0","-","P","0","0","-"]],"audit_mapple_rip":[1,1,0,0,["P","0","0","-","P","0","0","-"]],"audit_mapple":[1,1,0,0,["P","0","0","-","P","0","0","-"]],"audit_moviesapi_club":[2,2,0,0,["P","0","0","-","P","0","0","-"]],"audit_moviesapi_to":[0,0,0,6,["C","0","0","0","C","0","0","0"]],"audit_moviesapi_vip":[2,2,0,0,["P","0","0","-","P","0","0","-"]],"audit_multiembed":[8,8,0,0,["P","0","0","-","P","0","0","-"]],"audit_nontongo":[0,0,0,0,["C","4","4","0","C","4","4","0"]],"audit_nxsha":[0,0,0,0,["C","2","3","0","C","2","3","0"]],"audit_nxsha_app":[0,0,0,0,["C","2","3","0","C","2","3","0"]],"audit_peachify":[7,7,0,0,["P","0","0","-","P","0","0","-"]],"audit_pstream":[0,0,0,7,["C","0","1","0","C","0","1","0"]],"audit_rivestream":[3,3,0,0,["P","1","3","-","P","2","3","-"]],"audit_smashy":[0,0,0,0,["C","0","2","0","L","0","2","0"]],"audit_spencerdevs":[6,6,0,0,["P","0","1","-","P","0","1","-"]],"audit_streamsito":[10,10,0,0,["P","0","0","-","P","0","0","-"]],"audit_superflix_lifestyle":[1,1,0,0,["P","0","0","-","P","0","0","-"]],"audit_superflix":[1,1,0,0,["P","0","0","-","P","0","0","-"]],"audit_vaplayer":[0,0,0,7,["L","0","2","0","L","0","2","0"]],"audit_velarium":[1,1,0,0,["P","0","0","-","P","0","0","-"]],"audit_vidapi":[0,0,2,2,["L","0","2","0","L","0","2","0"]],"audit_vidbinge":[7,7,0,7,["P","0","0","-","P","0","0","-"]],"audit_vidbolt_pro":[1,1,0,0,["P","0","1","-","P","0","1","-"]],"audit_vidbolt":[1,1,0,0,["P","0","1","-","P","0","1","-"]],"audit_vidcore_io":[1,1,0,0,["P","0","0","-","P","0","0","-"]],"audit_vidcore":[1,1,0,0,["P","0","0","-","P","0","0","-"]],"audit_videasy":[2,2,0,0,["P","0","0","-","P","0","0","-"]],"audit_videm":[1,1,0,7,["P","0","0","-","P","0","0","-"]],"audit_vidfast_pro":[1,1,0,0,["P","0","0","-","P","0","0","-"]],"audit_vidflix":[0,0,0,8,["L","0","0","0","L","0","0","0"]],"audit_vidgold":[0,0,0,9,["L","0","0","0","L","0","0","0"]],"audit_vidify":[4,4,0,0,["P","0","0","-","P","0","0","-"]],"audit_vidjoy":[0,0,0,0,["L","0","0","0","L","0","0","0"]],"audit_vidking":[2,2,0,0,["P","0","0","-","P","0","0","-"]],"audit_vidlink":[0,0,0,10,["C","1","10","0","C","1","10","0"]],"audit_vidlux":[0,0,0,11,["L","0","0","0","L","0","0","0"]],"audit_vidly":[1,1,0,0,["P","0","0","-","P","0","0","-"]],"audit_vidmario":[0,0,0,7,["L","0","0","0","L","0","0","0"]],"audit_vidnest":[3,3,0,0,["P","0","3","-","P","0","3","-"]],"audit_vidnest_pro":[0,0,0,7,["L","0","0","0","L","0","0","0"]],"audit_vidora":[0,0,0,12,["C","0","1","0","C","0","1","0"]],"audit_vidrift_in":[0,0,0,0,["C","0","0","0","C","0","0","0"]],"audit_vidrift":[0,0,0,0,["C","0","0","0","C","0","0","0"]],"audit_vidrock":[0,0,0,0,["L","1","3","0","L","1","3","0"]],"audit_vidrock_ru":[6,6,0,0,["P","0","0","-","P","0","0","-"]],"audit_vidrock_to":[0,0,0,0,["L","1","2","0","L","1","2","0"]],"audit_vidsrc_embed_ru":[5,5,0,0,["P","0","0","-","P","0","0","-"]],"audit_vidsrc_embed_su":[2,2,0,0,["P","0","0","-","P","0","0","-"]],"audit_vidsrc_me_ru":[6,6,0,0,["P","0","0","-","P","0","0","-"]],"audit_vidsrc_me_su":[6,6,0,0,["P","0","0","-","P","0","0","-"]],"audit_vidsrc_cc":[4,4,0,0,["P","0","0","-","P","0","0","-"]],"audit_vidsrc_icu":[2,2,0,0,["P","0","0","-","P","0","0","-"]],"audit_vidsrc_me":[3,3,3,13,["P","0","2","-","P","0","1","-"]],"audit_vidsrc_nl":[5,5,0,0,["P","0","0","-","P","0","0","-"]],"audit_vidsrc_pro":[2,2,0,0,["P","0","0","-","P","0","0","-"]],"audit_vidsrc_rip":[5,5,0,0,["P","0","0","-","P","0","0","-"]],"audit_vidsrc_su":[0,0,0,0,["L","0","0","0","L","0","0","0"]],"audit_vidsrc_to":[0,0,0,8,["C","1","4","0","C","1","4","0"]],"audit_vidsrc_vip":[2,2,0,0,["P","0","0","-","P","0","0","-"]],"audit_vidsrc_wtf":[0,0,0,0,["L","2","3","0","L","2","3","0"]],"audit_vidsrcme_ru":[6,6,0,0,["P","0","0","-","P","0","0","-"]],"audit_vidsrcme_su":[5,5,0,0,["P","0","0","-","P","0","0","-"]],"audit_vidstorm":[4,4,0,0,["P","0","0","-","P","0","0","-"]],"audit_vidstuck":[0,0,0,0,["L","0","4","0","L","0","4","0"]],"audit_vidsync":[4,4,0,0,["P","0","0","-","P","0","0","-"]],"audit_viduki2":[0,0,0,0,["L","2","1","0","L","2","2","0"]],"audit_vidup":[1,1,0,0,["P","0","0","-","P","0","0","-"]],"audit_vidy":[0,0,0,0,["C","0","0","0","C","0","0","0"]],"audit_vidzee":[0,0,0,14,["C","1","0","0","C","1","0","0"]],"audit_vidzen":[8,8,0,0,["P","0","0","-","P","0","0","-"]],"audit_vixsrc":[0,0,2,0,["C","2","4","0","C","2","2","0"]],"audit_vsembed":[3,3,4,13,["P","0","2","-","P","0","2","-"]],"audit_vsrc_su":[5,5,0,0,["P","0","0","-","P","0","0","-"]],"audit_vumeto":[0,0,0,10,["C","0","1","0","C","0","1","0"]],"audit_xpass":[0,0,0,0,["L","0","2","0","L","0","2","0"]],"audit_ythd":[3,3,0,0,["P","1","2","-","P","1","2","-"]],"audit_zxcstream":[0,0,0,8,["L","1","4","0","L","1","4","0"]],"sh":[3,3,3,13,["P","0","2","-","P","0","2","-"]],"binge":[0,0,0,15,["L","0","0","0","L","0","0","0"]],"vidfast":[1,1,0,0,["P","0","1","-","P","0","1","-"]],"apiplayer":[0,0,0,16,["L","0","2","0","L","0","2","0"]],"pk":[0,0,0,0,["L","1","1","0","L","1","1","0"]],"auto":[4,4,0,0,["P","0","0","-","P","0","0","-"]],"viduki":[0,0,0,17,["L","2","10","0","L","2","1","0"]],"primesrc":[0,0,5,7,["L","0","0","0","L","0","0","0"]]};
+var measuredRouteStates=["pagina geladen; video niet getest","toegang beperkt (403)","DNS-fout","leeg/geblokkeerde navigatie","time-out","redirectstub; bestemming onbevestigd","parking/aankondiging","HTTP 404","laadfout","toegang beperkt (520)","toegang beperkt (200)","toegang beperkt (451)"];
+var measuredApiEvidence=["Betrouwbare openbare snelle titelcheck niet vastgesteld","Metadata-API gezien; streambeschikbaarheid niet bewezen","Openbare ID-lijst; lokaal checkbaar na synchronisatie; geen per-ID-speedclaim","Titel-JSON-check bevestigd; film 48 ms, aflevering 53 ms mediaan (VidSrc.sh)","Titel-JSON-check bevestigd; film 63 ms, aflevering 47 ms mediaan (VSEmbed)","Serverlijst bevestigd; film 240 ms, aflevering 175 ms mediaan"];
+var measuredSubtitleEvidence=["Onbekend; geen bruikbaar bewijs in deze meting","Trackmetadata: 45 verschillende labels; NL gezien; EN gezien","Gedocumenteerd: sub_url, sub_file, sub_lang, ds_lang, sub_label, sub_default; talen niet lokaal bevestigd","Trackmetadata: 319 verschillende labels; NL gezien; EN gezien","Trackmetadata: 55 verschillende labels; NL gezien; EN gezien","Trackmetadata: 79 verschillende labels; NL gezien; EN gezien","Trackmetadata: 14 verschillende labels; NL niet gezien in steekproef; EN gezien","Ondertitels genoemd in documentatie; talen/werking niet bevestigd","Ondertitel-endpoint gezien; bruikbare talen niet vastgesteld","Gedocumenteerd: hidesubtitles; talen niet lokaal bevestigd","Trackmetadata: 15 verschillende labels; NL niet gezien in steekproef; EN gezien","Trackmetadata: 7 verschillende labels; NL niet gezien in steekproef; EN gezien","Trackmetadata: 43 verschillende labels; NL gezien; EN gezien","Gedocumenteerd: sub_url, sub_lang, ds_lang, sub_label; talen niet lokaal bevestigd","Trackmetadata: 20 verschillende labels; NL niet gezien in steekproef; EN gezien","Gedocumenteerd: sub_lang, sub_url, sub_label; talen niet lokaal bevestigd","Gedocumenteerd: ds_lang; talen niet lokaal bevestigd","Trackmetadata: 156 verschillende labels; NL niet gezien in steekproef; EN gezien"];
+var measuredRelationships=[{"name":"111Movies → VidMario","evidence":"Hard: HTTP 301 op film én serie. De geteste routes leveren de VidMario-player; geen extra onafhankelijke bronlaag aangetoond.","keys":["audit_111movies","audit_vidmario"]},{"name":"VidGold / VidMario","evidence":"Sterk voor gedeelde playerimplementatie: meerdere identieke scripts en sterk gelijkende initialisatie; anti-bot beperkt onderzoek. Geen gedeelde catalogus of eigenaarschap bewezen.","keys":["audit_vidgold","audit_vidmario"]},{"name":"AutoEmbed / VidAPI / VAPlayer","evidence":"Hard: AutoEmbed.co redirect naar AutoEmbed.me; VidAPI-player redirect naar VAPlayer. Sterke aanwijzingen voor gedeelde bronlaag: va_src.php, specifieke backend, hulpcode en vrijwel identieke cataloguslijsten.","keys":["audit_autoembed_co","audit_vidapi","audit_vaplayer"]},{"name":"VidSrc.sh / VidSrc.me / VSEmbed / VidAPI","evidence":"Hard: .me → .sh (301) op embedpaden. .sh navigeerde verder naar een player die deels leeg/geblokkeerd bleef. Identieke gemeten film- en seriesets (IMDb en TMDB); TMDB-afleveringssets identiek, IMDb-afleveringslijst VidAPI onvolledig ontvangen. Gedeelde catalogusdistributie, geen bewijs voor dezelfde videobestanden.","keys":["audit_vidsrc_me","sh","audit_vsembed","audit_vidapi"]},{"name":"SmashyStream → AnyEmbed","evidence":"Hard: HTTP 301; de geteste Smashy-serieroute landt op een filmroute in plaats van een aflevering. Configuratieprobleem, niet bewijs van ontbrekende aflevering.","keys":["audit_anyembed","audit_smashy"]},{"name":"FrEmbed.help / .uno → .rest","evidence":"Hard: geteste routes redirecten naar .rest. .help film en serie 404; .uno pagina geladen. .mom bleef redirectstub en is niet automatisch gelijkgesteld.","keys":["audit_frembed_help","audit_frembed_uno"]},{"name":"Viduki API 1, 2 en 4","evidence":"Hard: VidSrc.wtf redirect naar Viduki, route /4 behouden; native Viduki /1 en Viduki 2 /2. Verschillende routes van één host; catalogusoverlap onbekend.","keys":["audit_vidsrc_wtf","audit_viduki2","viduki"]},{"name":"LE MOVIE → Vumeto (serie)","evidence":"Hard: JavaScript-navigatie van geteste afleveringsroute naar Vumeto; filmroute bleef LE-Embed. Alleen seriedelegatie vastgesteld.","keys":["audit_le_movie","audit_vumeto"]},{"name":"VidStuck → ZXCStream","evidence":"Hard: JavaScript-navigatie; geteste embedpaden eindigden op de homepage. Routebehoud en extra content onbevestigd.","keys":["audit_vidstuck","audit_zxcstream"]},{"name":"VidFlix → VidPrime","evidence":"Hard: HTTP-redirect op film- en serieroute naar VidPrime.top. Geen extra onafhankelijke catalogus aangetoond.","keys":["audit_vidflix"]},{"name":"Nxsha.space / web.nxsha.app","evidence":"Sterk: veel byte-identieke scripts, dezelfde frontend en overeenkomstige API-routes. Aparte contentcatalogus of identiek originbestand niet bewezen.","keys":["audit_nxsha","audit_nxsha_app"]},{"name":"VidRift.net / .in","evidence":"Sterk: overeenkomstige bronprotocollen, scripts en specifieke relaylaag. Meerdere providerwaarden waargenomen; aggregatie, geen onafhankelijke catalogi bewezen.","keys":["audit_vidrift","audit_vidrift_in"]},{"name":"VidRock.net / .to","evidence":"Sterke aanwijzingen voor dezelfde dienstimplementatie: overeenkomstige spelers/API-structuur en specifieke backendhosts. .ru geparkeerd, niet gelijkgesteld. Catalogusoverlap niet vastgesteld.","keys":["audit_vidrock","audit_vidrock_to"]},{"name":"Atlantic / Vidora","evidence":"Hard: dezelfde bronmetadatarespons op dezelfde film via één gedeelde bronlaag. Beide vroegen ook andere upstreams op. Sterke aanwijzingen voor gedeelde bronlaag plus aggregatie, niet voor volledig identieke catalogi.","keys":["audit_atlantic","audit_vidora"]},{"name":"FMov","evidence":"Sterke aanwijzingen voor aggregatie: meerdere sources en failover. TMDB-metadata bewijst geen beschikbaarheid.","keys":["audit_fmov"]},{"name":"PrimeSrc","evidence":"Hard: multi-hostinventaris in openbare serverlijsten. Serververmelding geeft geen afspeelgarantie.","keys":["primesrc"]},{"name":"RiveStream / P-Stream","evidence":"Sterke aanwijzingen voor aggregatie: meerdere embedproviders in Rive-configuratie; eigen provider-health/meta-interfaces bij P-Stream. Niet als één gezamenlijk netwerk behandeld.","keys":["audit_rivestream","audit_pstream"]},{"name":"VixSrc","evidence":"Hard: Italiaanse openbare ID-lijsten verschillen aantoonbaar van de grote VidSrc/VidAPI/VSEmbed-lijst; afzonderlijk catalogusaanbod, geen bewezen onafhankelijke opslag of exclusieve afspeelbaarheid.","keys":["audit_vixsrc"]}];
+var measuredGroups={"audit_111movies":"domains","audit_autoembed_co":"domains","audit_vidsrc_me":"domains","audit_smashy":"domains","audit_frembed_help":"domains","audit_frembed_uno":"domains","audit_vidstuck":"domains","audit_vidflix":"domains","audit_vidsrc_wtf":"alternate","audit_viduki2":"alternate","audit_vidapi":"catalogue","audit_vixsrc":"distinct","audit_nxsha":"related","audit_nxsha_app":"related","audit_vidgold":"related","audit_vidmario":"related","audit_vaplayer":"related","audit_vidrock":"related","audit_vidrock_to":"related","audit_atlantic":"aggregators","audit_vidora":"aggregators","audit_fmov":"aggregators","audit_rivestream":"aggregators","audit_pstream":"aggregators","audit_vidrift":"aggregators","audit_vidrift_in":"related","audit_le_movie":"related","audit_vumeto":"related"};
+var measuredRelationShort={"audit_111movies":"301 → VidMario","audit_autoembed_co":"301 → AutoEmbed.me; verwante catalogus","audit_vidsrc_me":"301 → VidSrc.sh","audit_smashy":"301 → AnyEmbed; serieroute onjuist","audit_frembed_help":"redirect → .rest; 404","audit_frembed_uno":"redirect → .rest","audit_vidstuck":"navigatie → ZXCStream-homepage","audit_vidflix":"HTTP → VidPrime","audit_vidsrc_wtf":"Viduki API 4","audit_viduki2":"Viduki API 2","viduki":"Viduki API 1","audit_vidapi":"gedeelde catalogus; player → VAPlayer","audit_vsembed":"gedeelde catalogus (snapshot)","sh":"gedeelde catalogus (snapshot)","audit_vixsrc":"afwijkende Italiaanse ID-lijst","audit_nxsha":"verwante Nxsha-frontend","audit_nxsha_app":"verwante Nxsha-frontend","audit_vidgold":"verwante VidMario-player","audit_vidmario":"redirectdoel 111Movies; verwante VidGold-player","audit_vaplayer":"verwant aan AutoEmbed/VidAPI","audit_vidrock":"verwante VidRock-implementatie","audit_vidrock_to":"verwante VidRock-implementatie","audit_atlantic":"gedeelde bronlaag met Vidora; aggregator","audit_vidora":"gedeelde bronlaag met Atlantic; aggregator","audit_fmov":"aanwijzingen voor aggregatie","audit_rivestream":"aanwijzingen voor aggregatie","audit_pstream":"aanwijzingen voor aggregatie","audit_vidrift":"aanwijzingen voor aggregatie","audit_vidrift_in":"verwante VidRift-player","audit_le_movie":"serie navigeert naar Vumeto","audit_vumeto":"ontvangt geteste LE MOVIE-serieroute","primesrc":"multi-hostinventaris","audit_anyembed":"redirectdoel SmashyStream","audit_zxcstream":"homepage-doel VidStuck"};
+var providerCatalogueEvidence='Catalogusmeting 3 dec 2026: VidSrc.sh, VidAPI en VSEmbed publiceerden identieke film- en serie-ID-sets (97.596 IMDb-films, 20.983 IMDb-series). AutoEmbed/ VidAPI: 99,974% Jaccard-overlap op IMDb-films (97.576 gemeenschappelijk, 5 alleen AutoEmbed, 20 alleen VidAPI). VixSrc (Italiaans): 14.278 IMDb-film-ID’s, waarvan 1.465 niet in VidSrc.sh. Lijstverschillen zijn geen bewezen exclusieve streams; momentopname, geen onafhankelijke opslag aangetoond.';
+function measuredAdText(r,offset){
+ var a=r[4],mode={L:'laadmeting',C:'klikpoging',P:'alleen passief; actieve test niet beschikbaar'}[a[offset]];
+ return mode+': '+a[offset+1]+' herkende adtechverzoeken, '+a[offset+2]+' trackerverzoeken, '+(a[offset+3]==='-'?'popups niet gemeten':a[offset+3]+' window.open-pogingen');
+}
+function measuredDetails(key){
+ var r=measuredProviderAudit[key];
+ if(!r)return 'Geen lokale meting voor deze configuratie.';
+ var lines=['Lokale audit · 3 december 2026 (twee steekproefroutes; geen playback)',
+  'Film: '+measuredRouteStates[r[0]],'Serie: '+measuredRouteStates[r[1]],
+  'Beschikbaarheid: '+measuredApiEvidence[r[2]],
+  'Ondertiteling: '+measuredSubtitleEvidence[r[3]],
+  'Reclame film: '+measuredAdText(r,0),'Reclame serie: '+measuredAdText(r,4)];
+ if(key==='pk')lines.push('Bestaande seizoenscheck toont alleen seizoenbereik, geen streambeschikbaarheid.');
+ measuredRelationships.forEach(function(rel){if(rel.keys.indexOf(key)>=0)lines.push(rel.name+' — '+rel.evidence);});
+ if(['sh','audit_vidsrc_me','audit_vidapi','audit_vsembed','audit_autoembed_co','audit_vixsrc'].indexOf(key)>=0)lines.push(providerCatalogueEvidence);
+ if(!measuredRelationShort[key])lines.push('Onafhankelijkheid van het contentnetwerk niet aangetoond.');
+ lines.push('Nul herkende adtechsignalen betekent niet reclamevrij. Trackmetadata bewijst geen werkende ondertitels. Een geladen pagina of catalogusvermelding bewijst geen afspeelbare video.');
+ return lines.join('\n');
+}
+function providerMeasuredShort(key){
+ var r=measuredProviderAudit[key];
+ if(!r)return 'geen lokale meting';
+ var s=r[0]===r[1]?'test F/S: '+measuredRouteStates[r[0]]:'test F: '+measuredRouteStates[r[0]]+' · S: '+measuredRouteStates[r[1]];
+ if([1,3,4,5,12].indexOf(r[3])>=0)s+=' · NL/EN-trackmetadata gezien';
+ else if([6,10,11,14,17].indexOf(r[3])>=0)s+=' · EN-trackmetadata gezien';
+ if(r[2]===2)s+=' · openbare ID-lijst';
+ else if(r[2]===3||r[2]===4)s+=' · titelcheck';
+ else if(r[2]===5)s+=' · serverlijst';
+ if(measuredRelationShort[key])s+=' · '+measuredRelationShort[key];
+ return s;
+}
+function updateProviderAuditDetails(){
+ var key=el('provider').value,opt=el('provider').options[el('provider').selectedIndex];
+ var name=opt?opt.textContent.split(' — ')[0]:key;
+ var detail=measuredDetails(key),old=providerAuditNotes[key];
+ if(old)detail+='\n\nEerdere documentatie-audit (niet noodzakelijk opnieuw bevestigd):\n'+old.detail;
+ else if(opt&&opt.textContent.indexOf(' — ')>=0)detail+='\n\nEerdere appnotitie: '+opt.textContent.split(' — ').slice(1).join(' — ');
+ text(el('providerAuditTitle'),'Auditdetails: '+name);
+ text(el('providerAuditText'),detail);
+}
 var providerGroupOrder=[
- ['checked','Actieve cataloguschecks',true],
- ['candidate','Catalogusinterfaces beschreven (nog niet geïntegreerd)',false],
- ['documented','Spelers met documentatie — contentnetwerk onbekend',false],
- ['unknown','Overige spelers — werking onbevestigd',false],
- ['alternate','Alternatieve playerroute (catalogusoverlap onbekend)',false],
- ['domains','Domeinvarianten / redirects (geen extra content aangetoond)',false],
- ['related','Mogelijk verwante spelers (backend onbevestigd)',false],
- ['parked','Domeinparking / verkoop — werking onbevestigd',false]
+ ['checked','Actieve titel- / serverchecks',true],
+ ['distinct','Afwijkend gemeten catalogusaanbod (geen onafhankelijke opslag bewezen)',true],
+ ['catalogue','Openbare cataloguslijsten / verwante catalogus',false],
+ ['aggregators','Aggregators / meerdere bronlagen',false],
+ ['alternate','Andere playerroutes van dezelfde host',false],
+ ['domains','Gemeten redirects / domeinvarianten',false],
+ ['related','Verwante spelers / gedeelde implementatie',false],
+ ['loaded','Overige spelers: steekproefpagina geladen (playback onbekend)',false],
+ ['limited','Overige spelers: fout, blokkade of onbevestigde route',false],
+ ['parked','Parking / aankondiging',false]
 ],providerGroupExpanded={};
 function providerGroup(key){
- if(key==='sh'||key==='primesrc'||key==='pk')return 'checked';
- var relation=providerRelationships[key],audit=providerAuditNotes[key];
- if(relation){
-  if(relation.kind==='redirect'||relation.kind==='samePlayer')return 'domains';
-  if(relation.kind==='alternatePlayer')return 'alternate';
-  if(relation.kind==='related'&&audit&&audit.group!=='candidate')return 'related';
- }
- return audit?(audit.group==='variants'?'related':audit.group):'documented';
+ if(key==='sh'||key==='primesrc'||key==='audit_vsembed'||key==='pk')return 'checked';
+ if(measuredGroups[key])return measuredGroups[key];
+ var r=measuredProviderAudit[key];
+ if(r&&r[0]===6&&r[1]===6)return 'parked';
+ if(r&&(r[0]===0||r[1]===0))return 'loaded';
+ return 'limited';
 }
 function renderProviderList(){
  var list=el('providerList'),select=el('provider'),groups={},groupHeaders={};
@@ -1767,15 +1808,10 @@ function renderProviderList(){
   if(!groups[group])groups[group]=[];
   groups[group].push(select.options[i]);
  }
- var domainCount=0,alternateCount=0,relatedCount=0;
- for(var j=0;j<select.options.length;j++){
-  var relation=providerRelationships[select.options[j].value];
-  if(!relation)continue;
-  if(relation.kind==='redirect'||relation.kind==='samePlayer')domainCount++;
-  else if(relation.kind==='alternatePlayer')alternateCount++;
-  else if(relation.kind==='related')relatedCount++;
- }
- text(el('providerNetworkSummary'),select.options.length+' playerconfiguraties · '+domainCount+' domeinvarianten/redirects · '+alternateCount+' alternatieve playerroute · '+relatedCount+' mogelijk verwante spelers. Aantal onafhankelijke contentnetwerken: onbekend (geen onafhankelijkheid aangetoond). Cataloguschecks bevestigen een vermelding, geen afspeelgarantie.');
+ var movieLoaded=0,tvLoaded=0;
+ Object.keys(measuredProviderAudit).forEach(function(k){var r=measuredProviderAudit[k];if(r[0]===0)movieLoaded++;if(r[1]===0)tvLoaded++;});
+ text(el('providerNetworkSummary'),select.options.length+' configuraties · lokale audit 3 dec 2026: '+movieLoaded+' filmroutes en '+tvLoaded+' serieroutes geladen. 18 beoordeelde relaties; 6.670 providerparen vergeleken. Aantal onafhankelijke contentnetwerken onbekend. Geen playback getest.');
+ text(el('providerCatalogueText'),providerCatalogueEvidence+'\n\nSteekproef: Fight Club (film), Married… with Children S1E1 (serie). Windows/Chromium; video, manifesten, DRM, ondertitelbestanden en niet-GET/HEAD-verkeer geblokkeerd. Geen afspeeltest; reclame tijdens playback niet gemeten. HTTP-status, DNS, scripts en hosts zijn geen onafhankelijkheidsbewijs. De auditgegevens zijn een momentopname, de titelchecks hieronder zijn live.');
  providerGroupOrder.forEach(function(spec){
   var key=spec[0],items=groups[key]||[];
   if(!items.length)return;
@@ -1801,14 +1837,11 @@ function renderProviderList(){
   if(separator<0)label.textContent=providerText;
   else{
    var providerName=document.createElement('span');providerName.className='providerName';providerName.textContent=providerText.slice(0,separator);
-   label.appendChild(providerName);label.appendChild(document.createTextNode(providerText.slice(separator)));
+   label.appendChild(providerName);
   }
-  var relation=providerRelationships[opt.value];
-  if(relation){
-   var relationshipLabel=document.createElement('span');relationshipLabel.className='providerRelationship';
-   relationshipLabel.textContent=' · '+providerRelationshipLabels[relation.kind]+relation.target;
-   label.appendChild(relationshipLabel);
-  }
+  var measuredLabel=document.createElement('span');measuredLabel.className='providerRelationship';
+  measuredLabel.textContent=' — '+providerMeasuredShort(opt.value);
+  label.appendChild(measuredLabel);
   var availability=document.createElement('span');availability.className='providerAvailability';availability.id='provider-status-'+opt.value;label.appendChild(availability);
   b.className='providerSelect';
   b.appendChild(mark);b.appendChild(label);li.appendChild(b);
@@ -1822,8 +1855,7 @@ function renderProviderList(){
    el('play').onclick();
   };
   li.appendChild(quickPlay);li.setAttribute('data-provider-row',opt.value);li.setAttribute('data-provider-group',key);list.appendChild(li);groupRows.push(li);
-  if(providerAuditNotes[opt.value])b.title=providerAuditNotes[opt.value].detail;
-  if(relation)b.title+=(b.title?'\n':'')+'Relatie: '+providerRelationshipLabels[relation.kind]+relation.target+'. '+relation.evidence;
+  b.title=measuredDetails(opt.value);
   b.onclick=function(){select.value=opt.value;select.onchange();};
   });
   update();
@@ -1839,6 +1871,7 @@ function syncProviderList(){
   var li=buttons[i].parentNode,group=li.getAttribute('data-provider-group');
   if(group)li.hidden=!providerGroupExpanded[group]&&!selected;
  }
+ updateProviderAuditDetails();
 }
 function updateSubtitleSupport(){
  var provider=el('provider').value,pref=el('subtitlePreference').value,message;
@@ -1853,6 +1886,8 @@ function updateSubtitleSupport(){
   if(pref==='en,nl')message+=' Tweede taal handmatig kiezen.';
  }else if(provider==='pk')message='Ondertiteling afhankelijk van bron; handmatige keuze in speler.';
  else message='Automatische taalvoorkeur niet bevestigd voor deze provider.';
+ var measured=measuredProviderAudit[provider];
+ if(measured&&measured[3])message+=' Audit: '+measuredSubtitleEvidence[measured[3]]+'.';
  text(el('subtitleSupport'),message);
 }
 el('subtitlePreference').onchange=function(){
@@ -1905,7 +1940,7 @@ function checkAvailability(){
    else if(entries[i].state==='missing')missing++;
    else if(entries[i].state!=='pending')unknown++;
   }
-  text(el('availabilityStatus'),available+' catalogusbevestigd · '+missing+' niet in catalogus · '+unknown+' onzeker'+(pending?' · '+pending+' bezig':''));
+  text(el('availabilityStatus'),available+' configuraties met catalogus-/serververmelding · '+missing+' niet in catalogus · '+unknown+' onzeker'+(pending?' · '+pending+' bezig':''));
 
  }
  function status(entry,state,label){
@@ -1933,24 +1968,36 @@ function checkAvailability(){
   var key=opt.value;
   var entry={key:key,label:el('provider-status-'+key),state:'unknown'};
   entries.push(entry);
-  if(key==='sh'||key==='primesrc'||(key==='pk'&&type==='tv'))status(entry,'pending','Controleren…');
+  if(key==='sh'||key==='primesrc'||key==='audit_vsembed'||key==='audit_vidsrc_me'||(key==='pk'&&type==='tv'))status(entry,'pending','Controleren…');
   else status(entry,'unknown','Onbekend – geen bevestigde titel-API');
  })(opts[i]);
  probeProviders(type,id,season,episode,entries,request,status);
  summary();
 }
-function probeProviders(type,id,season,episode,entries,request,status){
+function probeProviders(type,id,season,episode,entries,request,status,summaryOnly){
  var path=type+'/'+id;
  if(type==='tv')path+='/'+season+'/'+episode;
+ var byKey={};entries.forEach(function(entry){byKey[entry.key]=entry;});
+ function checkCatalogue(host,callback){
+  request('https://'+host+'/info/'+path+'.json',function(code,d){
+   if(d&&code===200&&Number(d.status_code)===200&&d.imdb_id===id&&
+     (type==='movie'?d.type==='movie':d.type==='episode'&&Number(d.season)===Number(season)&&Number(d.episode)===Number(episode))){
+    callback('available','In catalogus'+(typeof d.quality==='string'?' · '+d.quality:''));
+   }else if(d&&code===404&&Number(d.status_code)===404)callback('missing','Niet in catalogus');
+   else callback('unknown','Onbekend – API-fout of CORS');
+  });
+ }
  entries.forEach(function(entry){
   if(entry.key==='sh'){
-   request('https://vidsrc.sh/info/'+path+'.json',function(code,d){
-    if(d&&code===200&&Number(d.status_code)===200&&d.imdb_id===id&&
-      (type==='movie'?d.type==='movie':d.type==='episode'&&Number(d.season)===Number(season)&&Number(d.episode)===Number(episode))){
-     status(entry,'available','In catalogus'+(typeof d.quality==='string'?' · '+d.quality:''));
-    }else if(d&&code===404&&Number(d.status_code)===404)status(entry,'missing','Niet in catalogus');
-    else status(entry,'unknown','Onbekend – API-fout of CORS');
+   checkCatalogue('vidsrc.sh',function(state,label){
+    status(entry,state,label);
+    if(byKey.audit_vidsrc_me)status(byKey.audit_vidsrc_me,state,'Via dezelfde VidSrc.sh-catalogus: '+label);
+    if(summaryOnly&&byKey.audit_vsembed&&state!=='available')checkCatalogue('vsembed.ru',function(otherState,otherLabel){status(byKey.audit_vsembed,otherState,otherLabel);});
    });
+  }else if(entry.key==='audit_vidsrc_me'){
+   if(!byKey.sh)checkCatalogue('vidsrc.sh',function(state,label){status(entry,state,'Via dezelfde VidSrc.sh-catalogus: '+label);});
+  }else if(entry.key==='audit_vsembed'){
+   if(!summaryOnly||!byKey.sh)checkCatalogue('vsembed.ru',function(state,label){status(entry,state,label);});
   }else if(entry.key==='primesrc'){
    var url='https://primesrc.me/api/v1/list_servers?type='+type+'&imdb='+encodeURIComponent(id);
    if(type==='tv')url+='&season='+encodeURIComponent(season)+'&episode='+encodeURIComponent(episode);
@@ -2083,7 +2130,7 @@ function runResultAvailability(job){
   probeProviders(type,job.id,job.target&&job.target.season,job.target&&job.target.episode,entries,request,function(entry,state){
    entry.state=state;
    if(state==='available'){positive=true;paint('confirmed');}
-  });
+  },true);
   launching=false;
   if(!pending)finish();
  }
