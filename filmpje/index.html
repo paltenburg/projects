@@ -968,6 +968,22 @@ body[data-layout] #providerList .providerUserNotes button{display:inline-block;w
 #providerAuditDetails,#providerCatalogueDetails{font-size:14px;line-height:1.45;margin:10px 0;overflow-wrap:anywhere}#providerAuditDetails summary,#providerCatalogueDetails summary{cursor:pointer;font-weight:bold}#providerAuditText,#providerCatalogueText{white-space:pre-wrap;padding:8px 0}
 #providerList li.providerGroupHeader{display:block;margin:10px 0 3px}
 #providerList .providerGroupToggle{width:100%;font-size:14px;font-weight:600;min-height:44px;padding:8px 5px;text-align:left;white-space:normal}
+/* Consistent left edge for title, metadata, notes and controls across all layouts. */
+body[data-layout] #providerList li[data-provider-row]{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:start;gap:0;box-sizing:border-box;margin:0;padding:4px 0 12px;border-bottom:1px solid rgba(128,128,128,.35);border-radius:0}
+body[data-layout] #providerList li[data-provider-row][hidden]{display:none}
+body[data-layout] #providerList li[data-provider-row].providerAlternateRow{margin-left:12px;padding-left:0;border-left:2px solid rgba(128,128,128,.5)}
+body[data-layout] #providerList li[data-provider-row] .providerSelect{position:relative;display:block;box-sizing:border-box;width:100%;min-width:0;margin:0;padding:10px 24px 8px 12px;border-bottom:0;text-align:left;align-self:stretch}
+body[data-layout] #providerList li[data-provider-row] .providerMark{position:absolute;right:5px;top:10px;width:15px;min-width:0;margin:0;font-size:14px}
+body[data-layout] #providerList li[data-provider-row] .providerLabel{display:block;width:100%;min-width:0}
+body[data-layout] #providerList li[data-provider-row] .providerName{display:block}
+body[data-layout] #providerList li[data-provider-row] .providerAvailability{display:block;margin-top:3px;line-height:1.45}
+body[data-layout] #providerList li[data-provider-row] .providerPlay{width:44px;min-width:44px;margin:0;padding:8px;align-self:center}
+body[data-layout] #providerList li[data-provider-row] .providerUserNotes,body[data-layout] #providerList li[data-provider-row] .providerRowNotes{grid-column:1/-1;padding:5px 12px;min-width:0;margin:0}
+body[data-layout] #providerList .providerUserNoteEntry{border-left:0;padding:4px 0;margin:4px 0}
+body[data-layout] #providerList .providerUserNotes button{margin:0;min-height:36px}
+body[data-layout] #providerList .providerRowNotes summary{min-height:30px;padding:4px 0}
+body[data-layout] #providerList .providerFamilyToggle{padding-left:12px}
+
 </style>
 </head>
 <body>
@@ -1055,7 +1071,7 @@ body[data-layout] #providerList .providerUserNotes button{display:inline-block;w
 <div style="text-align:right;font-size:12px;margin-top:12px"><a id="videoDiagLink" href="#videoDiagPanel" aria-expanded="false" aria-controls="videoDiagPanel">Videodiagnostiek</a></div>
 <div id="aiTestFooter"><a id="aiTestLink" href="#aiTestPanel" aria-controls="aiTestPanel" aria-expanded="false">AI-testpaneel</a></div>
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="1" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 1 · Laatst gewijzigd: <time datetime="2026-12-03T15:52:06+01:00">03-12-2026 15:52</time></p>
+<p id="versionTimestamp" data-revision="2" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 2 · Laatst gewijzigd: <time datetime="2026-12-03T16:46:51+01:00">03-12-2026 16:46</time></p>
 <div id="choiceOverlay" hidden>
  <div id="choicePanel" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
   <div id="choiceHeader"><h2 id="choiceTitle"><button id="choiceTitleButton" type="button" aria-label="Kies seizoen">Kies ▾</button></h2><div id="choiceHeaderActions"><button id="choicePreviousSeason" type="button" aria-label="Vorig seizoen" title="Vorig seizoen" hidden>◀</button><button id="choiceNextSeason" type="button" aria-label="Volgend seizoen" title="Volgend seizoen" hidden>▶</button><button id="choiceClose" type="button" aria-label="Sluiten">✕</button></div></div>
@@ -2053,7 +2069,7 @@ function makeProviderUserNotes(key,name){
  function closeEditor(){editing=null;input.value='';editor.hidden=true;add.hidden=false;}
  function persist(){status.textContent=saveProviderUserNotes()?'Lokaal opgeslagen.':'Opslag niet beschikbaar; wijziging geldt alleen voor deze sessie.';}
  function refresh(){
-  empty(entries);
+  empty(entries);heading.hidden=!(providerUserNotes[key]||[]).length;
   (providerUserNotes[key]||[]).forEach(function(note){
    var entry=document.createElement('div'),body=document.createElement('p'),actions=document.createElement('div'),edit=document.createElement('button'),remove=document.createElement('button');
    entry.className='providerUserNoteEntry';body.className='providerUserNoteText';body.textContent=note.text;
@@ -2090,11 +2106,11 @@ function renderProviderList(){
    var providerName=document.createElement('span');providerName.className='providerName';providerName.textContent=providerText.slice(0,separator);
    label.appendChild(providerName);
    var originalNote=document.createElement('span');originalNote.className='providerOriginalNote';
-   originalNote.textContent=providerText.slice(separator);
+   originalNote.textContent=providerText.slice(separator+3);
    label.appendChild(originalNote);
   }
   var measuredLabel=document.createElement('span');measuredLabel.className='providerRelationship';
-  measuredLabel.textContent=' — '+providerMeasuredShort(opt.value);
+  measuredLabel.textContent=providerMeasuredShort(opt.value);
   label.appendChild(measuredLabel);
   var availability=document.createElement('span');availability.className='providerAvailability';availability.id='provider-status-'+opt.value;label.appendChild(availability);
   b.className='providerSelect';
@@ -2210,7 +2226,7 @@ function checkAvailability(){
  }
  function status(entry,state,label){
   entry.state=state;providerLiveStatus[entry.key]={state:state,label:label};
-  if(entry.label){entry.label.textContent=' · '+label;entry.label.setAttribute('data-state',state);}
+  if(entry.label){entry.label.textContent=label;entry.label.setAttribute('data-state',state);}
  }
  function request(url,callback){
   pending++;
