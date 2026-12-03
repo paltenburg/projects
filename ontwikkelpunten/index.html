@@ -38,6 +38,51 @@ const form = document.getElementById('gate');
 const code = document.getElementById('code');
 const submit = document.getElementById('submit');
 const status = document.getElementById('status');
+const DB = 'paltenburg.projects.ontwikkelpunten.access.v1';
+function openDB() {
+  return new Promise((resolve,reject) => {
+    const req = indexedDB.open(DB, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('access');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+    req.onblocked = () => reject(Error('Opslag geblokkeerd'));
+  });
+}
+async function storedKey(mode, key) {
+  const db = await openDB();
+  try {
+    return await new Promise((resolve,reject) => {
+      const tx = db.transaction('access', mode);
+      const store = tx.objectStore('access');
+      const req = mode === 'readonly' ? store.get('key') : store.put(key, 'key');
+      tx.oncomplete = () => resolve(req.result);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally { db.close(); }
+}
+async function decrypt(key) {
+  const data = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(ivHex),tagLength:128},key,bytes(encryptedHex));
+  return new TextDecoder('utf-8',{fatal:true}).decode(data);
+}
+function showPage(html, saved) {
+  const frame = document.createElement('iframe');
+  frame.title = 'Ontwikkelpunten';
+  frame.style.cssText = 'display:block;border:0;width:100%;height:100%;';
+  document.title = 'Ontwikkelpunten';
+  document.documentElement.style.height = '100%';
+  document.body.style.cssText = 'margin:0;display:block;height:100%;min-height:0;';
+  // A separate document avoids redeclaring globals from the access screen.
+  // Same-origin srcdoc retains the application's original localStorage.
+  frame.srcdoc = html;
+  document.body.replaceChildren(frame);
+  if (!saved) {
+    const notice = document.createElement('div');
+    notice.textContent = 'Toegang kon niet worden onthouden in deze browser.';
+    notice.style.cssText = 'position:fixed;bottom:0;left:0;right:0;background:#713b00;color:white;text-align:center;padding:8px;font:14px system-ui;';
+    document.body.append(notice);
+  }
+}
 form.addEventListener('submit', async e => {
   e.preventDefault();
   const value = code.value.trim();
@@ -53,18 +98,33 @@ form.addEventListener('submit', async e => {
   status.textContent = '';
   try {
     const key = await crypto.subtle.importKey('raw', bytes(value), 'AES-GCM', false, ['decrypt']);
-    const decrypted = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(ivHex),tagLength:128},key,bytes(encryptedHex));
-    const html = new TextDecoder('utf-8',{fatal:true}).decode(decrypted);
+    const html = await decrypt(key);
+    let saved = true;
+    try { await storedKey('readwrite', key); } catch (e) { saved = false; }
     code.value = '';
-    document.open();
-    document.write(html);
-    document.close();
+    showPage(html, saved);
   } catch (e) {
     status.textContent = 'Onjuiste toegangscode of pagina beschadigd.';
     submit.disabled = false;
     code.select();
   }
 });
+(async () => {
+  submit.disabled = true;
+  code.disabled = true;
+  status.textContent = 'Opgeslagen toegang controleren…';
+  try {
+    const key = await storedKey('readonly');
+    if (key) {
+      showPage(await decrypt(key), true);
+      return;
+    }
+  } catch (e) { /* Storage unavailable or key invalid: allow manual entry. */ }
+  status.textContent = '';
+  submit.disabled = false;
+  code.disabled = false;
+  code.focus();
+})();
 </script>
 </body>
 </html>
