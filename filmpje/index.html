@@ -965,6 +965,11 @@ body[data-layout] #providerList .providerUserNotes button{display:inline-block;w
 #providerList .providerUserNotes textarea{display:block;box-sizing:border-box;width:100%;min-height:80px;margin:8px 0;font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:4px;padding:8px;resize:vertical}
 #providerList .providerUserNoteHeading{font-weight:bold;margin:0 0 4px}
 #providerList .providerUserNoteStatus{font-size:14px;display:block;margin-top:4px}
+#providerNotesExportFooter{text-align:right;font-size:12px;margin-top:12px}
+#providerNotesExportPanel{border-top:1px solid currentColor;margin-top:18px;padding:12px 0;font-size:14px;overflow-wrap:anywhere}
+#providerNotesExportPanel textarea{display:block;box-sizing:border-box;width:100%;margin:12px 0;min-height:180px;padding:10px;font:14px/1.5 monospace;resize:vertical;color:inherit;background:transparent;border:1px solid currentColor}
+#providerNotesExportPanel button{min-height:44px}
+#providerNotesExportPanel small{display:block;margin-top:6px}
 #providerFeedback{margin:12px 0;font-size:14px}#providerFeedbackLabel{margin:5px 0}#providerFeedbackButtons{display:flex;flex-wrap:wrap;gap:6px}#providerFeedbackButtons button{min-height:44px;padding:6px 10px;font-size:14px}#providerFeedbackButtons button[aria-pressed='true']{outline:2px solid currentColor;outline-offset:-3px;font-weight:bold}#providerFeedbackStatus{display:block;margin-top:5px}
 #providerAuditDetails,#providerCatalogueDetails{font-size:14px;line-height:1.45;margin:10px 0;overflow-wrap:anywhere}#providerAuditDetails summary,#providerCatalogueDetails summary{cursor:pointer;font-weight:bold}#providerAuditText,#providerCatalogueText{white-space:pre-wrap;padding:8px 0}
 #providerList li.providerGroupHeader{display:block;margin:10px 0 3px}
@@ -1071,8 +1076,17 @@ body[data-layout] #providerList .providerFamilyToggle{padding-left:12px}
 </section>
 <div style="text-align:right;font-size:12px;margin-top:12px"><a id="videoDiagLink" href="#videoDiagPanel" aria-expanded="false" aria-controls="videoDiagPanel">Videodiagnostiek</a></div>
 <div id="aiTestFooter"><a id="aiTestLink" href="#aiTestPanel" aria-controls="aiTestPanel" aria-expanded="false">AI-testpaneel</a></div>
+<section id="providerNotesExportPanel" hidden aria-labelledby="providerNotesExportHeading">
+ <h2 id="providerNotesExportHeading">Notities exporteren</h2>
+ <p>Alle eigen notities per speler. Vink de onderzoeksnotities aan als je ook die wilt meenemen.</p>
+ <label><input id="providerNotesIncludeAudit" type="checkbox"> Ook alle oorspronkelijke notities en onderzoeksdetails</label>
+ <textarea id="providerNotesExportText" readonly rows="12" aria-label="Kopieerbare spelersnotities"></textarea>
+ <button id="providerNotesCopy" type="button">Kopieer tekst</button>
+ <small id="providerNotesExportStatus" role="status" aria-live="polite"></small>
+</section>
+<div id="providerNotesExportFooter"><a id="providerNotesExportLink" href="#providerNotesExportPanel" aria-expanded="false" aria-controls="providerNotesExportPanel">Dev: notities exporteren</a></div>
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="4" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 4 · Laatst gewijzigd: <time datetime="2026-12-03T17:01:58+01:00">03-12-2026 17:01</time></p>
+<p id="versionTimestamp" data-revision="5" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 5 · Laatst gewijzigd: <time datetime="2026-12-03T17:05:49+01:00">03-12-2026 17:05</time></p>
 <div id="choiceOverlay" hidden>
  <div id="choicePanel" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
   <div id="choiceHeader"><h2 id="choiceTitle"><button id="choiceTitleButton" type="button" aria-label="Kies seizoen">Kies ▾</button></h2><div id="choiceHeaderActions"><button id="choicePreviousSeason" type="button" aria-label="Vorig seizoen" title="Vorig seizoen" hidden>◀</button><button id="choiceNextSeason" type="button" aria-label="Volgend seizoen" title="Volgend seizoen" hidden>▶</button><button id="choiceClose" type="button" aria-label="Sluiten">✕</button></div></div>
@@ -2075,6 +2089,61 @@ function changeProviderUserNote(key,id,value){
  if(notes.length)providerUserNotes[key]=notes;else delete providerUserNotes[key];
  return true;
 }
+// Export text only; no viewing history, search history or other browser data.
+function buildProviderNotesExport(options,notes,includeAudit,details){
+ var lines=['Filmpje — '+(includeAudit?'alle spelersnotities':'eigen spelersnotities')],count=0,providers=0,seen=Object.create(null);
+ function append(key,name,original){
+  seen[key]=true;
+  var own=notes[key]||[];
+  if(!includeAudit&&!own.length)return;
+  providers++;count+=own.length;
+  lines.push('',name+' ['+key+']');
+  own.forEach(function(note,i){lines.push('Eigen notitie '+(i+1)+': '+note.text);});
+  if(includeAudit){
+   if(!own.length)lines.push('Geen eigen notities.');
+   if(original)lines.push('Oorspronkelijke notitie: '+original);
+   var audit=details(key);if(audit)lines.push(audit);
+  }
+ }
+ options.forEach(function(opt){
+  var separator=opt.textContent.indexOf(' — ');
+  append(opt.value,separator<0?opt.textContent:opt.textContent.slice(0,separator),separator<0?'':opt.textContent.slice(separator+3));
+ });
+ Object.keys(notes).forEach(function(key){if(!seen[key])append(key,key,'');});
+ lines.splice(1,0,count+' eigen notities bij '+providers+' spelers in dit overzicht.');
+ if(!providers)lines.push('','Er zijn nog geen eigen notities opgeslagen.');
+ return lines.join('\n');
+}
+function refreshProviderNotesExport(){
+ var panel=el('providerNotesExportPanel');
+ if(panel.hidden)return;
+ var options=Array.prototype.slice.call(el('provider').options);
+ el('providerNotesExportText').value=buildProviderNotesExport(options,providerUserNotes,el('providerNotesIncludeAudit').checked,function(key){
+  var old=providerAuditNotes[key];
+  return measuredDetails(key)+(old?'\n\nEerdere documentatie:\n'+old.detail:'');
+ });
+ text(el('providerNotesExportStatus'),'');
+}
+el('providerNotesExportLink').onclick=function(event){
+ event.preventDefault();
+ var panel=el('providerNotesExportPanel');
+ panel.hidden=!panel.hidden;
+ this.setAttribute('aria-expanded',panel.hidden?'false':'true');
+ if(!panel.hidden){refreshProviderNotesExport();panel.scrollIntoView({block:'start'});}
+};
+el('providerNotesIncludeAudit').onchange=refreshProviderNotesExport;
+el('providerNotesCopy').onclick=function(){
+ refreshProviderNotesExport();
+ var field=el('providerNotesExportText'),status=el('providerNotesExportStatus');
+ function fallback(){
+  field.focus();field.select();
+  try{if(document.execCommand('copy')){text(status,'Gekopieerd.');return;}}catch(e){}
+  text(status,'Tekst geselecteerd. Kopieer met Ctrl+C of via het kopieermenu.');
+ }
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(field.value).then(function(){text(status,'Gekopieerd.');},fallback);
+ }else fallback();
+};
 function makeProviderUserNotes(key,name){
  var panel=document.createElement('section'),heading=document.createElement('p'),entries=document.createElement('div'),add=document.createElement('button'),editor=document.createElement('div'),input=document.createElement('textarea'),controls=document.createElement('div'),save=document.createElement('button'),cancel=document.createElement('button'),status=document.createElement('small'),editing=null;
  panel.className='providerUserNotes';heading.className='providerUserNoteHeading';heading.textContent='Eigen notities';
@@ -2086,7 +2155,7 @@ function makeProviderUserNotes(key,name){
  panel.appendChild(heading);panel.appendChild(entries);panel.appendChild(add);panel.appendChild(editor);panel.appendChild(status);
  function openEditor(note){editing=note?note.id:null;input.value=note?note.text:'';editor.hidden=false;add.hidden=true;input.focus();}
  function closeEditor(){editing=null;input.value='';editor.hidden=true;add.hidden=false;}
- function persist(){status.textContent=saveProviderUserNotes()?'Lokaal opgeslagen.':'Opslag niet beschikbaar; wijziging geldt alleen voor deze sessie.';}
+ function persist(){status.textContent=saveProviderUserNotes()?'Lokaal opgeslagen.':'Opslag niet beschikbaar; wijziging geldt alleen voor deze sessie.';refreshProviderNotesExport();}
  function refresh(){
   empty(entries);heading.hidden=!(providerUserNotes[key]||[]).length;
   (providerUserNotes[key]||[]).forEach(function(note){
