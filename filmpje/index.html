@@ -947,15 +947,23 @@ body[data-layout] #providerList .providerPlay{flex:0 0 48px;width:48px;min-width
 #providerPlayStatus{font-size:14px;margin:6px 0;color:inherit}#providerPlayStatus:empty{display:none}
 
 #providerNetworkSummary{font-size:13px;opacity:.78;line-height:1.4;margin:0 0 10px}
-#providerList .providerRelationship{font-size:.85em;font-style:italic;display:block;margin-top:3px}
-#providerList .providerOriginalNote{font-size:.9em}
+#providerList .providerRelationship{font-size:1em;font-style:normal;display:block;margin-top:5px;line-height:1.45}
+#providerList .providerOriginalNote{display:block;font-size:1em;line-height:1.45;margin-top:4px}
 body[data-layout] #providerList li[data-provider-row]{flex-wrap:wrap}
 body[data-layout] #providerList li.providerFamilyHeader{display:block;margin:0 0 5px}
 body[data-layout] #providerList .providerFamilyToggle{display:block;width:100%;font-size:13px;font-weight:normal;min-height:44px;padding:5px 12px;text-align:left;white-space:normal}
 body[data-layout] #providerList li.providerAlternateRow{margin-left:18px;border-left:2px solid currentColor;padding-left:6px;box-sizing:border-box}
-#providerList .providerRowNotes{flex:0 0 100%;min-width:0;font-size:12px;line-height:1.45;padding:3px 8px 7px 35px;box-sizing:border-box;overflow-wrap:anywhere}
-#providerList .providerRowNotes summary{cursor:pointer;min-height:24px;padding-top:3px}
+#providerList .providerRowNotes{flex:0 0 100%;min-width:0;font-size:15px;line-height:1.5;padding:6px 12px 10px 12px;box-sizing:border-box;overflow-wrap:anywhere}
+#providerList .providerRowNotes summary{cursor:pointer;min-height:30px;padding-top:3px;font-weight:600}
 #providerList .providerRowNotes div{white-space:pre-wrap;padding:5px 0}
+#providerList .providerUserNotes{flex:0 0 100%;min-width:0;box-sizing:border-box;padding:8px 12px 12px;font-size:15px;line-height:1.5}
+#providerList .providerUserNoteText{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0;font-size:16px}
+#providerList .providerUserNoteEntry{border-left:3px solid currentColor;padding:4px 8px;margin:6px 0}
+#providerList .providerUserNoteControls{display:flex;flex-wrap:wrap;gap:8px}
+body[data-layout] #providerList .providerUserNotes button{display:inline-block;width:auto;min-height:44px;padding:6px 12px;font-size:14px;text-align:center;border:1px solid currentColor;background:transparent;color:inherit;box-shadow:none}
+#providerList .providerUserNotes textarea{display:block;box-sizing:border-box;width:100%;min-height:80px;margin:8px 0;font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:4px;padding:8px;resize:vertical}
+#providerList .providerUserNoteHeading{font-weight:bold;margin:0 0 4px}
+#providerList .providerUserNoteStatus{font-size:14px;display:block;margin-top:4px}
 #providerFeedback{margin:12px 0;font-size:14px}#providerFeedbackLabel{margin:5px 0}#providerFeedbackButtons{display:flex;flex-wrap:wrap;gap:6px}#providerFeedbackButtons button{min-height:44px;padding:6px 10px;font-size:14px}#providerFeedbackButtons button[aria-pressed='true']{outline:2px solid currentColor;outline-offset:-3px;font-weight:bold}#providerFeedbackStatus{display:block;margin-top:5px}
 #providerAuditDetails,#providerCatalogueDetails{font-size:14px;line-height:1.45;margin:10px 0;overflow-wrap:anywhere}#providerAuditDetails summary,#providerCatalogueDetails summary{cursor:pointer;font-weight:bold}#providerAuditText,#providerCatalogueText{white-space:pre-wrap;padding:8px 0}
 #providerList li.providerGroupHeader{display:block;margin:10px 0 3px}
@@ -2001,9 +2009,71 @@ function layoutProviderList(){
  refreshProviderVisibility();
  if(activeInList&&list.contains(active)&&!(active.closest&&active.closest('[data-provider-row]')&&active.closest('[data-provider-row]').hidden)&&document.activeElement!==active){try{active.focus({preventScroll:true});}catch(e){}}
 }
+// Personal notes are provider-specific and stored locally, separate from audit and feedback.
+var providerNotesStorageKey='filmpje.providerNotes.v1',providerUserNotes=Object.create(null),providerNotePanels=Object.create(null);
+function parseProviderUserNotes(raw){
+ var result=Object.create(null);
+ try{
+  var saved=JSON.parse(raw||'{}');
+  if(!saved||typeof saved!=='object'||Array.isArray(saved))return result;
+  Object.keys(saved).forEach(function(key){
+   if(!Array.isArray(saved[key]))return;
+   var notes=saved[key].filter(function(note){return note&&typeof note.id==='string'&&typeof note.text==='string'&&note.text.trim()&&note.text.length<=8000;});
+   if(notes.length)result[key]=notes;
+  });
+ }catch(e){}
+ return result;
+}
+try{providerUserNotes=parseProviderUserNotes(localStorage.getItem(providerNotesStorageKey));}catch(e){}
+function saveProviderUserNotes(){
+ try{localStorage.setItem(providerNotesStorageKey,JSON.stringify(providerUserNotes));return true;}catch(e){return false;}
+}
+function changeProviderUserNote(key,id,value){
+ var notes=(providerUserNotes[key]||[]).slice(),index=-1;
+ for(var i=0;i<notes.length;i++)if(notes[i].id===id){index=i;break;}
+ if(value===null){if(index>=0)notes.splice(index,1);}
+ else{
+  value=String(value).trim();if(!value||value.length>8000)return false;
+  if(index>=0)notes[index]={id:id,text:value};
+  else notes.push({id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),text:value});
+ }
+ if(notes.length)providerUserNotes[key]=notes;else delete providerUserNotes[key];
+ return true;
+}
+function makeProviderUserNotes(key,name){
+ var panel=document.createElement('section'),heading=document.createElement('p'),entries=document.createElement('div'),add=document.createElement('button'),editor=document.createElement('div'),input=document.createElement('textarea'),controls=document.createElement('div'),save=document.createElement('button'),cancel=document.createElement('button'),status=document.createElement('small'),editing=null;
+ panel.className='providerUserNotes';heading.className='providerUserNoteHeading';heading.textContent='Eigen notes';
+ add.type=save.type=cancel.type='button';add.textContent='+ Note toevoegen';save.textContent='Opslaan';cancel.textContent='Annuleren';
+ input.maxLength=8000;input.setAttribute('aria-label','Eigen note voor '+name);input.placeholder='Bijvoorbeeld: goede Nederlandse ondertitels, pop-ups, werkt op tv…';
+ controls.className='providerUserNoteControls';controls.appendChild(save);controls.appendChild(cancel);
+ editor.appendChild(input);editor.appendChild(controls);editor.hidden=true;
+ status.className='providerUserNoteStatus';status.setAttribute('role','status');
+ panel.appendChild(heading);panel.appendChild(entries);panel.appendChild(add);panel.appendChild(editor);panel.appendChild(status);
+ function openEditor(note){editing=note?note.id:null;input.value=note?note.text:'';editor.hidden=false;add.hidden=true;input.focus();}
+ function closeEditor(){editing=null;input.value='';editor.hidden=true;add.hidden=false;}
+ function persist(){status.textContent=saveProviderUserNotes()?'Lokaal opgeslagen.':'Opslag niet beschikbaar; wijziging geldt alleen voor deze sessie.';}
+ function refresh(){
+  empty(entries);
+  (providerUserNotes[key]||[]).forEach(function(note){
+   var entry=document.createElement('div'),body=document.createElement('p'),actions=document.createElement('div'),edit=document.createElement('button'),remove=document.createElement('button');
+   entry.className='providerUserNoteEntry';body.className='providerUserNoteText';body.textContent=note.text;
+   actions.className='providerUserNoteControls';edit.type=remove.type='button';edit.textContent='Wijzigen';remove.textContent='Verwijderen';
+   edit.onclick=function(){openEditor(note);};
+   remove.onclick=function(){if(!window.confirm('Deze eigen note verwijderen?'))return;changeProviderUserNote(key,note.id,null);if(editing===note.id)closeEditor();refresh();persist();};
+   actions.appendChild(edit);actions.appendChild(remove);entry.appendChild(body);entry.appendChild(actions);entries.appendChild(entry);
+  });
+ }
+ add.onclick=function(){openEditor(null);};
+ cancel.onclick=closeEditor;
+ save.onclick=function(){
+  if(!changeProviderUserNote(key,editing,input.value)){status.textContent='Vul een note in (maximaal 8000 tekens).';return;}
+  closeEditor();refresh();persist();
+ };
+ refresh();providerNotePanels[key]=panel;return panel;
+}
 function renderProviderList(){
  var list=el('providerList'),select=el('provider');
- empty(list);providerRows=Object.create(null);
+ empty(list);providerRows=Object.create(null);providerNotePanels=Object.create(null);
  var movieLoaded=0,tvLoaded=0;
  Object.keys(measuredProviderAudit).forEach(function(k){var r=measuredProviderAudit[k];if(r[0]===0)movieLoaded++;if(r[1]===0)tvLoaded++;});
  text(el('providerNetworkSummary'),select.options.length+' configuraties · lokale audit 3 dec 2026: '+movieLoaded+' filmroutes en '+tvLoaded+' serieroutes geladen. 18 beoordeelde relaties; 6.670 providerparen vergeleken. Sortering: gewenste ondertiteling, gemeten reclamesignalen en eigen oordeel. Catalogusstatus en gemelde kwaliteit zijn uitsluitend informatief; één voorkeursplayer per gemeten verwantschapsgroep, overige spelers uitklapbaar. Gelijke catalogi of playercode bewijzen geen identieke videobestanden. Onafhankelijke contentnetwerken onbekend. Geen playback getest.');
@@ -2040,12 +2110,12 @@ function renderProviderList(){
   };
   li.appendChild(quickPlay);
   var notes=document.createElement('details'),notesHeading=document.createElement('summary'),notesBody=document.createElement('div');
-  notes.className='providerRowNotes';notesHeading.textContent='Alle notes / auditdetails';
+  notes.className='providerRowNotes';notesHeading.textContent='Volledige auditnotes';
   var fullNotes=measuredDetails(opt.value),old=providerAuditNotes[opt.value];
   if(old)fullNotes+='\n\nEerdere documentatie-audit (niet noodzakelijk opnieuw bevestigd):\n'+old.detail;
   else if(separator>=0)fullNotes+='\n\nEerdere appnotitie: '+providerText.slice(separator+3);
   notesBody.textContent=fullNotes;
-  notes.appendChild(notesHeading);notes.appendChild(notesBody);li.appendChild(notes);
+  notes.appendChild(notesHeading);notes.appendChild(notesBody);li.appendChild(makeProviderUserNotes(opt.value,shortName));li.appendChild(notes);
   li.setAttribute('data-provider-row',opt.value);providerRows[opt.value]=li;list.appendChild(li);
   b.title=fullNotes;
   b.onclick=function(){select.value=opt.value;select.onchange();};
