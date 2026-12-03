@@ -943,6 +943,8 @@ body[data-layout="4"] h1,body[data-layout="5"] h1,body[data-layout="17"] h1{lett
 body[data-layout] #providerList li{display:flex;align-items:stretch}
 body[data-layout] #providerList .providerSelect{flex:1 1 0;min-width:0;width:auto;margin-right:0}
 body[data-layout] #providerList .providerPlay{flex:0 0 48px;width:48px;min-width:48px;min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;margin-left:6px;font-size:20px;line-height:1;border:0;border-radius:0;background:transparent;box-shadow:none}
+
+#providerPlayStatus{font-size:14px;margin:6px 0;color:inherit}#providerPlayStatus:empty{display:none}
 </style>
 </head>
 <body>
@@ -987,7 +989,7 @@ body[data-layout] #providerList .providerPlay{flex:0 0 48px;width:48px;min-width
 <h2 id="providerHeading">Providers</h2>
 <select id="provider" hidden aria-hidden="true" tabindex="-1"><option value="sh" selected>VidSrc.sh — beste praktijktest, minder reclame · ondertiteling: taalvolgorde</option><option value="binge">BingeAPI — claimt reclamevrij · ondertiteling: 1 taal</option><option value="vidfast">VidFast — meerdere servers, instelbare player · ondertiteling: 1 taal</option><option value="apiplayer">APIPlayer — HLS, automatische serverwisseling · ondertiteling: EN bevestigd</option><option value="pk">VidSrc.pk — meer reclame · ondertiteling: handmatig</option><option value="auto">AutoEmbed — API beschikbaar, kwaliteit onbekend · taalvoorkeur onbekend</option><option value="viduki">Viduki — uitgebreide player, AI-upscaling optioneel · taalvoorkeur onbekend</option><option value="primesrc">PrimeSrc — instelbare bronvolgorde · taalvoorkeur onbekend</option></select>
 <ul id="providerList" aria-labelledby="providerHeading"></ul>
-<p id="availabilityStatus" role="status" aria-live="polite"></p>
+<p id="availabilityStatus" role="status" aria-live="polite"></p><p id="providerPlayStatus" role="status" aria-live="polite"></p>
 </div>
 <button id="inline" type="button" hidden>Speel op deze pagina</button>
 <div id="screen"></div>
@@ -1511,6 +1513,196 @@ function restoreNext(){
  el('season').value=String(target.season);
  fillEpisodes(target.episode);updateHistoryStatus();
 }
+
+/* Additional public player URL patterns observed in fmhy-audit.zip, 2026-12-03.
+ * These are configurations, not evidence of availability, authorization or live playback.
+ * Each entry retains its original source filename for review.
+ */
+var auditedPlayerRows=[
+ ["111movies","111Movies","tmdb","https://111movies.net/movie/{id}","https://111movies.net/tv/{id}/{s}/{e}","173-script-3.js"],
+ ["123embed","123Embed","tmdb","https://play2.123embed.net/movie/{id}","https://play2.123embed.net/tv/{id}/{s}/{e}","039-script-6.js"],
+ ["1embed","1Embed","tmdb","https://1embed.cc/embed/movie/{id}","https://1embed.cc/embed/tv/{id}/{s}/{e}","200-script-3.js"],
+ ["2embed_cc","2Embed.cc","imdb","https://www.2embed.cc/embed/{id}","https://www.2embed.cc/embedtv/{id}&s={s}&e={e}","200-script-3.js"],
+ ["2embed_skin","2Embed.skin","tmdb","https://www.2embed.skin/embed/{id}","https://www.2embed.skin/embedtv/{id}&s={s}&e={e}","179-script-2.js"],
+ ["2embed_stream","2Embed.stream","tmdb","https://www.2embed.stream/embed/movie/{id}","https://www.2embed.stream/embed/tv/{id}/{s}/{e}","173-script-3.js"],
+ ["anyembed","AnyEmbed","tmdb","https://anyembed.xyz/movie/{id}","https://anyembed.xyz/tv/{id}/{s}/{e}","039-script-6.js"],
+ ["atlantic","Atlantic","tmdb","https://atlantic.st/embed/movie/{id}","https://atlantic.st/embed/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["autoembed_cc","AutoEmbed.cc","tmdb","https://player.autoembed.cc/embed/movie/{id}","https://player.autoembed.cc/embed/tv/{id}/{s}/{e}","039-script-6.js"],
+ ["autoembed_co","AutoEmbed.co","tmdb","https://autoembed.co/movie/tmdb/{id}","https://autoembed.co/tv/tmdb/{id}-{s}-{e}","179-script-2.js"],
+ ["bingr","Bingr","tmdb","https://bingr.one/watch/movie/{id}","https://bingr.one/watch/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["cinejoy","CineJoy","tmdb","https://cinejoy.pk/watch/movie/{id}","https://cinejoy.pk/watch/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["cinemaos","CinemaOS","tmdb","https://cinemaos.tech/player/{id}","https://cinemaos.tech/player/{id}/{s}/{e}","173-script-3.js"],
+ ["cinesrc","CineSrc","tmdb","https://cinesrc.st/embed/movie/{id}","https://cinesrc.st/embed/tv/{id}/{s}/{e}","200-script-3.js"],
+ ["cinextream","Cinextream","tmdb","https://cinextream.cc/api/embed/movie/{id}","https://cinextream.cc/api/embed/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["cinezo","Cinezo","tmdb","https://player.cinezo.live/embed/movie/{id}","https://player.cinezo.live/embed/tv/{id}/{s}/{e}","039-script-6.js"],
+ ["embed_api","EmbedAPI","tmdb","https://watch.embed-api.stream/embed/movie/{id}","https://watch.embed-api.stream/embed/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["embedheaven","EmbedHeaven","tmdb","https://player.embedheaven.st/movie/{id}","https://player.embedheaven.st/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["embedwave","EmbedWave","tmdb","https://embedwave.cc/embed/movie/{id}","https://embedwave.cc/embed/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["filmku","FilmKu","tmdb","https://filmku.stream/embed/{id}","https://filmku.stream/embed/{id}/{s}/{e}","039-script-6.js"],
+ ["filmu","Filmu","tmdb","https://embed.filmu.in/movie/{id}","https://embed.filmu.in/tv/{id}/{s}/{e}","200-script-3.js"],
+ ["flaxmovies","FlaxMovies","tmdb","https://flaxmovies.xyz/embed/movie/{id}","https://flaxmovies.xyz/embed/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["fmov","FMov","tmdb","https://fmov.my/embed/movie/{id}","https://fmov.my/embed/series/{id}/{s}/{e}","179-script-2.js"],
+ ["framextv","FramesTV","tmdb","https://framextv.xyz/embed/{id}","https://framextv.xyz/embed/{id}/{s}/{e}","179-script-2.js"],
+ ["frembed_help","FrEmbed.help","imdb","https://frembed.help/embed/movie/{id}","https://frembed.help/embed/tv/{id}/{s}/{e}","200-script-3.js"],
+ ["frembed_mom","FrEmbed.mom","tmdb","https://frembed.mom/api/film.php?id={id}","https://frembed.mom/api/serie.php?id={id}&sa={s}&epi={e}","039-script-6.js"],
+ ["frembed_uno","FrEmbed.uno","tmdb","https://frembed.uno/embed/movie/{id}","https://frembed.uno/embed/serie/{id}?sa={s}&epi={e}","179-script-2.js"],
+ ["godrive","GoDrivePlayer","tmdb","https://godriveplayer.com/player.php?tmdb={id}","https://godriveplayer.com/player.php?type=series&tmdb={id}&season={s}&episode={e}","039-script-6.js"],
+ ["hnembed","HNEmbed","imdb","https://hnembed.cc/movie/{id}","https://hnembed.cc/tv/{id}/{s}/{e}","200-script-3.js"],
+ ["insertunit","InsertUnit","imdb","https://api.insertunit.ws/embed/imdb/{id}","https://api.insertunit.ws/embed/imdb/{id}?season={s}&episode={e}","039-script-6.js"],
+ ["le_movie","LE MOVIE","tmdb","https://embed.lemovie.site/embed/movie/{id}","https://embed.lemovie.site/embed/tv/{id}/{s}/{e}","127-script-2.js"],
+ ["mapple_fun","Mapple.fun","tmdb","https://mapple.fun/watch/movie/{id}","https://mapple.fun/watch/tv/{id}-{s}-{e}","179-script-2.js"],
+ ["mapple_rip","Mapple.rip","tmdb","https://mapple.rip/watch/movie/{id}","https://mapple.rip/watch/tv/{id}-{s}-{e}","179-script-2.js"],
+ ["mapple","Mapple.uk","tmdb","https://mapple.uk/watch/movie/{id}","https://mapple.uk/watch/tv/{id}-{s}-{e}","039-script-6.js"],
+ ["moviesapi_club","MoviesAPI.club","imdb","https://moviesapi.club/movie/{id}","https://moviesapi.club/tv/{id}/{s}/{e}","200-script-3.js"],
+ ["moviesapi_to","MoviesAPI.to","tmdb","https://moviesapi.to/movie/{id}","https://moviesapi.to/tv/{id}/{s}/{e}","069-script-2.js"],
+ ["moviesapi_vip","MoviesAPI.vip","tmdb","https://moviesapi.vip/movie/{id}","https://moviesapi.vip/tv/{id}/{s}/{e}","173-script-3.js"],
+ ["multiembed","MultiEmbed","imdb","https://multiembed.mov/?video_id={id}","https://multiembed.mov/?video_id={id}&s={s}&e={e}","200-script-3.js"],
+ ["nontongo","NontonGo","imdb","https://www.nontongo.win/embed/movie/{id}","https://www.nontongo.win/embed/tv/{id}/{s}/{e}","200-script-3.js"],
+ ["nxsha","Nxsha","tmdb","https://nxsha.space/embed/movie/{id}","https://nxsha.space/embed/tv/{id}/{s}/{e}","173-script-3.js"],
+ ["nxsha_app","Nxsha.app","tmdb","https://web.nxsha.app/embed/movie/{id}","https://web.nxsha.app/embed/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["peachify","Peachify","tmdb","https://peachify.top/embed/movie/{id}","https://peachify.top/embed/tv/{id}/{s}/{e}","173-script-3.js"],
+ ["pstream","PStream","tmdb","https://embed.pstream.cfd/movie/{id}","https://embed.pstream.cfd/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["rivestream","RiveStream","tmdb","https://www.rivestream.app/embed?type=movie&id={id}","https://www.rivestream.app/embed?type=tv&id={id}&season={s}&episode={e}","179-script-2.js"],
+ ["smashy","SmashyStream","tmdb","https://embed.smashystream.com/playere.php?tmdb={id}","https://embed.smashystream.com/playere.php?tmdb={id}&season={s}&ep={e}","200-script-3.js"],
+ ["spencerdevs","Spencerdevs","tmdb","https://spencerdevs.xyz/movie/{id}","https://spencerdevs.xyz/tv/{id}/{s}/{e}","200-script-3.js"],
+ ["streamsito","Streamsito","imdb","https://streamsito.com/video/{id}","https://streamsito.com/video/{id}-{s}x{ee}","039-script-6.js"],
+ ["superflix_lifestyle","SuperFlix.lifestyle","tmdb","https://superflixapi.lifestyle/filme/{id}","https://superflixapi.lifestyle/serie/{id}/{s}/{e}","179-script-2.js"],
+ ["superflix","SuperflixAPI","tmdb","https://superflixapi.quest/filme/{id}","https://superflixapi.quest/serie/{id}/{s}/{e}","039-script-6.js"],
+ ["vaplayer","VAPlayer","imdb","https://vaplayer.ru/embed/movie/{id}","https://vaplayer.ru/embed/tv/{id}/{s}/{e}","200-script-3.js"],
+ ["velarium","Velarium","tmdb","https://velarium.cc/en/watch/movie/{id}","https://velarium.cc/en/watch/tv/{id}-{s}-{e}","179-script-2.js"],
+ ["vidapi","VidAPI","tmdb","https://vidapi.ru/embed/movie/{id}","https://vidapi.ru/embed/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["vidbinge","VidBinge","tmdb","https://vidbinge.to/movie/{id}","https://vidbinge.to/tv/{id}/{s}/{e}","191-script-2.js"],
+ ["vidbolt_pro","VidBolt.pro","tmdb","https://vidbolt.pro/movie/{id}","https://vidbolt.pro/tv/{id}/{s}/{e}","200-script-3.js"],
+ ["vidbolt","VidBolt.xyz","tmdb","https://vidbolt.xyz/movie/{id}","https://vidbolt.xyz/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["vidcore_io","VidCore.io","tmdb","https://vidcore.io/movie/{id}","https://vidcore.io/tv/{id}/{s}/{e}","200-script-3.js"],
+ ["vidcore","VidCore.net","tmdb","https://vidcore.net/movie/{id}","https://vidcore.net/tv/{id}/{s}/{e}","173-script-3.js"],
+ ["videasy","Videasy","tmdb","https://player.videasy.net/movie/{id}","https://player.videasy.net/tv/{id}/{s}/{e}","039-script-6.js"],
+ ["videm","Videm","tmdb","https://videm.cc/embed/movie/{id}","https://videm.cc/embed/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["vidfast_pro","VidFast.pro","imdb","https://vidfast.pro/movie/{id}","https://vidfast.pro/tv/{id}/{s}/{e}","200-script-3.js"],
+ ["vidflix","VidFlix","tmdb","https://vidflix.club/movie/{id}","https://vidflix.club/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["vidgold","VidGold","tmdb","https://player.vidgold.net/embed/movie/{id}","https://player.vidgold.net/embed/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["vidify","Vidify","tmdb","https://player.vidify.top/embed/movie/{id}","https://player.vidify.top/embed/tv/{id}/{s}/{e}","192-script-8.js"],
+ ["vidjoy","VidJoy","tmdb","https://vidjoy.pro/embed/movie/{id}","https://vidjoy.pro/embed/tv/{id}/{s}/{e}","039-script-6.js"],
+ ["vidking","VidKing","tmdb","https://www.vidking.net/embed/movie/{id}","https://www.vidking.net/embed/tv/{id}/{s}/{e}","173-script-3.js"],
+ ["vidlink","VidLink","tmdb","https://vidlink.pro/movie/{id}","https://vidlink.pro/tv/{id}/{s}/{e}","173-script-3.js"],
+ ["vidlux","VidLux","tmdb","https://vidlux.xyz/embed/movie/{id}","https://vidlux.xyz/embed/tv/{id}/{s}/{e}","200-script-3.js"],
+ ["vidly","Vidly","tmdb","https://vidly.pro/movie/{id}","https://vidly.pro/tv/{id}/{s}/{e}","200-script-3.js"],
+ ["vidmario","VidMario","tmdb","https://player.vidmario.net/embed/movie/{id}","https://player.vidmario.net/embed/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["vidnest","VidNest.fun","tmdb","https://vidnest.fun/movie/{id}","https://vidnest.fun/tv/{id}/{s}/{e}","173-script-3.js"],
+ ["vidnest_pro","VidNest.pro","tmdb","https://vidnest.pro/movie/{id}","https://vidnest.pro/tv/{id}/{s}/{e}","173-script-3.js"],
+ ["vidora","Vidora","tmdb","https://vidora.ac/movie/{id}","https://vidora.ac/tv/{id}/{s}/{e}","069-script-2.js"],
+ ["vidrift_in","VidRift.in","tmdb","https://embed.vidrift.in/embed/movie/{id}","https://embed.vidrift.in/embed/tv/{id}/{s}/{e}","127-script-2.js"],
+ ["vidrift","VidRift.net","tmdb","https://embed.vidrift.net/embed/movie/{id}","https://embed.vidrift.net/embed/tv/{id}/{s}/{e}","173-script-3.js"],
+ ["vidrock","VidRock","imdb","https://vidrock.net/movie/{id}","https://vidrock.net/tv/{id}/{s}/{e}","200-script-3.js"],
+ ["vidrock_ru","VidRock.ru","tmdb","https://vidrock.ru/movie/{id}","https://vidrock.ru/tv/{id}/{s}/{e}","200-script-3.js"],
+ ["vidrock_to","VidRock.to","tmdb","https://vidrock.to/movie/{id}","https://vidrock.to/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["vidsrc_embed_ru","vidsrc-embed.ru","tmdb","https://vidsrc-embed.ru/embed/movie/{id}","https://vidsrc-embed.ru/embed/tv?tmdb={id}&season={s}&episode={e}","200-script-3.js"],
+ ["vidsrc_embed_su","vidsrc-embed.su","tmdb","https://vidsrc-embed.su/embed/movie/{id}","https://vidsrc-embed.su/embed/tv?tmdb={id}&season={s}&episode={e}","200-script-3.js"],
+ ["vidsrc_me_ru","vidsrc-me.ru","tmdb","https://vidsrc-me.ru/embed/movie/{id}","https://vidsrc-me.ru/embed/tv?tmdb={id}&season={s}&episode={e}","200-script-3.js"],
+ ["vidsrc_me_su","vidsrc-me.su","tmdb","https://vidsrc-me.su/embed/movie/{id}","https://vidsrc-me.su/embed/tv?tmdb={id}&season={s}&episode={e}","200-script-3.js"],
+ ["vidsrc_cc","VidSrc.cc","tmdb","https://vidsrc.cc/v2/embed/movie/{id}","https://vidsrc.cc/v2/embed/tv/{id}/{s}/{e}","039-script-6.js"],
+ ["vidsrc_icu","VidSrc.icu","imdb","https://vidsrc.icu/embed/movie/{id}","https://vidsrc.icu/embed/tv/{id}/{s}/{e}","200-script-3.js"],
+ ["vidsrc_me","VidSrc.me","tmdb","https://vidsrc.me/embed/movie/{id}","https://vidsrc.me/embed/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["vidsrc_nl","VidSrc.nl","tmdb","https://player.vidsrc.nl/embed/movie/{id}","https://player.vidsrc.nl/embed/tv/{id}/{s}/{e}","039-script-6.js"],
+ ["vidsrc_pro","VidSrc.pro","tmdb","https://vidsrc.pro/embed/movie/{id}","https://vidsrc.pro/embed/tv/{id}/{s}/{e}","039-script-6.js"],
+ ["vidsrc_rip","VidSrc.rip","tmdb","https://vidsrc.rip/embed/movie/{id}","https://vidsrc.rip/embed/tv/{id}/{s}/{e}","039-script-6.js"],
+ ["vidsrc_su","VidSrc.su","tmdb","https://vidsrc.su/embed/movie/{id}","https://vidsrc.su/embed/tv/{id}/{s}/{e}","039-script-6.js"],
+ ["vidsrc_to","VidSrc.to","tmdb","https://vidsrc.to/embed/movie/{id}","https://vidsrc.to/embed/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["vidsrc_vip","VidSrc.vip","tmdb","https://vidsrc.vip/embed/movie/{id}","https://vidsrc.vip/embed/tv/{id}/{s}/{e}","039-script-6.js"],
+ ["vidsrc_wtf","VidSrc.wtf","tmdb","https://www.vidsrc.wtf/4/movie/{id}","https://www.vidsrc.wtf/4/tv/{id}/{s}/{e}","039-script-6.js"],
+ ["vidsrcme_ru","vidsrcme.ru","tmdb","https://vidsrcme.ru/embed/movie/{id}","https://vidsrcme.ru/embed/tv?tmdb={id}&season={s}&episode={e}","200-script-3.js"],
+ ["vidsrcme_su","vidsrcme.su","tmdb","https://vidsrcme.su/embed/movie/{id}","https://vidsrcme.su/embed/tv?tmdb={id}&season={s}&episode={e}","200-script-3.js"],
+ ["vidstorm","VidStorm","tmdb","https://vidstorm.ru/embed/movie/{id}","https://vidstorm.ru/embed/tv/{id}/{s}/{e}","200-script-3.js"],
+ ["vidstuck","VidStuck","tmdb","https://vidstuck.cc/embed/movie/{id}","https://vidstuck.cc/embed/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["vidsync","VidSync","tmdb","https://vidsync.xyz/embed/movie/{id}","https://vidsync.xyz/embed/tv/{id}/{s}/{e}","200-script-3.js"],
+ ["viduki2","Viduki 2","imdb","https://www.viduki.net/2/movie/{id}","https://www.viduki.net/2/tv/{id}/{s}/{e}","200-script-3.js"],
+ ["vidup","VidUp","imdb","https://vidup.to/movie/{id}","https://vidup.to/tv/{id}/{s}/{e}","200-script-3.js"],
+ ["vidy","Vidy","tmdb","https://www.vidy.st/movie/{id}","https://www.vidy.st/tv/{id}/{s}/{e}","173-script-3.js"],
+ ["vidzee","VidZee","imdb","https://player.vidzee.wtf/embed/movie/{id}","https://player.vidzee.wtf/embed/tv/{id}/{s}/{e}","200-script-3.js"],
+ ["vidzen","VidZen","tmdb","https://vidzen.fun/movie/{id}","https://vidzen.fun/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["vixsrc","VixSrc","tmdb","https://vixsrc.to/movie/{id}","https://vixsrc.to/tv/{id}/{s}/{e}","173-script-3.js"],
+ ["vsembed","VSEmbed","tmdb","https://vsembed.ru/embed/movie/{id}","https://vsembed.ru/embed/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["vsrc_su","vsrc.su","tmdb","https://vsrc.su/embed/movie/{id}","https://vsrc.su/embed/tv?tmdb={id}&season={s}&episode={e}","200-script-3.js"],
+ ["vumeto","Vumeto","tmdb","https://vumeto.xyz/embed/movie/{id}","https://vumeto.xyz/embed/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["xpass","XPass","tmdb","https://play.xpass.top/e/movie/{id}","https://play.xpass.top/e/tv/{id}/{s}/{e}","179-script-2.js"],
+ ["ythd","YTHD","tmdb","https://ythd.org/embed/{id}","https://ythd.org/embed/{id}/{s}-{e}","179-script-2.js"],
+ ["zxcstream","ZXCStream","tmdb","https://zxcstream.cc/player/movie/{id}","https://zxcstream.cc/player/tv/{id}/{s}/{e}","179-script-2.js"]
+];
+var auditedPlayers=Object.create(null),tmdbIds=Object.create(null),tmdbLookups=Object.create(null);
+auditedPlayerRows.forEach(function(row){
+ var key='audit_'+row[0];
+ auditedPlayers[key]={name:row[1],kind:row[2],movie:row[3],tv:row[4],source:row[5]};
+ var opt=document.createElement('option');
+ opt.value=key;opt.textContent=row[1]+' — '+row[2].toUpperCase()+' · werking onbevestigd';
+ el('provider').appendChild(opt);
+});
+function auditedPlayerUrl(p,type,id,season,episode){
+ if(p.kind==='imdb'?!/^tt\d+$/.test(id):!/^[1-9]\d*$/.test(id))return '';
+ if(type==='tv'&&(!/^\d+$/.test(season)||!/^\d+$/.test(episode)))return '';
+ var values={id:id,s:season,e:episode,ee:Number(episode)<10?'0'+Number(episode):episode};
+ return p[type].replace(/\{(id|s|e|ee)\}/g,function(_,k){return encodeURIComponent(values[k]);});
+}
+function knownTmdbId(type,imdb){
+ var key=type+':'+imdb,stored=tmdbIds[key];
+ if(stored)return stored;
+ var cached=type==='movie'?movieMetadataCache[imdb]:seriesMetadataCache[imdb],m=cached&&cached.meta;
+ var id=m&&(m.tmdb_id||m.tmdbId||(m.external_ids&&m.external_ids.tmdb_id));
+ if(/^[1-9]\d*$/.test(String(id||''))){tmdbIds[key]=String(id);return String(id);}
+ return '';
+}
+function resolvePlayerTmdb(type,imdb,done){
+ var cached=knownTmdbId(type,imdb);
+ if(cached){done(null,cached);return;}
+ if(!/^tt\d+$/.test(imdb)){done('Ongeldig IMDb-ID');return;}
+ var key=type+':'+imdb;
+ if(tmdbLookups[key]){tmdbLookups[key].push(done);return;}
+ tmdbLookups[key]=[done];
+ var prop=type==='movie'?'P4947':'P4983';
+ var query='SELECT DISTINCT ?id WHERE { ?item wdt:P345 "'+imdb+'" ; wdt:'+prop+' ?id . } LIMIT 3';
+ function finish(err,id){
+  var callbacks=tmdbLookups[key]||[];delete tmdbLookups[key];
+  if(id)tmdbIds[key]=id;
+  callbacks.forEach(function(cb){cb(err,id);});
+ }
+ try{get('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(query),function(err,data){
+  if(err){finish('TMDB-ID ophalen mislukt: '+err);return;}
+  var values=[],bindings=data&&data.results&&data.results.bindings||[];
+  bindings.forEach(function(b){var v=String(b.id&&b.id.value||'');if(/^[1-9]\d*$/.test(v)&&values.indexOf(v)<0)values.push(v);});
+  if(values.length!==1){finish(values.length?'Meerdere mogelijke TMDB-ID’s':'Geen TMDB-ID gevonden');return;}
+  finish(null,values[0]);
+ });}catch(e){finish('TMDB-ID ophalen mislukt');}
+}
+function playAudited(provider,type,season,episode){
+ var p=auditedPlayers[provider],imdb=current.id,token;
+ stop();token=playerResolveToken;
+ function launch(id,tab){
+  if(token!==playerResolveToken||!current||current.id!==imdb){if(tab){try{tab.close();}catch(e){}}return;}
+  var url=auditedPlayerUrl(p,type,id,season,episode);
+  if(!url){text(el('providerPlayStatus'),'Geen bruikbare player-URL.');if(tab){try{tab.close();}catch(e){}}return;}
+  lastPlayerUrl=url;el('inline').hidden=true;
+  if(tab){try{tab.location.replace(url);}catch(e){try{tab.close();}catch(ignore){}text(el('providerPlayStatus'),'Klik opnieuw op afspelen.');return;}}
+  else window.open(url,'_blank','noopener,noreferrer');
+  text(el('providerPlayStatus'),'');record();
+ }
+ if(p.kind==='imdb'){launch(imdb,null);return;}
+ var known=knownTmdbId(type,imdb);
+ if(known){launch(known,null);return;}
+ text(el('providerPlayStatus'),'TMDB-ID ophalen voor '+p.name+'…');
+ var tab=null;
+ try{
+  tab=window.open('about:blank','_blank');
+  if(tab){tab.opener=null;tab.document.title='Filmpje';tab.document.body.textContent='TMDB-ID ophalen…';}
+ }catch(e){if(tab){try{tab.close();}catch(ignore){}}tab=null;}
+ pendingPlayerWindow=tab;
+ resolvePlayerTmdb(type,imdb,function(err,id){
+  if(token!==playerResolveToken)return;
+  pendingPlayerWindow=null;
+  if(err){if(tab){try{tab.close();}catch(e){}}text(el('providerPlayStatus'),p.name+' · '+err);return;}
+  if(!tab){text(el('providerPlayStatus'),'TMDB-ID gevonden. Klik opnieuw op afspelen.');return;}
+  launch(id,tab);
+ });
+}
+
 try{var pref=localStorage.getItem('filmpje.provider.v2');if(pref){el('provider').value=pref;if(!el('provider').value)el('provider').selectedIndex=0;}}catch(e){}
 function el(id){return document.getElementById(id);}
 var subtitleKey='filmpje.subtitles.v1';
@@ -1704,8 +1896,11 @@ function probeProviders(type,id,season,episode,entries,request,status){
   }
  });
 }
-var lastPlayerUrl='';
+var lastPlayerUrl='',playerResolveToken=0,pendingPlayerWindow=null;
 function stop(){
+ playerResolveToken++;
+ if(pendingPlayerWindow){try{pendingPlayerWindow.close();}catch(e){}pendingPlayerWindow=null;}
+ text(el('providerPlayStatus'),'');
  empty(el('screen'));
  el('inline').hidden=true;
  lastPlayerUrl='';
@@ -2416,6 +2611,7 @@ el('play').onclick=function(){
  var type=current.type==='movie'?'movie':'tv';
  var season=el('season').value, episode=el('episode').value;
  if(type==='tv'&&(!season||!episode))return;
+ if(auditedPlayers[provider]){playAudited(provider,type,season,episode);return;}
  var bases={pk:'https://embed.vidsrc.pk/',sh:'https://vidsrc.sh/embed/',auto:'https://player.autoembed.app/embed/',binge:'https://bingeapi.st/embed/',viduki:'https://www.viduki.net/1/',vidfast:'https://vidfast.vc/',apiplayer:'https://apiplayer.ru/embed/'};
  var url;
  if(provider==='primesrc'){
