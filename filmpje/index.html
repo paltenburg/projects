@@ -1086,7 +1086,7 @@ body[data-layout] #providerList .providerFamilyToggle{padding-left:12px}
 </section>
 <div id="providerNotesExportFooter"><a id="providerNotesExportLink" href="#providerNotesExportPanel" aria-expanded="false" aria-controls="providerNotesExportPanel">Dev: notities exporteren</a></div>
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="5" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 5 · Laatst gewijzigd: <time datetime="2026-12-03T17:05:49+01:00">03-12-2026 17:05</time></p>
+<p id="versionTimestamp" data-revision="6" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 6 · Laatst gewijzigd: <time datetime="2026-12-03T17:13:54+01:00">03-12-2026 17:13</time></p>
 <div id="choiceOverlay" hidden>
  <div id="choicePanel" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
   <div id="choiceHeader"><h2 id="choiceTitle"><button id="choiceTitleButton" type="button" aria-label="Kies seizoen">Kies ▾</button></h2><div id="choiceHeaderActions"><button id="choicePreviousSeason" type="button" aria-label="Vorig seizoen" title="Vorig seizoen" hidden>◀</button><button id="choiceNextSeason" type="button" aria-label="Volgend seizoen" title="Volgend seizoen" hidden>▶</button><button id="choiceClose" type="button" aria-label="Sluiten">✕</button></div></div>
@@ -1933,14 +1933,25 @@ function providerRanking(key,type,pref,target){
    else if(langs.length>1&&((langs[1]==='nl'&&nl)||(langs[1]==='en'&&en)))subScore=20;
    else if(nl||en)subScore=10;
   }else if(nl||en)subScore=24;
+  // Multiple subtitle choices are useful, but the audit counts labels across
+  // its sample, not verified unique usable files or per-language alternatives.
+  var evidence=measuredSubtitleEvidence[r[3]]||'',match=evidence.match(/(\d+) verschillende labels/);
+  var labelCount=match?Number(match[1]):0;
+  if(labelCount&&(nl||en)){
+   var preferredMatch=!langs.length||langs.some(function(lang){return lang==='nl'?nl:lang==='en'?en:false;});
+   var diversityBonus=Math.min(24,5*Math.log(1+labelCount)/Math.LN2);
+   subScore+=diversityBonus*(preferredMatch?1:0.35);
+  }
+  if(nl&&en&&(!langs.length||(langs.indexOf('nl')>=0&&langs.indexOf('en')>=0)))subScore+=6;
   if(!subScore&&[2,13,15,16].indexOf(r[3])>=0)subScore=9;
   else if(!subScore&&[7,8,9].indexOf(r[3])>=0)subScore=4;
   // Configured language parameters support a preference, but are not proof that tracks exist.
   if(key==='sh'||key==='binge'||key==='vidfast')subScore=Math.max(subScore,12);
   if(key==='apiplayer'&&(!langs.length||langs.indexOf('en')>=0))subScore=Math.max(subScore,langs[0]==='nl'?10:14);
   var ads=r[4],off=type==='tv'?4:0,mode=ads[off];
-  var adtech=Number(ads[off+1]||0),trackers=Number(ads[off+2]||0),popups=ads[off+3]==='-'?0:Number(ads[off+3]||0);
-  adScore=-Math.min(32,adtech*5+trackers*0.75+popups*9);
+  var adtech=Number(ads[off+1]||0),popups=ads[off+3]==='-'?0:Number(ads[off+3]||0);
+  // Tracking signals remain in the audit but are not part of the viewing score.
+  adScore=-Math.min(32,adtech*5+popups*9);
   // Only award a small evidence bonus for an actually loaded route without observed ads/popups.
   // Passive and blocked routes get no clean-test bonus. No claim of ad-free playback.
   if(route===0&&adtech===0&&popups===0&&ads[off+3]!=='-')adScore+=mode==='C'?6:mode==='L'?3:0;
@@ -2180,7 +2191,7 @@ function renderProviderList(){
  empty(list);providerRows=Object.create(null);providerNotePanels=Object.create(null);
  var movieLoaded=0,tvLoaded=0;
  Object.keys(measuredProviderAudit).forEach(function(k){var r=measuredProviderAudit[k];if(r[0]===0)movieLoaded++;if(r[1]===0)tvLoaded++;});
- text(el('providerNetworkSummary'),'Atlantic staat bovenaan. De rest is gesorteerd op ondertiteling, reclame en eigen ervaringen.');
+ text(el('providerNetworkSummary'),'Atlantic staat bovenaan. Daarna tellen ondertitelkeuze, reclame, pop-ups en eigen ervaringen mee.');
  text(el('providerCatalogueText'),providerCatalogueEvidence+'\n\nDe spelers zijn op één film en één aflevering onderzocht. Er is niet daadwerkelijk afgespeeld. Steekproef: Fight Club (film), Married… with Children S1E1 (serie). Windows/Chromium; video, manifesten, DRM, ondertitelbestanden en niet-GET/HEAD-verkeer geblokkeerd. Geen afspeeltest; reclame tijdens playback niet gemeten. HTTP-status, DNS, scripts en hosts zijn geen onafhankelijkheidsbewijs. De auditgegevens zijn een momentopname, de titelchecks hieronder zijn live.');
  Array.prototype.forEach.call(select.options,function(opt){
   var li=document.createElement('li'),b=document.createElement('button');
