@@ -947,6 +947,7 @@ body[data-layout] #providerList .providerPlay{flex:0 0 48px;width:48px;min-width
 #providerPlayStatus{font-size:14px;margin:6px 0;color:inherit}#providerPlayStatus:empty{display:none}
 
 #providerNetworkSummary{font-size:13px;opacity:.78;line-height:1.4;margin:0 0 10px}
+#providerList .providerRelationship{font-size:.85em;font-style:italic}
 #providerList li.providerGroupHeader{display:block;margin:10px 0 3px}
 #providerList .providerGroupToggle{width:100%;font-size:14px;font-weight:600;min-height:44px;padding:8px 5px;text-align:left;white-space:normal}
 </style>
@@ -1724,17 +1725,39 @@ function subtitleParams(provider,pref){
  if(provider==='apiplayer'&&primary==='en')return 'ds_lang=en';
  return '';
 }
+// Player relationships are independent of catalogue/API status.
+// Evidence is limited to the existing provider audit; a redirect does not prove a shared backend.
+var providerRelationships={
+ audit_autoembed_co:{kind:'redirect',target:'AutoEmbed.me',evidence:'Homepage-redirect; playerroute onbevestigd.'},
+ audit_vidcore:{kind:'redirect',target:'VidCore.io',evidence:'Homepage-redirect; playerroute onbevestigd.'},
+ audit_vidfast_pro:{kind:'redirect',target:'VidFast.vc',evidence:'Homepage-redirect; playerroute onbevestigd.'},
+ audit_vidsrc_me:{kind:'redirect',target:'VidSrc.sh',evidence:'Homepage-redirect; playerroute onbevestigd.'},
+ audit_vidsrc_wtf:{kind:'redirect',target:'Viduki.net',evidence:'Homepage-redirect; API-4-route onbevestigd.'},
+ audit_vidrift_in:{kind:'samePlayer',target:'VidRift.net',evidence:'Volgens documentatie dezelfde speler; backend niet afzonderlijk onderzocht.'},
+ audit_viduki2:{kind:'alternatePlayer',target:'Viduki',evidence:'Zelfde host, tweede playerroute; catalogusoverlap onbekend.'},
+ audit_vidbolt:{kind:'related',target:'VidBolt.pro',evidence:'Documentatie verwijst naar .xyz; backendoverlap onbekend.'},
+ audit_vsembed:{kind:'related',target:'VidSrc-familie',evidence:'Overeenkomstige documentatie; gedeelde backend niet aangetoond.'}
+};
+var providerRelationshipLabels={redirect:'Domeinredirect naar ',samePlayer:'Zelfde speler als ',alternatePlayer:'Alternatieve speler van ',related:'Mogelijk verwant aan '};
 var providerGroupOrder=[
  ['checked','Actieve cataloguschecks',true],
  ['candidate','Catalogusinterfaces beschreven (nog niet geïntegreerd)',false],
- ['documented','Spelers met documentatie',false],
+ ['documented','Spelers met documentatie — contentnetwerk onbekend',false],
  ['unknown','Overige spelers — werking onbevestigd',false],
- ['variants','Verwante spelers en domeinvarianten',false],
+ ['alternate','Alternatieve playerroute (catalogusoverlap onbekend)',false],
+ ['domains','Domeinvarianten / redirects (geen extra content aangetoond)',false],
+ ['related','Mogelijk verwante spelers (backend onbevestigd)',false],
  ['parked','Domeinparking / verkoop — werking onbevestigd',false]
 ],providerGroupExpanded={};
 function providerGroup(key){
  if(key==='sh'||key==='primesrc'||key==='pk')return 'checked';
- return providerAuditNotes[key]?providerAuditNotes[key].group:'documented';
+ var relation=providerRelationships[key],audit=providerAuditNotes[key];
+ if(relation){
+  if(relation.kind==='redirect'||relation.kind==='samePlayer')return 'domains';
+  if(relation.kind==='alternatePlayer')return 'alternate';
+  if(relation.kind==='related'&&audit&&audit.group!=='candidate')return 'related';
+ }
+ return audit?(audit.group==='variants'?'related':audit.group):'documented';
 }
 function renderProviderList(){
  var list=el('providerList'),select=el('provider'),groups={},groupHeaders={};
@@ -1744,7 +1767,15 @@ function renderProviderList(){
   if(!groups[group])groups[group]=[];
   groups[group].push(select.options[i]);
  }
- text(el('providerNetworkSummary'),select.options.length+' playerconfiguraties · aantal onafhankelijke contentnetwerken onbekend. Cataloguschecks bevestigen een vermelding, geen afspeelgarantie.');
+ var domainCount=0,alternateCount=0,relatedCount=0;
+ for(var j=0;j<select.options.length;j++){
+  var relation=providerRelationships[select.options[j].value];
+  if(!relation)continue;
+  if(relation.kind==='redirect'||relation.kind==='samePlayer')domainCount++;
+  else if(relation.kind==='alternatePlayer')alternateCount++;
+  else if(relation.kind==='related')relatedCount++;
+ }
+ text(el('providerNetworkSummary'),select.options.length+' playerconfiguraties · '+domainCount+' domeinvarianten/redirects · '+alternateCount+' alternatieve playerroute · '+relatedCount+' mogelijk verwante spelers. Aantal onafhankelijke contentnetwerken: onbekend (geen onafhankelijkheid aangetoond). Cataloguschecks bevestigen een vermelding, geen afspeelgarantie.');
  providerGroupOrder.forEach(function(spec){
   var key=spec[0],items=groups[key]||[];
   if(!items.length)return;
@@ -1772,6 +1803,12 @@ function renderProviderList(){
    var providerName=document.createElement('span');providerName.className='providerName';providerName.textContent=providerText.slice(0,separator);
    label.appendChild(providerName);label.appendChild(document.createTextNode(providerText.slice(separator)));
   }
+  var relation=providerRelationships[opt.value];
+  if(relation){
+   var relationshipLabel=document.createElement('span');relationshipLabel.className='providerRelationship';
+   relationshipLabel.textContent=' · '+providerRelationshipLabels[relation.kind]+relation.target;
+   label.appendChild(relationshipLabel);
+  }
   var availability=document.createElement('span');availability.className='providerAvailability';availability.id='provider-status-'+opt.value;label.appendChild(availability);
   b.className='providerSelect';
   b.appendChild(mark);b.appendChild(label);li.appendChild(b);
@@ -1786,6 +1823,7 @@ function renderProviderList(){
   };
   li.appendChild(quickPlay);li.setAttribute('data-provider-row',opt.value);li.setAttribute('data-provider-group',key);list.appendChild(li);groupRows.push(li);
   if(providerAuditNotes[opt.value])b.title=providerAuditNotes[opt.value].detail;
+  if(relation)b.title+=(b.title?'\n':'')+'Relatie: '+providerRelationshipLabels[relation.kind]+relation.target+'. '+relation.evidence;
   b.onclick=function(){select.value=opt.value;select.onchange();};
   });
   update();
