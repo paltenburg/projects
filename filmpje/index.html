@@ -1798,11 +1798,8 @@ function updateProviderAuditDetails(){
 }
 // Dynamic title-specific ordering. Availability, audit and personal feedback are separate evidence.
 var providerGroupOrder=[
- ['confirmed','Catalogus / serververmelding bevestigd',true],
- ['unknown','Beschikbaarheid onbekend',true],
- ['alternatives','Alternatieve spelers en domeinvarianten',false],
- ['missing','Niet in catalogus',false],
- ['technical','Technische problemen in de steekproef',false]
+ ['players','Spelers — gesorteerd op ondertiteling en reclamesignalen',true],
+ ['technical','Technische fouten in de steekproef',false]
 ],providerGroupExpanded={},providerFamilyExpanded=Object.create(null),providerLiveStatus=Object.create(null),providerRows=Object.create(null);
 var providerFeedbackKey='filmpje.providerFeedback.v1',providerFeedbackRecords=[];
 try{
@@ -1866,31 +1863,38 @@ function providerFamily(key,type){
  if(type==='tv'&&(key==='audit_le_movie'||key==='audit_vumeto'))return 'le-vumeto-tv';
  return providerFamilyByKey[key]||'unclassified:'+key;
 }
+// Live catalogue results are informational only, including negative results.
+// Prefer language evidence and measured ad burden; unknown is not equivalent to absent.
 function providerRanking(key,type,pref,target){
- var live=providerLiveStatus[key]||{},r=measuredProviderAudit[key],stats=providerFeedbackStats(key,target);
+ var r=measuredProviderAudit[key],stats=providerFeedbackStats(key,target);
  var route=r?r[type==='tv'?1:0]:null;
- var isAlternative=measuredGroups[key]==='domains'||measuredGroups[key]==='alternate';
- var group=live.state==='available'?'confirmed':live.state==='missing'?'missing':
-  stats.value===1||stats.good>stats.bad?'unknown':
-  route!==null&&route!==0&&live.state!=='pending'?'technical':isAlternative?'alternatives':'unknown';
- // Bayesian shrinkage: no rating is neutral, small samples do not dominate.
- var reliability=(stats.good-stats.bad)/(stats.good+stats.bad+3);
- var score=80*reliability+(stats.value===1?24:stats.value===-1?-24:0);
- if(route===0)score+=12;
- // A blocked audit route is a weak negative signal, not proof of failure.
- else if(route!==null)score-=6;
+ // A 403, restricted browser test or timeout is not proof of an unusable player.
+ var group=[2,6,7,8].indexOf(route)>=0&&stats.value!==1&&stats.good<=stats.bad?'technical':'players';
+ var score=0,subScore=0,adScore=0;
+ var langs=pref==='none'?[]:pref.split(',');
  if(r){
-  var ads=r[4],off=type==='tv'?4:0;
-  // Only measured negative signals; absence of signals is not evidence of ad-free playback.
-  score-=Math.min(10,Number(ads[off+1]||0)*2+Number(ads[off+2]||0)*0.5+(ads[off+3]==='-'?0:Number(ads[off+3]||0)*3));
   var nl=[1,3,4,5,12].indexOf(r[3])>=0, en=nl||[6,10,11,14,17].indexOf(r[3])>=0;
-  var langs=pref==='none'?[]:pref.split(',');
-  if(langs.length&&((langs[0]==='nl'&&nl)||(langs[0]==='en'&&en)))score+=6;
-  else if(langs.length>1&&((langs[1]==='nl'&&nl)||(langs[1]==='en'&&en)))score+=3;
+  if(langs.length){
+   if((langs[0]==='nl'&&nl)||(langs[0]==='en'&&en))subScore=28;
+   else if(langs.length>1&&((langs[1]==='nl'&&nl)||(langs[1]==='en'&&en)))subScore=20;
+   else if(nl||en)subScore=10;
+  }else if(nl||en)subScore=24;
+  if(!subScore&&[2,13,15,16].indexOf(r[3])>=0)subScore=9;
+  else if(!subScore&&[7,8,9].indexOf(r[3])>=0)subScore=4;
+  // Configured language parameters support a preference, but are not proof that tracks exist.
+  if(key==='sh'||key==='binge'||key==='vidfast')subScore=Math.max(subScore,12);
+  if(key==='apiplayer'&&(!langs.length||langs.indexOf('en')>=0))subScore=Math.max(subScore,langs[0]==='nl'?10:14);
+  var ads=r[4],off=type==='tv'?4:0,mode=ads[off];
+  var adtech=Number(ads[off+1]||0),trackers=Number(ads[off+2]||0),popups=ads[off+3]==='-'?0:Number(ads[off+3]||0);
+  adScore=-Math.min(32,adtech*5+trackers*0.75+popups*9);
+  // Only award a small evidence bonus for an actually loaded route without observed ads/popups.
+  // Passive and blocked routes get no clean-test bonus. No claim of ad-free playback.
+  if(route===0&&adtech===0&&popups===0&&ads[off+3]!=='-')adScore+=mode==='C'?6:mode==='L'?3:0;
  }
- // Only current catalogue-reported quality, never infer quality from player marketing.
- var quality=String(live.label||'').match(/(?:^|\D)(2160|1080|720|480)p\b/i);
- if(quality)score+=({2160:3,1080:2,720:1,480:0})[quality[1]];
+ score=subScore+adScore;
+ // User feedback remains relevant but does not incorporate catalogue state.
+ score+=20*(stats.good-stats.bad)/(stats.good+stats.bad+3)+(stats.value===1?10:stats.value===-1?-10:0);
+ if(route===0)score+=2;
  return {key:key,group:group,score:score,family:providerFamily(key,type)};
 }
 // Group only measured relationships; partial upstream overlap alone is not enough.
@@ -1906,7 +1910,7 @@ var providerFamilyLabels={
  'vidrock':'Sterk verwante implementatie',
  'le-vumeto-tv':'Gemeten redirect van serieroute'
 };
-var providerRankGroupPriority={confirmed:0,unknown:1,alternatives:2,missing:3,technical:4};
+var providerRankGroupPriority={players:0,technical:1};
 function compareProviderRanks(a,b){
  return providerRankGroupPriority[a.group]-providerRankGroupPriority[b.group]||b.score-a.score||a.index-b.index;
 }
@@ -2002,7 +2006,7 @@ function renderProviderList(){
  empty(list);providerRows=Object.create(null);
  var movieLoaded=0,tvLoaded=0;
  Object.keys(measuredProviderAudit).forEach(function(k){var r=measuredProviderAudit[k];if(r[0]===0)movieLoaded++;if(r[1]===0)tvLoaded++;});
- text(el('providerNetworkSummary'),select.options.length+' configuraties · lokale audit 3 dec 2026: '+movieLoaded+' filmroutes en '+tvLoaded+' serieroutes geladen. 18 beoordeelde relaties; 6.670 providerparen vergeleken. Sortering: actuele catalogusstatus, eigen oordeel, route-audit, reclamesignalen, taalvoorkeur en cataloguskwaliteit; één voorkeursplayer per gemeten verwantschapsgroep, overige spelers uitklapbaar. Gelijke catalogi of playercode bewijzen geen identieke videobestanden. Onafhankelijke contentnetwerken onbekend. Geen playback getest.');
+ text(el('providerNetworkSummary'),select.options.length+' configuraties · lokale audit 3 dec 2026: '+movieLoaded+' filmroutes en '+tvLoaded+' serieroutes geladen. 18 beoordeelde relaties; 6.670 providerparen vergeleken. Sortering: gewenste ondertiteling, gemeten reclamesignalen en eigen oordeel. Catalogusstatus en gemelde kwaliteit zijn uitsluitend informatief; één voorkeursplayer per gemeten verwantschapsgroep, overige spelers uitklapbaar. Gelijke catalogi of playercode bewijzen geen identieke videobestanden. Onafhankelijke contentnetwerken onbekend. Geen playback getest.');
  text(el('providerCatalogueText'),providerCatalogueEvidence+'\n\nSteekproef: Fight Club (film), Married… with Children S1E1 (serie). Windows/Chromium; video, manifesten, DRM, ondertitelbestanden en niet-GET/HEAD-verkeer geblokkeerd. Geen afspeeltest; reclame tijdens playback niet gemeten. HTTP-status, DNS, scripts en hosts zijn geen onafhankelijkheidsbewijs. De auditgegevens zijn een momentopname, de titelchecks hieronder zijn live.');
  Array.prototype.forEach.call(select.options,function(opt){
   var li=document.createElement('li'),b=document.createElement('button');
