@@ -20,16 +20,35 @@ async function authorized(request,env) {
   let diff=0; for(let i=0;i<a.length;i++) diff |= a[i]^b[i];
   return diff===0;
 }
+// v2 stores colleagues and tasks together in the existing JSON column.
+function decode(row) {
+  const stored=JSON.parse(row.items);
+  const items=Array.isArray(stored)?stored:stored.items;
+  const colleagues=Array.isArray(stored)?[]:stored.colleagues;
+  return {apiVersion:2,revision:row.revision,updated_at:row.updated_at,items,colleagues};
+}
 async function state(db) {
   const row=await db.prepare('SELECT revision, items, updated_at FROM backlog WHERE id=1').first();
   if (!row) throw Error('Database not initialized');
-  return {...row,items:JSON.parse(row.items)};
+  return decode(row);
 }
-function valid(items) {
+function validColleagues(colleagues) {
+  if(!Array.isArray(colleagues)||colleagues.length>100) return false;
+  const ids=new Set(),names=new Set();
+  for(const person of colleagues) {
+    if(!person||typeof person.id!=='string'||!person.id||person.id.length>128||ids.has(person.id)||typeof person.name!=='string'||!person.name.trim()||person.name.length>100) return false;
+    const name=person.name.trim().toLowerCase();
+    if(names.has(name)) return false;
+    ids.add(person.id);names.add(name);
+  }
+  return true;
+}
+function valid(items,colleagues) {
   if(!Array.isArray(items)||items.length>2000) return false;
-  const ids=new Set();
+  const ids=new Set(), people=new Set(colleagues.map(p=>p.id));
   for(const item of items) {
     if(!item||typeof item.id!=='string'||item.id.length<1||item.id.length>128||ids.has(item.id)||typeof item.text!=='string'||!item.text.trim()||item.text.length>4000) return false;
+    if(item.assignee!=null&&(typeof item.assignee!=='string'||!people.has(item.assignee))) return false;
     ids.add(item.id);
   }
   return true;
@@ -62,11 +81,12 @@ export default {
       }
       raw+=decoder.decode();
       let data;try{data=JSON.parse(raw)}catch{return response({error:'Invalid JSON'},400)}
-      if(!data||!Number.isSafeInteger(data.revision)||data.revision<0||!valid(data.items)) return response({error:'Invalid list'},400);
-      const items=JSON.stringify(data.items.map(({id,text})=>({id,text})));
+      if(data?.apiVersion!==2) return response({error:'Refresh the website to use the current version'},426);
+      if(!Number.isSafeInteger(data.revision)||data.revision<0||!validColleagues(data.colleagues)||!valid(data.items,data.colleagues)) return response({error:'Invalid list'},400);
+      const items=JSON.stringify({items:data.items.map(({id,text,assignee})=>({id,text,assignee:assignee??null})),colleagues:data.colleagues.map(({id,name})=>({id,name:name.trim()}))});
       const row=await env.DB.prepare("UPDATE backlog SET items=?,revision=revision+1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=1 AND revision=? RETURNING revision,items,updated_at").bind(items,data.revision).first();
       if(!row) return response({conflict:true,...await state(env.DB)},409);
-      return response({...row,items:JSON.parse(row.items)});
+      return response(decode(row));
     } catch { return response({error:'Server error'},500); }
   }
 };
