@@ -58,6 +58,20 @@ dialog textarea{width:100%;min-height:120px;resize:vertical}
 dialog .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 #edit-status{font-size:14px;color:var(--danger);white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:420px){main{padding-top:24px}li{gap:4px;padding:6px}.handle,.remove{width:32px}.primary{padding:10px}}
+select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px;max-width:180px;min-width:0}
+.assignment{font-size:13px;width:144px;flex-shrink:0}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.toolbar button{font-size:14px}
+#team-form{display:flex;gap:8px;margin:12px 0}
+#team-name{flex:1}
+#team-list{display:grid;gap:6px;margin:12px 0}
+.person{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:6px 0}
+.person span{flex:1;overflow-wrap:anywhere}
+.person button{font-size:12px;padding:5px 8px}
+#team-status,#transfer-status{font-size:14px;color:var(--danger);white-space:pre-wrap;overflow-wrap:anywhere}
+#transfer-text{font:13px/1.5 ui-monospace,monospace;min-height:260px}
+#upgrade{font-size:14px;color:var(--danger);margin:12px 0}
+@media(max-width:520px){li{flex-wrap:wrap}.item-text{flex:1;min-width:110px}.assignment{width:128px;max-width:40%}#add-form{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -70,7 +84,7 @@ dialog .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 <button id="unlock" class="primary" type="submit">Openen</button>
 <p id="login-status" role="status"></p>
 </form>
-<p class="build">v1.1.0 · 03-12-2026 16:37 CET</p>
+<p class="build">v1.2.0 · 03-12-2026 16:44 CET</p>
 </main>
 <main id="app" hidden>
 <header><div><h1>Ontwikkelpunten</h1><p class="muted">Eén gezamenlijke lijst. Sleep de punten in de gewenste volgorde.</p></div><button id="logout" type="button">Uitloggen</button></header>
@@ -78,13 +92,15 @@ dialog .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 <input id="new-item" aria-label="Nieuw ontwikkelpunt" placeholder="Nieuw ontwikkelpunt…" maxlength="4000" required autocomplete="off">
 <button id="add" class="primary" type="submit">Toevoegen</button>
 </form>
+<div class="toolbar"><button id="manage-team" type="button">Collega's beheren</button><button id="transfer" type="button">Importeren / exporteren</button></div>
+<p id="upgrade" hidden>De Cloudflare Worker moet worden bijgewerkt. Je kunt de bestaande lijst lezen en exporteren; wijzigen kan na de update.</p>
 <div class="meta"><span id="count"></span><span id="status" role="status" aria-live="polite"></span></div>
 <p id="notice" role="status" hidden></p>
 <ol id="items" aria-label="Ontwikkelpunten in prioriteitsvolgorde"></ol>
 <p id="empty" class="empty" hidden>Nog geen ontwikkelpunten.</p>
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Klik op een punt om de tekst te wijzigen. Versleep via het handvat, of focus het handvat en gebruik ↑ / ↓. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
-<p class="build">v1.1.0 · 03-12-2026 16:37 CET</p>
+<p class="build">v1.2.0 · 03-12-2026 16:44 CET</p>
 </main>
 <dialog id="edit-dialog">
 <form id="edit-form">
@@ -93,6 +109,21 @@ dialog .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 <p id="edit-status" role="status"></p>
 <div class="actions"><button id="cancel-edit" type="button">Annuleren</button><button id="save-edit" class="primary" type="submit">Opslaan</button></div>
 </form>
+</dialog>
+<dialog id="team-dialog">
+<h2>Collega's beheren</h2>
+<p class="muted">Voeg de namen toe die bij de ontwikkelpunten gekozen kunnen worden.</p>
+<form id="team-form"><input id="team-name" placeholder="Naam collega" aria-label="Naam collega" maxlength="100" required><button id="add-person" type="submit" class="primary">Toevoegen</button></form>
+<div id="team-list"></div>
+<p id="team-status" role="status"></p>
+<div class="actions"><button id="close-team" type="button">Sluiten</button></div>
+</dialog>
+<dialog id="transfer-dialog">
+<h2>Importeren / exporteren</h2>
+<p class="muted">Kopieer dit tekstveld voor een volledige export. Plak een eerdere JSON-export of een lijst met één ontwikkelpunt per regel om te importeren.</p>
+<textarea id="transfer-text" aria-label="Import- en exporttekst" spellcheck="false"></textarea>
+<p id="transfer-status" role="status"></p>
+<div class="actions" style="flex-wrap:wrap"><button id="copy-export" type="button">Kopiëren</button><button id="import-text" type="button" class="primary">Lijst vervangen</button><button id="close-transfer" type="button">Sluiten</button></div>
 </dialog>
 <script>
 'use strict';
@@ -106,36 +137,44 @@ let token=null,state=null,busy=false,drag=null,editing=null,addDraft=null;
 function status(text,kind=''){el('status').textContent=text;el('status').dataset.kind=kind;}
 function notice(text='',kind='error'){const n=el('notice');n.textContent=text;n.dataset.kind=kind;n.hidden=!text;}
 function loginStatus(text){el('login-status').textContent=text;}
+function writable(){return state?.apiVersion===2;}
 function setBusy(value){
   busy=value;
-  for(const id of ['unlock','add','logout','import','save-edit','cancel-edit'])el(id).disabled=value;
+  for(const id of ['unlock','logout','cancel-edit','close-team','close-transfer','transfer'])el(id).disabled=value;
+  for(const id of ['add','import','save-edit','manage-team','add-person','import-text'])el(id).disabled=value||!writable();
+  for(const button of document.querySelectorAll('#team-list button,.assignment,.item-text,.handle,.remove'))button.disabled=value||!writable();
 }
 function validated(data){
   if(!data||!Number.isSafeInteger(data.revision)||data.revision<0||!Array.isArray(data.items)||!data.items.every(x=>x&&typeof x.id==='string'&&typeof x.text==='string')||new Set(data.items.map(x=>x.id)).size!==data.items.length)throw Error('Ongeldig antwoord van de server.');
+  if(data.apiVersion===2){
+    if(!Array.isArray(data.colleagues)||!data.colleagues.every(p=>p&&typeof p.id==='string'&&typeof p.name==='string')||new Set(data.colleagues.map(p=>p.id)).size!==data.colleagues.length)throw Error('Ongeldige collegialijst.');
+  }else data.colleagues=[];
   return data;
 }
-async function request(items){
+async function request(items,colleagues){
   const writing=items!==undefined;
   const res=await fetch(API,{method:writing?'PUT':'GET',cache:'no-store',credentials:'omit',
     headers:{Authorization:'Bearer '+token,...(writing?{'Content-Type':'application/json'}:{})},
-    ...(writing?{body:JSON.stringify({revision:state.revision,items})}:{}),
+    ...(writing?{body:JSON.stringify({apiVersion:2,revision:state.revision,items,colleagues})}:{}),
     signal:AbortSignal.timeout(12000)});
   if(res.status===401){const err=Error('Onjuiste toegangscode.');err.code=401;throw err;}
   if(res.status===409&&writing)return {...validated(await res.json()),conflict:true};
+  if(res.status===426)throw Error('Vernieuw de pagina: er is een nieuwere versie beschikbaar.');
   if(!res.ok)throw Error('Serverfout ('+res.status+').');
   return validated(await res.json());
 }
 function forget(){try{localStorage.removeItem(AUTH)}catch{}}
 function lock(message=''){
   forget();token=null;state=null;drag=null;editing=null;
-  if(dialog.open)dialog.close();
+  for(const id of ['edit-dialog','team-dialog','transfer-dialog'])if(el(id).open)el(id).close();
   list.replaceChildren();el('app').hidden=true;el('login').hidden=false;
   el('code').value='';loginStatus(message);el('code').focus();
 }
 function showState(data){
-  const changed=!state||state.revision!==data.revision;
+  const changed=!state||state.revision!==data.revision||state.apiVersion!==data.apiVersion;
   state=data;
-  if(changed)render();
+  if(changed){render();renderTeam();}
+  el('upgrade').hidden=writable();
   status('Centraal opgeslagen · revisie '+data.revision,'ok');
 }
 async function unlock(value,automatic=false){
@@ -162,7 +201,7 @@ el('gate').addEventListener('submit',e=>{
 });
 el('logout').addEventListener('click',()=>{if(!busy&&!drag){notice();lock();}});
 async function refresh(){
-  if(!token||!state||busy||drag||editing||document.hidden)return;
+  if(!token||!state||busy||drag||editing||el('team-dialog').open||el('transfer-dialog').open||document.hidden)return;
   setBusy(true);
   try{showState(await request());}
   catch(e){if(e.code===401)lock(e.message);else status('Offline / verbinding mislukt','error');}
@@ -170,11 +209,11 @@ async function refresh(){
 }
 // All writes use the revision of the displayed snapshot; the Worker updates it atomically.
 // Never silently retry a conflicting write with a newer revision.
-async function save(items){
-  if(busy||!state)return {ok:false};
+async function save(items,colleagues=state?.colleagues){
+  if(busy||!writable())return {ok:false};
   setBusy(true);status('Opslaan…');notice();
   try{
-    const result=await request(items);
+    const result=await request(items,colleagues);
     showState(result);
     if(result.conflict){
       notice('Een collega heeft de lijst ondertussen gewijzigd. De nieuwste lijst is geladen. Jouw wijziging is niet opgeslagen.');
@@ -212,14 +251,25 @@ function render(){
       if(!confirm('Dit ontwikkelpunt verwijderen?'))return;
       await save(state.items.filter(x=>x.id!==item.id));
     });
-    row.append(handle,edit,remove);list.append(row);
+    const assignment=document.createElement('select');assignment.className='assignment';assignment.setAttribute('aria-label','Toewijzing: '+item.text);
+    assignment.add(new Option('Niet toegewezen',''));
+    for(const person of state.colleagues)assignment.add(new Option(person.name,person.id));
+    assignment.value=item.assignee??'';
+    assignment.title='Toewijzen aan collega';
+    assignment.addEventListener('change',async()=>{
+      if(busy||drag||editing||!writable()){assignment.value=item.assignee??'';return;}
+      const assignee=assignment.value||null;
+      const result=await save(state.items.map(x=>x.id===item.id?{...x,assignee}:x));
+      if(!result.ok&&state)render();
+    });
+    row.append(handle,edit,assignment,remove);list.append(row);
   }
   el('count').textContent=state.items.length+(state.items.length===1?' punt':' punten');
   el('empty').hidden=state.items.length!==0;
   el('import').hidden=oldItems().length===0;
 }
 el('add-form').addEventListener('submit',async e=>{
-  e.preventDefault();if(busy||drag||editing||!state)return;
+  e.preventDefault();if(busy||drag||editing||!writable())return;
   const text=input.value.trim();if(!text)return;
   if(!addDraft||addDraft.text!==text)addDraft={id:crypto.randomUUID(),text};
   if(state.items.some(x=>x.id===addDraft.id)){input.value='';addDraft=null;return;}
@@ -232,7 +282,7 @@ el('add-form').addEventListener('submit',async e=>{
   input.focus();
 });
 function openEdit(item){
-  if(busy||drag||editing)return;
+  if(busy||drag||editing||!writable())return;
   editing={id:item.id};el('edit-text').value=item.text;el('edit-status').textContent='';dialog.showModal();el('edit-text').focus();
 }
 dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
@@ -244,7 +294,7 @@ el('edit-form').addEventListener('submit',async e=>{
   const current=state.items.find(x=>x.id===editing.id);
   if(!current){el('edit-status').textContent='Dit punt is door een collega verwijderd. Kopieer je tekst en voeg deze toe als nieuw punt.';return;}
   if(current.text===text){dialog.close();return;}
-  const result=await save(state.items.map(x=>x.id===editing.id?{id:x.id,text}:x));
+  const result=await save(state.items.map(x=>x.id===editing.id?{...x,text}:x));
   if(!dialog.open)return;
   if(result.ok){dialog.close();return;}
   if(result.conflict){
@@ -271,7 +321,7 @@ async function saveOrder(){
   if(state)render();
 }
 function keyboardMove(e,row){
-  if(busy||drag||editing||!['ArrowUp','ArrowDown'].includes(e.key))return;
+  if(busy||drag||editing||!writable()||!['ArrowUp','ArrowDown'].includes(e.key))return;
   e.preventDefault();
   if(e.key==='ArrowUp'&&row.previousElementSibling)list.insertBefore(row,row.previousElementSibling);
   else if(e.key==='ArrowDown'&&row.nextElementSibling)list.insertBefore(row.nextElementSibling,row);
@@ -280,7 +330,7 @@ function keyboardMove(e,row){
   saveOrder().then(()=>Array.from(list.children).find(x=>x.dataset.id===id)?.querySelector('.handle')?.focus());
 }
 function startDrag(e,row){
-  if(busy||drag||editing||!e.isPrimary||e.button!==0)return;
+  if(busy||drag||editing||!writable()||!e.isPrimary||e.button!==0)return;
   e.preventDefault();drag={row,id:e.pointerId,before:row.nextElementSibling,y:e.clientY,frame:0};
   list.setPointerCapture(e.pointerId);row.classList.add('dragging');drag.frame=requestAnimationFrame(autoScroll);
 }
@@ -306,6 +356,92 @@ function endDrag(e,cancel){
 list.addEventListener('pointerup',e=>endDrag(e,false));
 list.addEventListener('pointercancel',e=>endDrag(e,true));
 list.addEventListener('lostpointercapture',e=>endDrag(e,true));
+function teamMessage(text){el('team-status').textContent=text;}
+function renderTeam(){
+  const target=el('team-list');target.replaceChildren();
+  if(!state)return;
+  for(const p of state.colleagues){
+    const row=document.createElement('div');row.className='person';
+    const name=document.createElement('span');name.textContent=p.name;
+    const rename=document.createElement('button');rename.type='button';rename.textContent='Naam wijzigen';
+    const remove=document.createElement('button');remove.type='button';remove.textContent='Verwijderen';
+    rename.addEventListener('click',async()=>{
+      if(busy||!writable())return;
+      const value=prompt('Naam van collega',p.name)?.trim();
+      if(!value||value===p.name)return;
+      if(value.length>100||state.colleagues.some(x=>x.id!==p.id&&x.name.toLowerCase()===value.toLowerCase())){teamMessage('Naam is te lang of bestaat al.');return;}
+      const result=await save(state.items,state.colleagues.map(x=>x.id===p.id?{...x,name:value}:x));
+      teamMessage(result.ok?'': 'Wijziging niet opgeslagen. Controleer de huidige lijst.');
+    });
+    remove.addEventListener('click',async()=>{
+      if(busy||!writable())return;
+      const count=state.items.filter(x=>x.assignee===p.id).length;
+      if(!confirm(p.name+' verwijderen? '+count+' toegewezen punten worden niet meer toegewezen.'))return;
+      const result=await save(state.items.map(x=>x.assignee===p.id?{...x,assignee:null}:x),state.colleagues.filter(x=>x.id!==p.id));
+      teamMessage(result.ok?'':'Wijziging niet opgeslagen. Controleer de huidige lijst.');
+    });
+    row.append(name,rename,remove);target.append(row);
+  }
+  if(!state.colleagues.length)target.textContent="Nog geen collega's toegevoegd.";
+}
+el('manage-team').addEventListener('click',()=>{if(!busy&&writable()){teamMessage('');renderTeam();el('team-dialog').showModal();el('team-name').focus();}});
+el('close-team').addEventListener('click',()=>{if(!busy)el('team-dialog').close();});
+el('team-dialog').addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+el('team-form').addEventListener('submit',async e=>{
+  e.preventDefault();if(busy||!writable())return;
+  const name=el('team-name').value.trim();if(!name)return;
+  if(name.length>100||state.colleagues.length>=100||state.colleagues.some(x=>x.name.toLowerCase()===name.toLowerCase())){teamMessage('Naam bestaat al of de limiet is bereikt.');return;}
+  const result=await save(state.items,[...state.colleagues,{id:crypto.randomUUID(),name}]);
+  if(result.ok){el('team-name').value='';teamMessage('');}else teamMessage('Niet opgeslagen. Controleer de huidige lijst.');
+});
+function exportText(){
+  return JSON.stringify({format:'ontwikkelpunten-v2',colleagues:state.colleagues,items:state.items.map(({id,text,assignee})=>({id,text,assignee:assignee??null}))},null,2);
+}
+function parseImport(value){
+  const text=value.trim();
+  if(!text)throw Error('Plak eerst een lijst. Voor een lege lijst gebruik je een JSON-export met items: [].');
+  let data;
+  if(text.startsWith('{')||text.startsWith('[')){
+    try{data=JSON.parse(text);}catch{throw Error('Ongeldige JSON.');}
+    if(Array.isArray(data))data={items:data,colleagues:state.colleagues};
+    if(!data||typeof data!=='object'||!Array.isArray(data.items)||!Array.isArray(data.colleagues))throw Error("JSON moet een items- en collega's-lijst bevatten (items, colleagues).");
+  }else data={items:text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),colleagues:state.colleagues};
+  if(data.items.length>2000||data.colleagues.length>100)throw Error('Te veel punten of collega’s.');
+  const ids=new Set(),names=new Set();
+  const colleagues=data.colleagues.map(p=>{
+    if(!p||typeof p.id!=='string'||!p.id||p.id.length>128||ids.has(p.id)||typeof p.name!=='string'||!p.name.trim()||p.name.length>100||names.has(p.name.trim().toLowerCase()))throw Error('Ongeldige of dubbele collega.');
+    ids.add(p.id);names.add(p.name.trim().toLowerCase());return {id:p.id,name:p.name.trim()};
+  });
+  const taskIds=new Set();
+  const items=data.items.map(x=>{
+    if(typeof x==='string')x={id:crypto.randomUUID(),text:x,assignee:null};
+    if(!x||typeof x.id!=='string'||!x.id||x.id.length>128||taskIds.has(x.id)||typeof x.text!=='string'||!x.text.trim()||x.text.length>4000||x.assignee!=null&&!ids.has(x.assignee))throw Error('Ongeldig punt, dubbel ID of onbekende collega.');
+    taskIds.add(x.id);return {id:x.id,text:x.text,assignee:x.assignee??null};
+  });
+  if(new TextEncoder().encode(JSON.stringify({apiVersion:2,revision:state.revision,items,colleagues})).length>512*1024)throw Error('De lijst is te groot.');
+  return {items,colleagues};
+}
+el('transfer').addEventListener('click',()=>{
+  if(busy||drag||editing||!state)return;
+  el('transfer-text').value=exportText();el('transfer-status').textContent='';
+  el('transfer-dialog').showModal();el('transfer-text').select();
+});
+el('copy-export').addEventListener('click',async()=>{
+  const field=el('transfer-text');field.select();
+  try{await navigator.clipboard.writeText(field.value);el('transfer-status').textContent='Gekopieerd.';}
+  catch{el('transfer-status').textContent='Gebruik Ctrl+C om de geselecteerde tekst te kopiëren.';}
+});
+el('close-transfer').addEventListener('click',()=>{if(!busy)el('transfer-dialog').close();});
+el('transfer-dialog').addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+el('import-text').addEventListener('click',async()=>{
+  if(busy||!writable())return;
+  const out=el('transfer-status');out.textContent='';
+  let data;try{data=parseImport(el('transfer-text').value);}catch(e){out.textContent=e.message;return;}
+  if(!confirm('De volledige gezamenlijke lijst vervangen door '+data.items.length+' punten en '+data.colleagues.length+' collega’s? Maak eerst een export als back-up.'))return;
+  const result=await save(data.items,data.colleagues);
+  if(result.ok){el('transfer-text').value=exportText();out.textContent='Geïmporteerd en centraal opgeslagen.';}
+  else out.textContent='Import niet opgeslagen. Jouw tekst blijft behouden. Controleer de actuele lijst voordat je opnieuw importeert.';
+});
 setInterval(refresh,5000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
 try{const remembered=localStorage.getItem(AUTH);if(remembered&&/^[0-9a-f]{64}$/i.test(remembered))unlock(remembered,true);}catch{}
