@@ -947,7 +947,15 @@ body[data-layout] #providerList .providerPlay{flex:0 0 48px;width:48px;min-width
 #providerPlayStatus{font-size:14px;margin:6px 0;color:inherit}#providerPlayStatus:empty{display:none}
 
 #providerNetworkSummary{font-size:13px;opacity:.78;line-height:1.4;margin:0 0 10px}
-#providerList .providerRelationship{font-size:.85em;font-style:italic}
+#providerList .providerRelationship{font-size:.85em;font-style:italic;display:block;margin-top:3px}
+#providerList .providerOriginalNote{font-size:.9em}
+body[data-layout] #providerList li[data-provider-row]{flex-wrap:wrap}
+body[data-layout] #providerList li.providerFamilyHeader{display:block;margin:0 0 5px}
+body[data-layout] #providerList .providerFamilyToggle{display:block;width:100%;font-size:13px;font-weight:normal;min-height:44px;padding:5px 12px;text-align:left;white-space:normal}
+body[data-layout] #providerList li.providerAlternateRow{margin-left:18px;border-left:2px solid currentColor;padding-left:6px;box-sizing:border-box}
+#providerList .providerRowNotes{flex:0 0 100%;min-width:0;font-size:12px;line-height:1.45;padding:3px 8px 7px 35px;box-sizing:border-box;overflow-wrap:anywhere}
+#providerList .providerRowNotes summary{cursor:pointer;min-height:24px;padding-top:3px}
+#providerList .providerRowNotes div{white-space:pre-wrap;padding:5px 0}
 #providerFeedback{margin:12px 0;font-size:14px}#providerFeedbackLabel{margin:5px 0}#providerFeedbackButtons{display:flex;flex-wrap:wrap;gap:6px}#providerFeedbackButtons button{min-height:44px;padding:6px 10px;font-size:14px}#providerFeedbackButtons button[aria-pressed='true']{outline:2px solid currentColor;outline-offset:-3px;font-weight:bold}#providerFeedbackStatus{display:block;margin-top:5px}
 #providerAuditDetails,#providerCatalogueDetails{font-size:14px;line-height:1.45;margin:10px 0;overflow-wrap:anywhere}#providerAuditDetails summary,#providerCatalogueDetails summary{cursor:pointer;font-weight:bold}#providerAuditText,#providerCatalogueText{white-space:pre-wrap;padding:8px 0}
 #providerList li.providerGroupHeader{display:block;margin:10px 0 3px}
@@ -1795,7 +1803,7 @@ var providerGroupOrder=[
  ['alternatives','Alternatieve spelers en domeinvarianten',false],
  ['missing','Niet in catalogus',false],
  ['technical','Technische problemen in de steekproef',false]
-],providerGroupExpanded={},providerLiveStatus=Object.create(null),providerRows=Object.create(null);
+],providerGroupExpanded={},providerFamilyExpanded=Object.create(null),providerLiveStatus=Object.create(null),providerRows=Object.create(null);
 var providerFeedbackKey='filmpje.providerFeedback.v1',providerFeedbackRecords=[];
 try{
  var savedFeedback=JSON.parse(localStorage.getItem(providerFeedbackKey)||'[]');
@@ -1843,7 +1851,7 @@ function setProviderFeedback(value){
 }
 // Families are measured relations, not assertions about independent video storage.
 var providerFamilies=[
- ['vidsrc-catalogue','sh','audit_vidsrc_me','audit_vsembed','audit_vidapi','audit_autoembed_co','auto','audit_vaplayer'],
+ ['vidsrc-catalogue','sh','audit_vidsrc_me','audit_vsembed','audit_vidapi','audit_autoembed_co','audit_vaplayer'],
  ['viduki','viduki','audit_viduki2','audit_vidsrc_wtf'],
  ['vidmario','audit_111movies','audit_vidmario','audit_vidgold'],
  ['smashy','audit_smashy','audit_anyembed'],
@@ -1851,8 +1859,7 @@ var providerFamilies=[
  ['zxcstream','audit_vidstuck','audit_zxcstream'],
  ['nxsha','audit_nxsha','audit_nxsha_app'],
  ['vidrift','audit_vidrift','audit_vidrift_in'],
- ['vidrock','audit_vidrock','audit_vidrock_to'],
- ['atlantic-vidora','audit_atlantic','audit_vidora']
+ ['vidrock','audit_vidrock','audit_vidrock_to']
 ],providerFamilyByKey=Object.create(null);
 providerFamilies.forEach(function(f){for(var i=1;i<f.length;i++)providerFamilyByKey[f[i]]=f[0];});
 function providerFamily(key,type){
@@ -1886,34 +1893,68 @@ function providerRanking(key,type,pref,target){
  if(quality)score+=({2160:3,1080:2,720:1,480:0})[quality[1]];
  return {key:key,group:group,score:score,family:providerFamily(key,type)};
 }
-function orderProviderRanks(items){
- var pending=items.slice().sort(function(a,b){return b.score-a.score||a.index-b.index;}),out=[],seen=Object.create(null);
- while(pending.length){
-  var best=0,bestScore=-Infinity;
-  for(var i=0;i<pending.length;i++){
-   var p=pending[i],last=out[out.length-1],adjusted=p.score-Math.min(15,(seen[p.family]||0)*5)-(last&&last.family===p.family?10:0);
-   if(adjusted>bestScore){bestScore=adjusted;best=i;}
-  }
-  var next=pending.splice(best,1)[0];out.push(next);seen[next.family]=(seen[next.family]||0)+1;
- }
- return out;
+// Group only measured relationships; partial upstream overlap alone is not enough.
+var providerFamilyLabels={
+ 'vidsrc-catalogue':'Gelijke / vrijwel gelijke catalogi en verwante player (geen identieke bestanden bewezen)',
+ 'viduki':'Dezelfde host, verschillende playerroutes',
+ 'vidmario':'Redirect en verwante playercode',
+ 'smashy':'Gemeten redirect',
+ 'frembed':'Gemeten redirect naar hetzelfde domein',
+ 'zxcstream':'Gemeten navigatie naar dezelfde homepage; routebehoud onbekend',
+ 'nxsha':'Sterk verwante frontend',
+ 'vidrift':'Sterk verwante player en relay',
+ 'vidrock':'Sterk verwante implementatie',
+ 'le-vumeto-tv':'Gemeten redirect van serieroute'
+};
+var providerRankGroupPriority={confirmed:0,unknown:1,alternatives:2,missing:3,technical:4};
+function compareProviderRanks(a,b){
+ return providerRankGroupPriority[a.group]-providerRankGroupPriority[b.group]||b.score-a.score||a.index-b.index;
+}
+function groupProviderRanks(ranks){
+ var families=Object.create(null),out=[];
+ ranks.forEach(function(rank){
+  if(!families[rank.family])families[rank.family]=[];
+  families[rank.family].push(rank);
+ });
+ Object.keys(families).forEach(function(family){
+  var members=families[family].sort(compareProviderRanks);
+  out.push({family:family,primary:members[0],alternatives:members.slice(1)});
+ });
+ return out.sort(function(a,b){return compareProviderRanks(a.primary,b.primary);});
+}
+function refreshProviderVisibility(){
+ var list=el('providerList'),selected=el('provider').value;
+ Array.prototype.forEach.call(list.querySelectorAll('[data-provider-row]'),function(row){
+  var group=row.getAttribute('data-provider-group'),family=row.getAttribute('data-provider-family'),alternative=row.getAttribute('data-provider-alternative')==='true';
+  var selectedRow=providerRows[selected],selectedFamily=selectedRow&&selectedRow.getAttribute('data-provider-family');
+  var familySelected=family===selectedFamily;
+  var categoryVisible=!!providerGroupExpanded[group]||familySelected;
+  row.hidden=!(categoryVisible&&(!alternative||providerFamilyExpanded[family]||row.getAttribute('data-provider-row')===selected));
+ });
+ Array.prototype.forEach.call(list.querySelectorAll('.providerFamilyHeader'),function(row){
+  var family=row.getAttribute('data-provider-family'),group=row.getAttribute('data-provider-group'),selectedRow=providerRows[selected];
+  row.hidden=!(providerGroupExpanded[group]||(selectedRow&&selectedRow.getAttribute('data-provider-family')===family));
+ });
 }
 function layoutProviderList(){
- var list=el('providerList'),select=el('provider'),groups=Object.create(null);
+ var list=el('providerList'),select=el('provider'),groups=Object.create(null),ranks=[];
  var type=current&&current.type==='series'?'tv':'movie',pref=el('subtitlePreference').value,target=providerTarget(),active=document.activeElement;
  var activeInList=active&&list.contains(active);
  for(var i=0;i<select.options.length;i++){
   var key=select.options[i].value,rank=providerRanking(key,type,pref,target);
   if(!providerRows[key])continue;
-  rank.index=i;
-  if(!groups[rank.group])groups[rank.group]=[];
-  groups[rank.group].push(rank);
+  rank.index=i;ranks.push(rank);
  }
- // Reuse existing provider DOM nodes; live labels and handlers remain intact.
- var oldHeads=list.querySelectorAll('.providerGroupHeader');
+ var families=groupProviderRanks(ranks);
+ families.forEach(function(family){
+  var group=family.primary.group;
+  if(!groups[group])groups[group]=[];
+  groups[group].push(family);
+ });
+ var oldHeads=list.querySelectorAll('.providerGroupHeader,.providerFamilyHeader');
  for(var h=0;h<oldHeads.length;h++)oldHeads[h].parentNode.removeChild(oldHeads[h]);
  providerGroupOrder.forEach(function(spec){
-  var group=spec[0],items=orderProviderRanks(groups[group]||[]);
+  var group=spec[0],items=groups[group]||[];
   if(!items.length)return;
   var head=document.createElement('li'),toggle=document.createElement('button');
   head.className='providerGroupHeader';toggle.type='button';toggle.className='providerGroupToggle';
@@ -1921,24 +1962,47 @@ function layoutProviderList(){
   if(typeof providerGroupExpanded[group]==='undefined')providerGroupExpanded[group]=spec[2];
   function update(){
    var expanded=providerGroupExpanded[group];
-   toggle.textContent=(expanded?'▾ ':'▸ ')+spec[1]+' ('+items.length+')';
+   var total=items.reduce(function(n,f){return n+1+f.alternatives.length;},0);
+   toggle.textContent=(expanded?'▾ ':'▸ ')+spec[1]+' ('+items.length+' groepen / '+total+' spelers)';
    toggle.setAttribute('aria-expanded',expanded?'true':'false');
-   items.forEach(function(rank){providerRows[rank.key].hidden=!expanded&&rank.key!==select.value;});
+   refreshProviderVisibility();
   }
   toggle.onclick=function(){providerGroupExpanded[group]=!providerGroupExpanded[group];update();};
-  items.forEach(function(rank){
-   var row=providerRows[rank.key];row.setAttribute('data-provider-group',group);list.appendChild(row);
+  items.forEach(function(f){
+   function append(rank,isAlternative){
+    var row=providerRows[rank.key];row.setAttribute('data-provider-group',group);row.setAttribute('data-provider-family',f.family);
+    row.setAttribute('data-provider-alternative',isAlternative?'true':'false');
+    row.classList.toggle('providerAlternateRow',isAlternative);
+    row.classList.toggle('providerPreferredRow',!isAlternative&&f.alternatives.length>0);
+    list.appendChild(row);
+   }
+   append(f.primary,false);
+   if(!f.alternatives.length)return;
+   var familyHead=document.createElement('li'),familyToggle=document.createElement('button');
+   familyHead.className='providerFamilyHeader';familyHead.setAttribute('data-provider-family',f.family);familyHead.setAttribute('data-provider-group',group);
+   familyToggle.type='button';familyToggle.className='providerFamilyToggle';familyHead.appendChild(familyToggle);list.appendChild(familyHead);
+   if(typeof providerFamilyExpanded[f.family]==='undefined')providerFamilyExpanded[f.family]=false;
+   function updateFamily(){
+    var expanded=providerFamilyExpanded[f.family],n=f.alternatives.length;
+    familyToggle.textContent=(expanded?'▾ ':'▸ ')+n+' verwante '+(n===1?'speler':'spelers')+' — '+(providerFamilyLabels[f.family]||'Verwantschap gemeten');
+    familyToggle.setAttribute('aria-expanded',expanded?'true':'false');
+    refreshProviderVisibility();
+   }
+   familyToggle.onclick=function(){providerFamilyExpanded[f.family]=!providerFamilyExpanded[f.family];updateFamily();};
+   f.alternatives.forEach(function(rank){append(rank,true);});
+   updateFamily();
   });
   update();
  });
- if(activeInList&&list.contains(active)&&!active.parentNode.hidden&&document.activeElement!==active){try{active.focus({preventScroll:true});}catch(e){}}
+ refreshProviderVisibility();
+ if(activeInList&&list.contains(active)&&!(active.closest&&active.closest('[data-provider-row]')&&active.closest('[data-provider-row]').hidden)&&document.activeElement!==active){try{active.focus({preventScroll:true});}catch(e){}}
 }
 function renderProviderList(){
  var list=el('providerList'),select=el('provider');
  empty(list);providerRows=Object.create(null);
  var movieLoaded=0,tvLoaded=0;
  Object.keys(measuredProviderAudit).forEach(function(k){var r=measuredProviderAudit[k];if(r[0]===0)movieLoaded++;if(r[1]===0)tvLoaded++;});
- text(el('providerNetworkSummary'),select.options.length+' configuraties · lokale audit 3 dec 2026: '+movieLoaded+' filmroutes en '+tvLoaded+' serieroutes geladen. 18 beoordeelde relaties; 6.670 providerparen vergeleken. Sortering: actuele catalogusstatus, eigen oordeel, route-audit, reclamesignalen, taalvoorkeur en cataloguskwaliteit; verwante spelers gespreid. Onafhankelijke contentnetwerken onbekend. Geen playback getest.');
+ text(el('providerNetworkSummary'),select.options.length+' configuraties · lokale audit 3 dec 2026: '+movieLoaded+' filmroutes en '+tvLoaded+' serieroutes geladen. 18 beoordeelde relaties; 6.670 providerparen vergeleken. Sortering: actuele catalogusstatus, eigen oordeel, route-audit, reclamesignalen, taalvoorkeur en cataloguskwaliteit; één voorkeursplayer per gemeten verwantschapsgroep, overige spelers uitklapbaar. Gelijke catalogi of playercode bewijzen geen identieke videobestanden. Onafhankelijke contentnetwerken onbekend. Geen playback getest.');
  text(el('providerCatalogueText'),providerCatalogueEvidence+'\n\nSteekproef: Fight Club (film), Married… with Children S1E1 (serie). Windows/Chromium; video, manifesten, DRM, ondertitelbestanden en niet-GET/HEAD-verkeer geblokkeerd. Geen afspeeltest; reclame tijdens playback niet gemeten. HTTP-status, DNS, scripts en hosts zijn geen onafhankelijkheidsbewijs. De auditgegevens zijn een momentopname, de titelchecks hieronder zijn live.');
  Array.prototype.forEach.call(select.options,function(opt){
   var li=document.createElement('li'),b=document.createElement('button');
@@ -1951,6 +2015,9 @@ function renderProviderList(){
   else{
    var providerName=document.createElement('span');providerName.className='providerName';providerName.textContent=providerText.slice(0,separator);
    label.appendChild(providerName);
+   var originalNote=document.createElement('span');originalNote.className='providerOriginalNote';
+   originalNote.textContent=providerText.slice(separator);
+   label.appendChild(originalNote);
   }
   var measuredLabel=document.createElement('span');measuredLabel.className='providerRelationship';
   measuredLabel.textContent=' — '+providerMeasuredShort(opt.value);
@@ -1967,8 +2034,16 @@ function renderProviderList(){
    if(select.value!==opt.value){select.value=opt.value;select.onchange();}
    el('play').onclick();
   };
-  li.appendChild(quickPlay);li.setAttribute('data-provider-row',opt.value);providerRows[opt.value]=li;list.appendChild(li);
-  b.title=measuredDetails(opt.value);
+  li.appendChild(quickPlay);
+  var notes=document.createElement('details'),notesHeading=document.createElement('summary'),notesBody=document.createElement('div');
+  notes.className='providerRowNotes';notesHeading.textContent='Alle notes / auditdetails';
+  var fullNotes=measuredDetails(opt.value),old=providerAuditNotes[opt.value];
+  if(old)fullNotes+='\n\nEerdere documentatie-audit (niet noodzakelijk opnieuw bevestigd):\n'+old.detail;
+  else if(separator>=0)fullNotes+='\n\nEerdere appnotitie: '+providerText.slice(separator+3);
+  notesBody.textContent=fullNotes;
+  notes.appendChild(notesHeading);notes.appendChild(notesBody);li.appendChild(notes);
+  li.setAttribute('data-provider-row',opt.value);providerRows[opt.value]=li;list.appendChild(li);
+  b.title=fullNotes;
   b.onclick=function(){select.value=opt.value;select.onchange();};
  });
  layoutProviderList();syncProviderList();
@@ -1979,9 +2054,8 @@ function syncProviderList(){
   var selected=buttons[i].getAttribute('data-provider')===value;
   buttons[i].setAttribute('aria-pressed',selected?'true':'false');
   buttons[i].firstChild.textContent=selected?'✓':'';
-  var li=buttons[i].parentNode,group=li.getAttribute('data-provider-group');
-  if(group)li.hidden=!providerGroupExpanded[group]&&!selected;
  }
+ refreshProviderVisibility();
  updateProviderAuditDetails();providerFeedbackInfo();
 }
 el('providerWorked').onclick=function(){setProviderFeedback(1);};
