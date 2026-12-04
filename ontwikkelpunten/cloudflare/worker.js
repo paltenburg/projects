@@ -1,10 +1,11 @@
 // Cloudflare Worker: shared development backlog API.
-// Configure D1 binding DB and secret ACCESS_CODE (never put the secret in Git).
+// Configure D1 binding DB and retain ACCESS_CODE for the original list.
+// New lists use an independent 256-bit bearer code; only its SHA-256 hash is stored.
 const ORIGIN = 'https://paltenburg.github.io';
 const LIMIT = 512 * 1024;
 const HEADERS = {
   'Access-Control-Allow-Origin': ORIGIN,
-  'Access-Control-Allow-Methods': 'GET, PUT, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, PUT, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Authorization, Content-Type',
   'Cache-Control': 'no-store',
   'Vary': 'Origin',
@@ -12,25 +13,28 @@ const HEADERS = {
 };
 const response = (data,status=200) => new Response(JSON.stringify(data),{status,headers:HEADERS});
 const digest = async s => new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
-async function authorized(request,env) {
-  if (!env.ACCESS_CODE) return false;
-  const token = request.headers.get('Authorization')?.match(/^Bearer ([0-9a-f]{64})$/i)?.[1];
-  if (!token) return false;
-  const [a,b] = await Promise.all([digest(token),digest(env.ACCESS_CODE)]);
-  let diff=0; for(let i=0;i<a.length;i++) diff |= a[i]^b[i];
+const hex = bytes => Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');
+function bearer(request){return request.headers.get('Authorization')?.match(/^Bearer ([0-9a-f]{64})$/i)?.[1]??null;}
+async function isLegacy(hash,env){
+  if(!env.ACCESS_CODE)return false;
+  const other=await digest(env.ACCESS_CODE);
+  let diff=0;for(let i=0;i<hash.length;i++)diff|=hash[i]^other[i];
   return diff===0;
 }
+// Automatic initialization; original backlog table is never modified.
+const CREATE_LISTS = "CREATE TABLE IF NOT EXISTS shared_lists (id TEXT PRIMARY KEY, revision INTEGER NOT NULL DEFAULT 0, items TEXT NOT NULL DEFAULT '{\"items\":[],\"colleagues\":[]}' CHECK(json_valid(items)), updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))";
+const MAX_LISTS=1000;
+async function ensureLists(db){await db.prepare(CREATE_LISTS).run();}
 // v3 supports multiple assignees; v1/v2 data is migrated on read.
 function decode(row) {
   const stored=JSON.parse(row.items);
   const items=(Array.isArray(stored)?stored:stored.items).map(({id,text,assignee,assignees})=>({id,text,assignees:Array.isArray(assignees)?assignees:assignee==null?[]:[assignee]}));
   const colleagues=Array.isArray(stored)?[]:stored.colleagues;
-  return {apiVersion:3,revision:row.revision,updated_at:row.updated_at,items,colleagues};
+  return {apiVersion:3,multiList:true,revision:row.revision,updated_at:row.updated_at,items,colleagues};
 }
-async function state(db) {
-  const row=await db.prepare('SELECT revision, items, updated_at FROM backlog WHERE id=1').first();
-  if (!row) throw Error('Database not initialized');
-  return decode(row);
+async function state(db,legacy,id) {
+  const row=legacy?await db.prepare('SELECT revision,items,updated_at FROM backlog WHERE id=1').first():await db.prepare('SELECT revision,items,updated_at FROM shared_lists WHERE id=?').bind(id).first();
+  return row?decode(row):null;
 }
 function validColleagues(colleagues) {
   if(!Array.isArray(colleagues)||colleagues.length>100) return false;
@@ -56,15 +60,30 @@ function valid(items,colleagues) {
 export default {
   async fetch(request,env) {
     const url=new URL(request.url);
-    if(url.pathname!=='/items') return response({error:'Not found'},404);
+    const creating=url.pathname==='/lists';
+    if(!creating&&url.pathname!=='/items')return response({error:'Not found'},404);
     const origin=request.headers.get('Origin');
     if(origin && origin!==ORIGIN) return response({error:'Forbidden'},403);
     if(request.method==='OPTIONS') return new Response(null,{status:204,headers:HEADERS});
-    if(!['GET','PUT'].includes(request.method)) return response({error:'Method not allowed'},405);
-    if(!env.ACCESS_CODE||!env.DB) return response({error:'Server not configured'},503);
-    if(!await authorized(request,env)) return response({error:'Unauthorized'},401);
+    if(!(creating?request.method==='POST':['GET','PUT'].includes(request.method)))return response({error:'Method not allowed'},405);
+    if(!env.ACCESS_CODE||!env.DB)return response({error:'Server not configured'},503);
+    const code=bearer(request);
+    if(!code)return response({error:'Unauthorized'},401);
     try {
-      if(request.method==='GET') return response(await state(env.DB));
+      const hash=await digest(code),id=hex(hash),legacy=await isLegacy(hash,env);
+      if(creating){
+        if(legacy)return response({error:'Reserved list code'},409);
+        await ensureLists(env.DB);
+        // Idempotent creation; bounded total number of public lists.
+        await env.DB.prepare('INSERT OR IGNORE INTO shared_lists(id) SELECT ? WHERE (SELECT COUNT(*) FROM shared_lists) < ?').bind(id,MAX_LISTS).run();
+        const created=await state(env.DB,false,id);
+        return created?response(created,201):response({error:'List limit reached'},429);
+      }
+      if(!legacy)await ensureLists(env.DB);
+      if(request.method==='GET'){
+        const current=await state(env.DB,legacy,id);
+        return current?response(current):response({error:'Unauthorized or unknown list'},401);
+      }
       const size=Number(request.headers.get('Content-Length'));
       if(size>LIMIT) return response({error:'List too large'},413);
       // Bound the request body even when Content-Length is absent.
@@ -84,8 +103,13 @@ export default {
       if(data?.apiVersion!==3) return response({error:'Refresh the website to use the current version'},426);
       if(!Number.isSafeInteger(data.revision)||data.revision<0||!validColleagues(data.colleagues)||!valid(data.items,data.colleagues)) return response({error:'Invalid list'},400);
       const items=JSON.stringify({items:data.items.map(({id,text,assignees})=>({id,text,assignees})),colleagues:data.colleagues.map(({id,name})=>({id,name:name.trim()}))});
-      const row=await env.DB.prepare("UPDATE backlog SET items=?,revision=revision+1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=1 AND revision=? RETURNING revision,items,updated_at").bind(items,data.revision).first();
-      if(!row) return response({conflict:true,...await state(env.DB)},409);
+      const row=legacy?
+        await env.DB.prepare("UPDATE backlog SET items=?,revision=revision+1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=1 AND revision=? RETURNING revision,items,updated_at").bind(items,data.revision).first():
+        await env.DB.prepare("UPDATE shared_lists SET items=?,revision=revision+1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND revision=? RETURNING revision,items,updated_at").bind(items,id,data.revision).first();
+      if(!row){
+        const current=await state(env.DB,legacy,id);
+        return current?response({conflict:true,...current},409):response({error:'Unauthorized or unknown list'},401);
+      }
       return response(decode(row));
     } catch { return response({error:'Server error'},500); }
   }
