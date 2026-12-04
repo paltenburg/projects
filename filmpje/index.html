@@ -1097,7 +1097,7 @@ body[data-layout] #providerList .providerFamilyToggle{padding-left:12px}
 </section>
 <div id="providerNotesExportFooter"><a id="providerNotesExportLink" href="#providerNotesExportPanel" aria-expanded="false" aria-controls="providerNotesExportPanel">Dev: notities exporteren</a></div>
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="8" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 8 · Laatst gewijzigd: <time datetime="2026-12-04T13:35:40+01:00">04-12-2026 13:35</time></p>
+<p id="versionTimestamp" data-revision="9" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 9 · Laatst gewijzigd: <time datetime="2026-12-04T13:48:26+01:00">04-12-2026 13:48</time></p>
 <div id="choiceOverlay" hidden>
  <div id="choicePanel" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
   <div id="choiceHeader"><h2 id="choiceTitle"><button id="choiceTitleButton" type="button" aria-label="Kies seizoen">Kies ▾</button></h2><div id="choiceHeaderActions"><button id="choicePreviousSeason" type="button" aria-label="Vorig seizoen" title="Vorig seizoen" hidden>◀</button><button id="choiceNextSeason" type="button" aria-label="Volgend seizoen" title="Volgend seizoen" hidden>▶</button><button id="choiceClose" type="button" aria-label="Sluiten">✕</button></div></div>
@@ -1776,7 +1776,54 @@ function playAudited(provider,type,season,episode){
  });
 }
 
-try{var pref=localStorage.getItem('filmpje.provider.v2');if(pref){el('provider').value=pref;if(!el('provider').value)el('provider').selectedIndex=0;}}catch(e){}
+// Keep a title-specific preference and a separate last explicitly chosen provider.
+// Restoring a saved title preference never replaces the global fallback.
+var providerLastKey='filmpje.provider.v2',providerTitleKey='filmpje.providerByTitle.v1';
+var lastChosenProvider=el('provider').value,providerByTitle=Object.create(null);
+function parseProviderPreferences(raw){
+ var result=Object.create(null);
+ try{
+  var saved=JSON.parse(raw||'{}');
+  if(saved&&typeof saved==='object'&&!Array.isArray(saved)){
+   Object.keys(saved).forEach(function(key){
+    if(/^(movie|series):tt\d+$/.test(key)&&typeof saved[key]==='string'&&saved[key])result[key]=saved[key];
+   });
+  }
+ }catch(e){}
+ return result;
+}
+function titleProviderKey(title){
+ return title&&/^(movie|series)$/.test(title.type)&&/^tt\d+$/.test(title.id)?title.type+':'+title.id:'';
+}
+function providerExists(key){
+ var options=el('provider').options;
+ for(var i=0;i<options.length;i++)if(options[i].value===key)return true;
+ return false;
+}
+function preferredProvider(title){
+ var key=titleProviderKey(title),specific=key&&providerByTitle[key];
+ if(specific&&providerExists(specific))return specific;
+ if(providerExists(lastChosenProvider))return lastChosenProvider;
+ return el('provider').options.length?el('provider').options[0].value:'';
+}
+try{
+ var savedLastProvider=localStorage.getItem(providerLastKey);
+ if(savedLastProvider&&providerExists(savedLastProvider))lastChosenProvider=savedLastProvider;
+}catch(e){}
+try{providerByTitle=parseProviderPreferences(localStorage.getItem(providerTitleKey));}catch(e){}
+el('provider').value=preferredProvider(null);
+function rememberProviderChoice(key,title){
+ if(!providerExists(key))return;
+ lastChosenProvider=key;
+ var titleKey=titleProviderKey(title);
+ if(titleKey)providerByTitle[titleKey]=key;
+ try{localStorage.setItem(providerLastKey,key);}catch(e){}
+ if(titleKey){try{localStorage.setItem(providerTitleKey,JSON.stringify(providerByTitle));}catch(e){}}
+}
+function restoreTitleProvider(){
+ el('provider').value=preferredProvider(current);
+ syncProviderList();updateSubtitleSupport();
+}
 function el(id){return document.getElementById(id);}
 var subtitleKey='filmpje.subtitles.v1';
 try{
@@ -2233,6 +2280,7 @@ function renderProviderList(){
   quickPlay.onclick=function(){
    if(el('play').disabled||!current)return;
    if(select.value!==opt.value){select.value=opt.value;select.onchange();}
+   else rememberProviderChoice(opt.value,current);
    el('play').onclick();
   };
   li.appendChild(quickPlay);
@@ -3046,7 +3094,7 @@ function choose(type,id,name,target,historyOrigin,skipPush,confirmedSearch){
  el('previous').hidden=type!=='series';el('next').hidden=type!=='series';
  el(type==='movie'?'titleRow':'episodeControls').appendChild(el('playControls'));
  el('episodeControls').hidden=type==='movie';
- el('play').disabled=type==='series';resetAvailability();text(el('epstatus'),'');text(el('historyStatus'),'');el('next').disabled=true;el('previous').disabled=true;
+ el('play').disabled=type==='series';restoreTitleProvider();resetAvailability();text(el('epstatus'),'');text(el('historyStatus'),'');el('next').disabled=true;el('previous').disabled=true;
  el('title').focus();
  if(type==='movie'){
   var movie=movieMetadataCache[id];
@@ -3096,7 +3144,7 @@ function fillEpisodes(selected){
 }
 el('season').onchange=function(){stop();fillEpisodes();updateHistoryStatus();resetAvailability();syncDetailNav();};
 el('episode').onchange=function(){stop();updateHistoryStatus();resetAvailability();syncDetailNav();};
-el('provider').onchange=function(){stop();try{localStorage.setItem('filmpje.provider.v2',el('provider').value);}catch(e){}syncProviderList();updateSubtitleSupport();};
+el('provider').onchange=function(){stop();rememberProviderChoice(el('provider').value,current);syncProviderList();updateSubtitleSupport();};
 function moveEpisode(direction){
  if(!current||current.type!=='series'||el('play').disabled)return;
  var s=Number(el('season').value),n=Number(el('episode').value);
