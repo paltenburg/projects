@@ -1401,7 +1401,7 @@ body[data-mode="cinema"][data-layout] .cineCalendarDay h3{font-size:15px;letter-
 </section>
 <div id="providerNotesExportFooter"><a id="providerNotesExportLink" href="#providerNotesExportPanel" aria-expanded="false" aria-controls="providerNotesExportPanel">Dev: notities exporteren</a></div>
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="25" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 25 · Laatst gewijzigd: <time datetime="2026-12-04T23:10:56+01:00">04-12-2026 23:10</time></p>
+<p id="versionTimestamp" data-revision="26" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 26 · Laatst gewijzigd: <time datetime="2026-12-04T23:18:37+01:00">04-12-2026 23:18</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
@@ -1867,7 +1867,8 @@ function seriesSeasons(list){
 function initialEpisode(id,list){
  var seasons=seriesSeasons(list),entry=history[id],s=seasons.indexOf(1)>=0?1:seasons[0],n=null;
  if(entry&&entry.season!=null&&entry.episode!=null){
-  var target=nextEpisode(Number(entry.season),Number(entry.episode),list)||entry;
+  // Reopen the last explicitly opened episode. Advance only through manual episode navigation.
+  var target=entry;
   if(seasons.indexOf(Number(target.season))>=0){s=Number(target.season);n=Number(target.episode);}
   else s=seasons[0];
  }
@@ -1890,7 +1891,7 @@ function rememberSeriesVideos(id,data){
  seriesMetadataCache[id]={at:Date.now(),list:list,meta:data&&data.meta||null};
  return list;
 }
-function restoreNext(){
+function restoreLastEpisode(){
  var target=initialEpisode(current.id,videos);
  el('season').value=String(target.season);
  fillEpisodes(target.episode);updateHistoryStatus();
@@ -3699,8 +3700,8 @@ function choose(type,id,name,target,historyOrigin,skipPush,confirmedSearch){
   text(el('epstatus'),videos.length?'':'Afleveringen onbekend; kies handmatig.');
   if(target){
    el('season').value=String(target.season);
-   if(el('season').value){fillEpisodes(target.episode);updateHistoryStatus();}else restoreNext();
-  }else restoreNext();
+   if(el('season').value){fillEpisodes(target.episode);updateHistoryStatus();}else restoreLastEpisode();
+  }else restoreLastEpisode();
   el('play').disabled=false;syncEpisodePickers();resetAvailability();syncDetailNav();
  }
  var cached=cachedSeriesVideos(id);
