@@ -484,7 +484,7 @@ el('import').addEventListener('click',async()=>{
   const additions=oldItems().filter(x=>!ids.has(x.id)&&!existingText.has(x.text.trim())).map(x=>({...x,assignees:[]}));
   if(additions.length&&!confirm(additions.length+' lokale punten toevoegen aan de gezamenlijke lijst?'))return;
   const result=additions.length?await save([...state.items,...additions]):{ok:true};
-  if(result.ok){try{localStorage.setItem(MIGRATED,'1')}catch{}el('import').hidden=true;notice(additions.length+' lokale punten toegevoegd.','ok');}
+  if(result.ok){if(!result.preview&&!preview){try{localStorage.setItem(MIGRATED,'1')}catch{}el('import').hidden=true;}notice(additions.length+(preview?' lokale punten toegevoegd aan testkopie.':' lokale punten toegevoegd.'),preview?'error':'ok');}
 });
 function mergeVisibleOrder(items,visibleIds,selected){
   const visible=items.filter(x=>matchesFilter(x,selected));
