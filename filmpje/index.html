@@ -1041,7 +1041,7 @@ body[data-layout] #providerList .providerFamilyToggle{padding-left:12px}
 <select id="provider" hidden aria-hidden="true" tabindex="-1"><option value="sh" selected>VidSrc.sh — beste praktijktest, minder reclame · ondertiteling: taalvolgorde</option><option value="binge">BingeAPI — claimt reclamevrij · ondertiteling: 1 taal</option><option value="vidfast">VidFast — meerdere servers, instelbare player · ondertiteling: 1 taal</option><option value="apiplayer">APIPlayer — HLS, automatische serverwisseling · ondertiteling: EN bevestigd</option><option value="pk">VidSrc.pk — meer reclame · ondertiteling: handmatig</option><option value="auto">AutoEmbed — API beschikbaar, kwaliteit onbekend · taalvoorkeur onbekend</option><option value="viduki">Viduki — uitgebreide player, AI-upscaling optioneel · taalvoorkeur onbekend</option><option value="primesrc">PrimeSrc — instelbare bronvolgorde · taalvoorkeur onbekend</option></select>
 <div id="providerFeedback" hidden>
  <p id="providerFeedbackLabel"></p>
- <div id="providerFeedbackButtons"><button id="providerWorked" type="button" aria-pressed="false">Werkt goed</button><button id="providerFailed" type="button" aria-pressed="false">Werkt niet / slecht</button><button id="providerFeedbackClear" type="button">Wis oordeel</button></div>
+ <div id="providerFeedbackButtons"><button id="providerWorked" type="button" aria-pressed="false">Werkt goed</button><button id="providerMissing" type="button" aria-pressed="false">Titel ontbreekt</button><button id="providerFailed" type="button" aria-pressed="false">Afspeelprobleem</button><button id="providerSubtitleIssue" type="button" aria-pressed="false">Ondertitelprobleem</button><button id="providerFeedbackClear" type="button">Wis oordeel</button></div>
  <small id="providerFeedbackStatus" role="status"></small>
  <label style="display:block;margin:6px 0;font-size:12px"><input type="checkbox" id="shareProviderFeedback" checked> Deel beoordeling online voor verbetering van Filmpje (provider, apparaattype en goed/slecht; geen titel of kijkgeschiedenis). De telling is openbaar; de opslagdienst ontvangt je IP-adres.</label>
  <small id="providerFeedbackSharedStatus" role="status" aria-live="polite"></small>
@@ -1099,7 +1099,7 @@ body[data-layout] #providerList .providerFamilyToggle{padding-left:12px}
 </section>
 <div id="providerNotesExportFooter"><a id="providerNotesExportLink" href="#providerNotesExportPanel" aria-expanded="false" aria-controls="providerNotesExportPanel">Dev: notities exporteren</a></div>
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="11" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 11 · Laatst gewijzigd: <time datetime="2026-12-04T18:46:33+01:00">04-12-2026 18:46</time></p>
+<p id="versionTimestamp" data-revision="12" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 12 · Laatst gewijzigd: <time datetime="2026-12-04T18:54:09+01:00">04-12-2026 18:54</time></p>
 <div id="choiceOverlay" hidden>
  <div id="choicePanel" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
   <div id="choiceHeader"><h2 id="choiceTitle"><button id="choiceTitleButton" type="button" aria-label="Kies seizoen">Kies ▾</button></h2><div id="choiceHeaderActions"><button id="choicePreviousSeason" type="button" aria-label="Vorig seizoen" title="Vorig seizoen" hidden>◀</button><button id="choiceNextSeason" type="button" aria-label="Volgend seizoen" title="Volgend seizoen" hidden>▶</button><button id="choiceClose" type="button" aria-label="Sluiten">✕</button></div></div>
@@ -1929,31 +1929,45 @@ function providerTarget(){
  return /^\d+$/.test(s)&&/^\d+$/.test(e)?current.id+':'+s+':'+e:'';
 }
 function providerFeedbackStats(key,target){
- var good=0,bad=0,value=0;
+ var good=0,bad=0,value=0,reason='',seriesGood=0,otherGood=0,otherBad=0;
+ var device=feedbackDevice(navigator.userAgent),series=target&&target.indexOf(':')>=0?target.split(':')[0]:'';
  providerFeedbackRecords.forEach(function(r){
   if(r.key!==key)return;
+  if(r.device&&r.device!==device){if(r.value===1)otherGood++;else otherBad++;return;}
   if(r.value===1)good++;else bad++;
-  if(r.target===target)value=r.value;
+  if(series&&r.target.indexOf(series+':')===0&&r.target!==target&&r.value===1)seriesGood++;
+  if(r.target===target&&(!value||r.device===device)){value=r.value;reason=r.reason||(value===1?'good':'failed');}
  });
- return {good:good,bad:bad,value:value};
+ return {good:good,bad:bad,value:value,reason:reason,seriesGood:seriesGood,otherGood:otherGood,otherBad:otherBad};
 }
+var practicalProviderNotes={
+ audit_fmov:{ps4:'Praktijktest: Grey’s Anatomy en Married with Children speelden af. Bij S13E15 is de montage anders dan bij FlaxMovies; bestandsnamen van ondertitels niet zichtbaar.'},
+ audit_flaxmovies:{ps4:'Praktijktest: Grey’s Anatomy speelde snel en stabiel met ondertitels; Married with Children niet gevonden. S13E15: afwijkende montage tegenover de geteste ondertitels.'},
+ audit_vaplayer:{ps4:'Praktijktest: Married with Children niet gevonden; afspeelbaarheid niet bevestigd.'},
+ audit_cinextream:{ps4:'Praktijktest: Married with Children niet gevonden; afspeelbaarheid niet bevestigd.'},
+ audit_vumeto:{ps4:'Praktijktest: video speelde circa vijf seconden en stopte.'},
+ audit_123embed:{ps4:'Praktijktest: werkte niet.'},
+ apiplayer:{ps4:'Praktijktest: werkte niet.'},
+ audit_cinejoy:{ps4:'Praktijktest: beveiligingscontrole mislukt.'}
+};
+function practicalNote(key){return practicalProviderNotes[key]&&practicalProviderNotes[key][feedbackDevice(navigator.userAgent)]||'';}
 function providerFeedbackInfo(){
  var key=el('provider').value,target=providerTarget(),area=el('providerFeedback');
  area.hidden=!current;
  if(!current)return;
- el('providerWorked').disabled=!target;el('providerFailed').disabled=!target;
+ ['providerWorked','providerMissing','providerFailed','providerSubtitleIssue'].forEach(function(id){el(id).disabled=!target;});
  if(!target){
   text(el('providerFeedbackLabel'),'Selecteer eerst een aflevering om feedback te geven.');
-  el('providerWorked').setAttribute('aria-pressed','false');el('providerFailed').setAttribute('aria-pressed','false');
+  ['providerWorked','providerMissing','providerFailed','providerSubtitleIssue'].forEach(function(id){el(id).setAttribute('aria-pressed','false');});
   el('providerFeedbackClear').disabled=true;text(el('providerFeedbackStatus'),'');return;
  }
  var opt=el('provider').options[el('provider').selectedIndex],name=opt?opt.textContent.split(' — ')[0]:key;
  var stats=providerFeedbackStats(key,target);
  text(el('providerFeedbackLabel'),'Hoe werkte '+name+' voor deze '+(current.type==='movie'?'film':'aflevering')+'?');
- el('providerWorked').setAttribute('aria-pressed',stats.value===1?'true':'false');
- el('providerFailed').setAttribute('aria-pressed',stats.value===-1?'true':'false');
+ var buttons={providerWorked:'good',providerMissing:'missing',providerFailed:'failed',providerSubtitleIssue:'subtitle'};
+ Object.keys(buttons).forEach(function(id){el(id).setAttribute('aria-pressed',stats.reason===buttons[id]?'true':'false');});
  el('providerFeedbackClear').disabled=!stats.value;
- text(el('providerFeedbackStatus'),stats.good+' keer goed, '+stats.bad+' keer slecht. Bewaard in deze browser.');
+ text(el('providerFeedbackStatus'),stats.good+' goed, '+stats.bad+' probleem op dit apparaattype. '+stats.otherGood+' goed, '+stats.otherBad+' probleem op andere apparaten. Oudere feedback zonder apparaattype telt algemeen mee.');
 }
 // Public aggregate observations only. No IMDb IDs, episodes, notes, identifiers or raw user agents leave the browser.
 var sharedFeedbackUrl='https://mantledb.sh/v2/paltenburg-filmpje-feedback-20261204/votes';
@@ -1999,12 +2013,12 @@ function sendSharedFeedback(key,value){
 }
 try{el('shareProviderFeedback').checked=localStorage.getItem('filmpje.shareFeedback.v1')!=='0';}catch(e){}
 el('shareProviderFeedback').onchange=function(){try{localStorage.setItem('filmpje.shareFeedback.v1',this.checked?'1':'0');}catch(e){}};
-function setProviderFeedback(value){
- var key=el('provider').value,target=providerTarget();
+function setProviderFeedback(value,reason){
+ var key=el('provider').value,target=providerTarget(),device=feedbackDevice(navigator.userAgent);
  if(!target)return;
  var previous=providerFeedbackStats(key,target).value;
- providerFeedbackRecords=providerFeedbackRecords.filter(function(r){return r.key!==key||r.target!==target;});
- if(value)providerFeedbackRecords.push({key:key,target:target,value:value,at:Date.now()});
+ providerFeedbackRecords=providerFeedbackRecords.filter(function(r){return r.key!==key||r.target!==target||(r.device&&r.device!==device);});
+ if(value)providerFeedbackRecords.push({key:key,target:target,value:value,reason:reason,device:device,at:Date.now()});
  providerFeedbackRecords=providerFeedbackRecords.slice(-500);
  var persisted=true;
  try{localStorage.setItem(providerFeedbackKey,JSON.stringify(providerFeedbackRecords));}catch(e){persisted=false;}
@@ -2051,8 +2065,8 @@ function providerRanking(key,type,pref,target){
   langs.forEach(function(lang,i){if(lang==='nl'?nl:lang==='en'?en:false)languageScore+=i===0?2:1;});
  }
  var feedback=20*(stats.good-stats.bad)/(stats.good+stats.bad+3)+(stats.value===1?10:stats.value===-1?-10:0);
- var confirmed=stats.value===1?2:stats.good>0&&stats.value!==-1?1:0;
- return {key:key,group:group,adTier:adTier,adBurden:adBurden,subtitleCount:subtitleCount,languageScore:languageScore,feedback:feedback,confirmed:confirmed,good:stats.good,bad:stats.bad,currentFeedback:stats.value,family:providerFamily(key,type)};
+ var confirmed=stats.value===1?3:stats.value===-1?0:stats.seriesGood>0?2:stats.good>0?1:0;
+ return {key:key,group:group,adTier:adTier,adBurden:adBurden,subtitleCount:subtitleCount,languageScore:languageScore,feedback:feedback,confirmed:confirmed,good:stats.good,bad:stats.bad,currentFeedback:stats.value,currentReason:stats.reason,seriesGood:stats.seriesGood,family:providerFamily(key,type)};
 }
 // Group only measured relationships; partial upstream overlap alone is not enough.
 var providerFamilyLabels={
@@ -2147,10 +2161,11 @@ function layoutProviderList(){
   var key=select.options[i].value,rank=providerRanking(key,type,pref,target);
   if(!providerRows[key])continue;
   rank.index=i;ranks.push(rank);refreshProviderPlainSummary(providerRows[key],key,type);
+  var practice=providerRows[key].querySelector('[data-practical-note]');if(practice){practice.textContent=practicalNote(key);practice.hidden=!practice.textContent;}
   var sharedLabel=providerRows[key].querySelector('[data-shared-feedback-summary]');
   if(sharedLabel){sharedLabel.textContent=sharedFeedbackSummary(key,feedbackDevice(navigator.userAgent));sharedLabel.hidden=!sharedLabel.textContent;}
   var feedbackLabel=providerRows[key].querySelector('[data-provider-feedback-summary]');
-  if(feedbackLabel){feedbackLabel.hidden=!(rank.good||rank.bad);feedbackLabel.textContent=rank.currentFeedback===1?'Werkt voor deze titel/aflevering':rank.currentFeedback===-1?'Werkt niet / slecht voor deze titel/aflevering':rank.good+' keer goed, '+rank.bad+' keer slecht bij andere tests';}
+  if(feedbackLabel){feedbackLabel.hidden=!(rank.good||rank.bad);feedbackLabel.textContent=rank.currentFeedback===1?'Werkt voor deze titel/aflevering':rank.currentFeedback===-1?({missing:'Titel ontbreekt',subtitle:'Ondertitelprobleem',failed:'Afspeelprobleem'}[rank.currentReason]||'Probleem')+' bij deze titel/aflevering':rank.seriesGood?rank.seriesGood+' keer goed bij dezelfde serie':rank.good+' keer goed, '+rank.bad+' keer probleem bij andere tests';}
  }
  var ordered=partitionProviderRanks(ranks,select.value),families=groupProviderRanks(ordered.remaining);
  families.forEach(function(family){
@@ -2341,7 +2356,7 @@ function renderProviderList(){
  empty(list);providerRows=Object.create(null);providerNotePanels=Object.create(null);
  var movieLoaded=0,tvLoaded=0;
  Object.keys(measuredProviderAudit).forEach(function(k){var r=measuredProviderAudit[k];if(r[0]===0)movieLoaded++;if(r[1]===0)tvLoaded++;});
- text(el('providerNetworkSummary'),'Geselecteerde speler eerst, daarna spelers met positieve eigen feedback. Overige: Atlantic, daarna zo min mogelijk reclame en pop-ups, dan het aantal aangetroffen ondertitels.');
+ text(el('providerNetworkSummary'),'Geselecteerde speler eerst, daarna positieve feedback voor deze titel, dezelfde serie en andere titels op dit apparaattype. Overige: Atlantic, daarna zo min mogelijk reclame en pop-ups, dan het aantal aangetroffen ondertitels.');
  text(el('providerCatalogueText'),providerCatalogueEvidence+'\n\nDe spelers zijn op één film en één aflevering onderzocht. Er is niet daadwerkelijk afgespeeld. Steekproef: Fight Club (film), Married… with Children S1E1 (serie). Windows/Chromium; video, manifesten, DRM, ondertitelbestanden en niet-GET/HEAD-verkeer geblokkeerd. Geen afspeeltest; reclame tijdens playback niet gemeten. HTTP-status, DNS, scripts en hosts zijn geen onafhankelijkheidsbewijs. De auditgegevens zijn een momentopname, de titelchecks hieronder zijn live.');
  Array.prototype.forEach.call(select.options,function(opt){
   var li=document.createElement('li'),b=document.createElement('button');
@@ -2359,6 +2374,7 @@ function renderProviderList(){
    value.setAttribute('data-provider-info',field[0]);line.appendChild(value);label.appendChild(line);
   });
   var feedbackLabel=document.createElement('span');feedbackLabel.className='providerPlainLine';feedbackLabel.setAttribute('data-provider-feedback-summary','');feedbackLabel.hidden=true;label.appendChild(feedbackLabel);
+  var practice=document.createElement('span');practice.className='providerPlainLine';practice.setAttribute('data-practical-note','');practice.hidden=true;label.appendChild(practice);
   var sharedLabel=document.createElement('span');sharedLabel.className='providerPlainLine';sharedLabel.setAttribute('data-shared-feedback-summary','');sharedLabel.hidden=true;label.appendChild(sharedLabel);
   var availability=document.createElement('span');availability.className='providerAvailability';availability.id='provider-status-'+opt.value;label.appendChild(availability);
   b.className='providerSelect';
@@ -2397,9 +2413,11 @@ function syncProviderList(){
  layoutProviderList();
  updateProviderAuditDetails();providerFeedbackInfo();
 }
-el('providerWorked').onclick=function(){setProviderFeedback(1);};
-el('providerFailed').onclick=function(){setProviderFeedback(-1);};
-el('providerFeedbackClear').onclick=function(){setProviderFeedback(0);};
+el('providerWorked').onclick=function(){setProviderFeedback(1,'good');};
+el('providerMissing').onclick=function(){setProviderFeedback(-1,'missing');};
+el('providerFailed').onclick=function(){setProviderFeedback(-1,'failed');};
+el('providerSubtitleIssue').onclick=function(){setProviderFeedback(-1,'subtitle');};
+el('providerFeedbackClear').onclick=function(){setProviderFeedback(0,'');};
 function updateSubtitleSupport(){
  var provider=el('provider').value,pref=el('subtitlePreference').value,message;
  if(pref==='none')message='Geen taalvoorkeur meegegeven; instellingen van de speler blijven gelden.';
