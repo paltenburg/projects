@@ -1395,7 +1395,7 @@ body[data-mode="cinema"][data-layout] .cineCalendarDay h3{font-size:15px;letter-
 </section>
 <div id="providerNotesExportFooter"><a id="providerNotesExportLink" href="#providerNotesExportPanel" aria-expanded="false" aria-controls="providerNotesExportPanel">Dev: notities exporteren</a></div>
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="21" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 21 · Laatst gewijzigd: <time datetime="2026-12-04T20:51:30+01:00">04-12-2026 20:51</time></p>
+<p id="versionTimestamp" data-revision="22" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 22 · Laatst gewijzigd: <time datetime="2026-12-04T20:54:13+01:00">04-12-2026 20:54</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
@@ -3955,7 +3955,7 @@ function cineRenderRelated(){
  var item=cineItem(cineDetailMeta||{id:current.id,name:current.name},current.type);
  if(!item)return;var genre=cineKnownGenre(item);
  if(!genre){cineMessage(parent,'Nog geen genregegevens beschikbaar.');return;}
- var key=cineId(item)+'|'+genre;if(key===cineRelatedKey)return;cineRelatedKey=key;
+ var key=cineId(item)+'|'+genre+'|'+JSON.stringify([cinePrefs.hideSeen,cinePrefs.opinions]);if(key===cineRelatedKey)return;cineRelatedKey=key;
  cineMessage(parent,'Verwante titels laden…');
  cineCatalog(item.type,'top',genre,0,function(err,items){
   if(!current||current.id!==item.id||cineRelatedKey!==key||!cineEnabled())return;
@@ -4019,7 +4019,7 @@ function cineRefreshPage(){
  var page='browse:'+cinePrefs.tab;cinePageKey=page;el('cineCalendar').hidden=cinePrefs.tab!=='calendar';
  if(cineBuiltPage===page){cineUpdatePersonal();if(/^browse:(movie|series)$/.test(page))cineRenderFilteredGrid();cineRestoreBrowse();cineLazySchedule();return;}
  cineBuiltPage=page;var epoch=++cineEpoch;
- if(cinePrefs.tab==='home')cineBuildHome(epoch);else if(cinePrefs.tab==='calendar'){el('cineHome').hidden=true;el('cineGrid').hidden=true;cineCalendarStart(false);}else cineBuildGrid(epoch);cineRestoreBrowse();
+ if(cinePrefs.tab==='home')cineBuildHome(epoch);else if(cinePrefs.tab==='calendar'){el('cineHome').hidden=true;el('cineGrid').hidden=true;cineCalendarSignature='';cineCalendarStart(false);}else cineBuildGrid(epoch);cineRestoreBrowse();
 }
 function cineApplyMode(){
  var mode=cinePrefs.mode==='cinema'?'cinema':'classic';document.documentElement.setAttribute('data-mode',mode);document.body.setAttribute('data-mode',mode);
@@ -4250,7 +4250,7 @@ function cineCalendarDraw(rows,today,loaded,failed,total,checked){
  el('cineCalendarMore').hidden=checked>=total||checked>=48;cineLazySchedule();
 }
 function cineCalendarStart(force){
- if(!cineEnabled()||cinePageKey!=='browse:calendar')return;
+ if(!cineEnabled()||cinePageKey!=='browse:calendar'||cineBuiltPage!=='browse:calendar')return;
  var all=cineCalendarSeries(),items=all.slice(0,cineCalendarLimit),today=new Date(),earlier=new Date(today.getTime()),later=new Date(today.getTime());
  earlier.setDate(earlier.getDate()-30);later.setDate(later.getDate()+90);
  var min=cineLocalDay(earlier),max=cineLocalDay(later),day=cineLocalDay(today),sig=day+'|'+items.map(function(it){return it.id;}).join(',');
