@@ -1043,7 +1043,7 @@ body[data-layout] #providerList .providerFamilyToggle{padding-left:12px}
  <p id="providerFeedbackLabel"></p>
  <div id="providerFeedbackButtons"><button id="providerWorked" type="button" aria-pressed="false">Werkt goed</button><button id="providerMissing" type="button" aria-pressed="false">Titel ontbreekt</button><button id="providerFailed" type="button" aria-pressed="false">Afspeelprobleem</button><button id="providerSubtitleIssue" type="button" aria-pressed="false">Ondertitelprobleem</button><button id="providerFeedbackClear" type="button">Wis oordeel</button></div>
  <small id="providerFeedbackStatus" role="status"></small>
- <label style="display:block;margin:6px 0;font-size:12px"><input type="checkbox" id="shareProviderFeedback" checked> Deel beoordeling online voor verbetering van Filmpje (provider, apparaattype en goed/slecht; geen titel of kijkgeschiedenis). De telling is openbaar; de opslagdienst ontvangt je IP-adres.</label>
+ <label style="display:block;margin:6px 0;font-size:12px"><input type="checkbox" id="shareProviderFeedback" checked> Deel beoordeling online voor verbetering van Filmpje (provider, apparaattype en soort beoordeling; geen titel of kijkgeschiedenis). De telling is openbaar; de opslagdienst ontvangt je IP-adres.</label>
  <small id="providerFeedbackSharedStatus" role="status" aria-live="polite"></small>
 </div>
 <div id="providerFilterBar">
@@ -1112,7 +1112,7 @@ body[data-layout] #providerList .providerFamilyToggle{padding-left:12px}
 </section>
 <div id="providerNotesExportFooter"><a id="providerNotesExportLink" href="#providerNotesExportPanel" aria-expanded="false" aria-controls="providerNotesExportPanel">Dev: notities exporteren</a></div>
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="13" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 13 · Laatst gewijzigd: <time datetime="2026-12-04T19:04:00+01:00">04-12-2026 19:04</time></p>
+<p id="versionTimestamp" data-revision="14" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 14 · Laatst gewijzigd: <time datetime="2026-12-04T19:00:41+01:00">04-12-2026 19:00</time></p>
 <div id="choiceOverlay" hidden>
  <div id="choicePanel" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
   <div id="choiceHeader"><h2 id="choiceTitle"><button id="choiceTitleButton" type="button" aria-label="Kies seizoen">Kies ▾</button></h2><div id="choiceHeaderActions"><button id="choicePreviousSeason" type="button" aria-label="Vorig seizoen" title="Vorig seizoen" hidden>◀</button><button id="choiceNextSeason" type="button" aria-label="Volgend seizoen" title="Volgend seizoen" hidden>▶</button><button id="choiceClose" type="button" aria-label="Sluiten">✕</button></div></div>
@@ -1998,18 +1998,18 @@ function feedbackDevice(ua){
  if(/Android|iPhone|iPad/i.test(ua))return 'mobile';
  return 'other';
 }
-function sharedFeedbackField(key,device,value){
+function sharedFeedbackField(key,device,value,reason){
  if(!/^[a-z0-9_]+$/.test(key)||!/^(ps4|ps5|tv|windows|mobile|other)$/.test(device)||!(value===1||value===-1))return '';
- return key+'__'+device+'__'+(value===1?'good':'bad');
+ return key+'__'+device+'__'+(value===1?'good':/^(missing|failed|subtitle)$/.test(reason)?reason:'bad');
 }
 function sharedFeedbackSummary(key,device){
- var good=sharedProviderFeedback[sharedFeedbackField(key,device,1)],bad=sharedProviderFeedback[sharedFeedbackField(key,device,-1)];
- good=typeof good==='number'&&isFinite(good)&&good>=0&&Math.floor(good)===good?good:0;
- bad=typeof bad==='number'&&isFinite(bad)&&bad>=0&&Math.floor(bad)===bad?bad:0;
- return good||bad?'Gedeelde feedback ('+device+'): '+good+' goed, '+bad+' slecht':'';
+ function count(value,reason){var n=sharedProviderFeedback[sharedFeedbackField(key,device,value,reason)];return typeof n==='number'&&isFinite(n)&&n>=0&&Math.floor(n)===n?n:0;}
+ var good=count(1),bad=count(-1),missing=count(-1,'missing'),failed=count(-1,'failed'),subtitle=count(-1,'subtitle');
+ if(!(good||bad||missing||failed||subtitle))return '';
+ return 'Gedeelde feedback ('+device+'): '+good+' goed'+(missing?', '+missing+' titel ontbreekt':'')+(failed?', '+failed+' afspeelprobleem':'')+(subtitle?', '+subtitle+' ondertitelprobleem':'')+(bad?', '+bad+' overig probleem':'');
 }
-function sendSharedFeedback(key,value){
- var field=sharedFeedbackField(key,feedbackDevice(navigator.userAgent),value);
+function sendSharedFeedback(key,value,reason){
+ var field=sharedFeedbackField(key,feedbackDevice(navigator.userAgent),value,reason);
  if(!field)return;
  var status=el('providerFeedbackSharedStatus'),xhr=new XMLHttpRequest(),finished=false;
  function finish(ok){
@@ -2031,7 +2031,7 @@ el('shareProviderFeedback').onchange=function(){try{localStorage.setItem('filmpj
 function setProviderFeedback(value,reason){
  var key=el('provider').value,target=providerTarget(),device=feedbackDevice(navigator.userAgent);
  if(!target)return;
- var previous=providerFeedbackStats(key,target).value;
+ var previous=providerFeedbackStats(key,target);
  providerFeedbackRecords=providerFeedbackRecords.filter(function(r){return r.key!==key||r.target!==target||(r.device&&r.device!==device);});
  if(value)providerFeedbackRecords.push({key:key,target:target,value:value,reason:reason,device:device,at:Date.now()});
  providerFeedbackRecords=providerFeedbackRecords.slice(-500);
@@ -2039,7 +2039,7 @@ function setProviderFeedback(value,reason){
  try{localStorage.setItem(providerFeedbackKey,JSON.stringify(providerFeedbackRecords));}catch(e){persisted=false;}
  layoutProviderList();providerFeedbackInfo();
  if(!persisted)text(el('providerFeedbackStatus'),'Opslag niet beschikbaar; oordeel geldt alleen voor deze sessie.');
- if(value&&value!==previous&&el('shareProviderFeedback').checked)sendSharedFeedback(key,value);
+ if(value&&(value!==previous.value||reason!==previous.reason)&&el('shareProviderFeedback').checked)sendSharedFeedback(key,value,reason);
 }
 // Families are measured relations, not assertions about independent video storage.
 var providerFamilies=[
@@ -3363,7 +3363,7 @@ el('cycleLayout').onclick=function(){
 var mirrorBase='https://mantledb.sh',mirrorConfigKey='filmpje.sync.config.v1',mirrorMetaKey='filmpje.sync.meta.v1';
 var mirrorViewKey='filmpje.mirrorView.v1',mirrorGroupsKey='filmpje.providerGroups.v1';
 var mirrorCrypto=window.crypto&&window.crypto.subtle?window.crypto:null;
-var mirrorConfig=null,mirrorMeta={base:{},seen:{}},mirrorBusy=false,mirrorLastPoll=0,mirrorPair=null,mirrorGeneration=0;
+var mirrorConfig=null,mirrorMeta={base:{},seen:{}},mirrorBusy=false,mirrorLastPoll=0,mirrorPair=null,mirrorGeneration=0,mirrorRetryAt=0,mirrorFailures=0;
 var mirrorFields={history:historyKey,search:searchHistoryKey,lastProvider:providerLastKey,providers:providerTitleKey,feedback:providerFeedbackKey,notes:providerNotesStorageKey,subtitles:subtitleKey,layout:'filmpje.layout.v2',groups:mirrorGroupsKey,view:mirrorViewKey};
 var mirrorNames=Object.keys(mirrorFields);
 function mirrorRead(key){try{return localStorage.getItem(key);}catch(e){return null;}}
@@ -3379,11 +3379,11 @@ function mirrorSafeView(v){
  var out={filmpje:true,view:view,q:typeof v.q==='string'?v.q.slice(0,500):'',sort:typeof v.sort==='number'&&v.sort>=0&&v.sort<=3?v.sort:0,ai:!!v.ai,expanded:{movie:!!(v.expanded&&v.expanded.movie),series:!!(v.expanded&&v.expanded.series)}};
  if(view==='detail'){
   out.type=v.type;out.id=v.id;out.name=v.name.slice(0,500);out.origin=!!v.origin;out.target=null;
-  if(v.type==='series'&&v.target&&Number.isInteger(v.target.season)&&Number.isInteger(v.target.episode)&&v.target.season>=0&&v.target.episode>=1)out.target={season:v.target.season,episode:v.target.episode};
+  if(v.type==='series'&&v.target&&typeof v.target.season==='number'&&isFinite(v.target.season)&&Math.floor(v.target.season)===v.target.season&&typeof v.target.episode==='number'&&isFinite(v.target.episode)&&Math.floor(v.target.episode)===v.target.episode&&v.target.season>=0&&v.target.episode>=1)out.target={season:v.target.season,episode:v.target.episode};
  }
  return out;
 }
-function rememberMirrorView(state){try{mirrorStore('filmpje.mirrorView.v1',JSON.stringify(mirrorSafeView(state)));}catch(e){}}
+function rememberMirrorView(state){try{var v=mirrorSafeView(state);if(v.view==='detail'&&v.type==='series'&&!v.target)return;mirrorStore('filmpje.mirrorView.v1',JSON.stringify(v));}catch(e){}}
 function mirrorDefaults(name){
  if(name==='history'||name==='providers'||name==='notes')return '{}';
  if(name==='search'||name==='feedback')return '[]';
@@ -3556,7 +3556,7 @@ function mirrorUpdateButtons(){
 }
 function mirrorSetConfig(c,base){
  mirrorStore(mirrorConfigKey,JSON.stringify(c));mirrorConfig=c;mirrorGeneration++;
- mirrorMeta={base:base,seen:{}};mirrorSaveMeta();mirrorUpdateButtons();mirrorLastPoll=0;
+ mirrorMeta={base:base,seen:{}};mirrorSaveMeta();mirrorUpdateButtons();mirrorLastPoll=0;mirrorRetryAt=0;mirrorFailures=0;
 }
 function mirrorCreateProfile(){
  if(mirrorConfig)return Promise.resolve(mirrorConfig);
@@ -3576,7 +3576,8 @@ function mirrorAttach(c){
  return mirrorImportKey(c.secret).then(function(key){
   return Promise.all(mirrorNames.map(function(n){return mirrorReadField(c,key,n).then(function(raw){data[n]=raw;});}));
  }).then(function(){
-  mirrorApply(data);mirrorSetConfig(c,data);mirrorStatus('Gekoppeld · profiel overgenomen.');return c;
+  // Invalidate any poll from the previous profile before replacing local data.
+  mirrorGeneration++;mirrorApply(data);mirrorSetConfig(c,data);mirrorStatus('Gekoppeld · profiel overgenomen.');return c;
  });
 }
 function mirrorDirty(){
@@ -3585,7 +3586,8 @@ function mirrorDirty(){
 }
 function mirrorTick(force){
  if(!mirrorConfig||mirrorBusy||!mirrorCrypto||(!force&&document.hidden))return;
- var now=Date.now();if(!force&&!mirrorDirty()&&now-mirrorLastPoll<30000)return;
+ var now=Date.now();if(!force&&now<mirrorRetryAt)return;
+ if(!force&&!mirrorDirty()&&now-mirrorLastPoll<30000)return;
  if(!force&&now-mirrorLastPoll<2000)return;
  mirrorLastPoll=now;mirrorBusy=true;
  var c=mirrorConfig,generation=mirrorGeneration,stamps={},changes=0;
@@ -3598,6 +3600,7 @@ function mirrorTick(force){
    mirrorNames.forEach(function(n){chain=chain.then(function(){
     active();if(!stamps[n])throw new Error('Profielveld ontbreekt: '+n);
     var baseline=mirrorMeta.base[n],seen=mirrorMeta.seen[n],read=seen!==stamps[n]||typeof baseline!=='string';
+    if(typeof baseline!=='string')throw new Error('Lokale synchronisatiebasis ontbreekt; maak een backup en koppel dit apparaat opnieuw.');
     var p=read?mirrorReadField(c,key,n):Promise.resolve(baseline);
     return p.then(function(remote){
      active();var local=mirrorValidate(n,mirrorValue(n)),base=typeof baseline==='string'?mirrorValidate(n,baseline):remote,merged=mirrorMerge(n,base,local,remote);
@@ -3607,7 +3610,7 @@ function mirrorTick(force){
     });
    });});return chain;
   });
- }).then(function(){active();mirrorSaveMeta();mirrorStatus('Gekoppeld · gesynchroniseerd '+new Date().toLocaleTimeString()+ (changes?' · '+changes+' velden bijgewerkt':'')+'.');},function(e){if(generation===mirrorGeneration){mirrorSaveMeta();mirrorStatus('Synchronisatie onderbroken: '+mirrorError(e)+' Lokale wijzigingen blijven bewaard.');}}).then(function(){mirrorBusy=false;},function(){mirrorBusy=false;});
+ }).then(function(){active();mirrorFailures=0;mirrorRetryAt=0;mirrorSaveMeta();mirrorStatus('Gekoppeld · gesynchroniseerd '+new Date().toLocaleTimeString()+ (changes?' · '+changes+' velden bijgewerkt':'')+'.');},function(e){if(generation===mirrorGeneration){mirrorFailures++;mirrorRetryAt=Date.now()+Math.min(300000,5000*Math.pow(2,Math.min(6,mirrorFailures)));mirrorSaveMeta();mirrorStatus('Synchronisatie onderbroken: '+mirrorError(e)+' Lokale wijzigingen blijven bewaard.');}}).then(function(){mirrorBusy=false;},function(){mirrorBusy=false;});
 }
 // Pairing: public, untrusted rendezvous; no credentials or user data in plaintext.
 function mirrorCode(){
@@ -3644,7 +3647,7 @@ function mirrorPairCleanup(p){
  }).catch(function(){});
  if(p.request){
   mirrorRequest('DELETE',room+'reply-'+p.session+'-'+p.request,null,null,true).catch(function(){});
-  if(p.issuer)mirrorRequest('DELETE',room+'request-'+p.session,null,null,true).catch(function(){});
+  mirrorRequest('GET',room+'request-'+p.session,null,null,true).then(function(req){if(req&&req.request===p.request)return mirrorRequest('DELETE',room+'request-'+p.session,null,null,true);}).catch(function(){});
  }
 }
 function mirrorPairEnd(msg,cleanup){
