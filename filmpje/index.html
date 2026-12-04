@@ -66,6 +66,12 @@ li{margin:0}
 #historyStatus{margin:6px 0}
 #epstatus:empty,#historyStatus:empty{display:none}
 #providerList{margin:0 0 12px}
+#providerFilterBar{display:flex;align-items:center;gap:6px;margin:6px 0 10px}
+#providerFilterBar #providerFilter{flex:1 1 0;min-width:0;width:100%;box-sizing:border-box;font:inherit;min-height:44px;padding:8px 12px}
+#providerFilterBar #providerFilterClear{flex:0 0 44px;width:44px;min-height:44px;margin:0;padding:0;text-align:center}
+#providerFilterStatus{display:block;margin:0 0 8px;font-size:14px}
+#providerFilterStatus[hidden],#providerFilterBar #providerFilterClear[hidden]{display:none}
+body[data-layout] #providerList.providerFiltering li[data-provider-row].providerAlternateRow{margin-left:0;border-left:0;padding-left:0}
 #providerList button{display:flex;align-items:center;width:100%;text-align:left;font-size:17px;padding:12px 10px 12px 2px;border:0;border-bottom:1px solid #dedede}
 #providerList button[aria-pressed="true"]{background:#edf0ed;box-shadow:inset 3px 0 #465c43}
 #providerList .providerMark{display:inline-block;width:25px;min-width:25px;margin-right:8px;color:#36563e;font-weight:bold;text-align:center}
@@ -1033,6 +1039,11 @@ body[data-layout] #providerList .providerFamilyToggle{padding-left:12px}
 <div id="providerArea">
 <h2 id="providerHeading">Providers</h2><p id="providerNetworkSummary"></p>
 <select id="provider" hidden aria-hidden="true" tabindex="-1"><option value="sh" selected>VidSrc.sh — beste praktijktest, minder reclame · ondertiteling: taalvolgorde</option><option value="binge">BingeAPI — claimt reclamevrij · ondertiteling: 1 taal</option><option value="vidfast">VidFast — meerdere servers, instelbare player · ondertiteling: 1 taal</option><option value="apiplayer">APIPlayer — HLS, automatische serverwisseling · ondertiteling: EN bevestigd</option><option value="pk">VidSrc.pk — meer reclame · ondertiteling: handmatig</option><option value="auto">AutoEmbed — API beschikbaar, kwaliteit onbekend · taalvoorkeur onbekend</option><option value="viduki">Viduki — uitgebreide player, AI-upscaling optioneel · taalvoorkeur onbekend</option><option value="primesrc">PrimeSrc — instelbare bronvolgorde · taalvoorkeur onbekend</option></select>
+<div id="providerFilterBar">
+ <input id="providerFilter" type="text" placeholder="Zoek provider…" aria-label="Filter providers" aria-controls="providerList" autocomplete="off" autocapitalize="off" spellcheck="false">
+ <button id="providerFilterClear" type="button" aria-label="Wis providerfilter" hidden>✕</button>
+</div>
+<small id="providerFilterStatus" role="status" aria-live="polite" hidden></small>
 <ul id="providerList" aria-labelledby="providerHeading"></ul>
 <div id="providerFeedback" hidden>
  <p id="providerFeedbackLabel"></p>
@@ -1086,7 +1097,7 @@ body[data-layout] #providerList .providerFamilyToggle{padding-left:12px}
 </section>
 <div id="providerNotesExportFooter"><a id="providerNotesExportLink" href="#providerNotesExportPanel" aria-expanded="false" aria-controls="providerNotesExportPanel">Dev: notities exporteren</a></div>
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="7" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 7 · Laatst gewijzigd: <time datetime="2026-12-03T17:14:58+01:00">03-12-2026 17:14</time></p>
+<p id="versionTimestamp" data-revision="8" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 8 · Laatst gewijzigd: <time datetime="2026-12-04T13:35:40+01:00">04-12-2026 13:35</time></p>
 <div id="choiceOverlay" hidden>
  <div id="choicePanel" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
   <div id="choiceHeader"><h2 id="choiceTitle"><button id="choiceTitleButton" type="button" aria-label="Kies seizoen">Kies ▾</button></h2><div id="choiceHeaderActions"><button id="choicePreviousSeason" type="button" aria-label="Vorig seizoen" title="Vorig seizoen" hidden>◀</button><button id="choiceNextSeason" type="button" aria-label="Volgend seizoen" title="Volgend seizoen" hidden>▶</button><button id="choiceClose" type="button" aria-label="Sluiten">✕</button></div></div>
@@ -1973,20 +1984,45 @@ function groupProviderRanks(ranks){
  });
  return out.sort(function(a,b){return compareProviderRanks(a.primary,b.primary);});
 }
+// Match only provider names and identifiers, not long notes or audit details.
+function normalizeProviderFilter(value){
+ return String(value||'').toLowerCase().replace(/[^a-z0-9\u00c0-\u024f]+/g,'');
+}
+function providerMatchesFilter(name,key,query){
+ var q=normalizeProviderFilter(query);
+ return !q||normalizeProviderFilter(name).indexOf(q)>=0||normalizeProviderFilter(key.replace(/^audit_/, '')).indexOf(q)>=0;
+}
 function refreshProviderVisibility(){
- var list=el('providerList'),selected=el('provider').value;
+ var list=el('providerList'),selected=el('provider').value,field=el('providerFilter');
+ var query=field.value.trim(),filtering=!!query,count=0;
+ list.classList.toggle('providerFiltering',filtering);
+ el('providerFilterClear').hidden=!field.value;
  Array.prototype.forEach.call(list.querySelectorAll('[data-provider-row]'),function(row){
+  var key=row.getAttribute('data-provider-row');
+  if(filtering){
+   var match=providerMatchesFilter(row.getAttribute('data-provider-name'),key,query);
+   row.hidden=!match;if(match)count++;
+   return;
+  }
   var group=row.getAttribute('data-provider-group'),family=row.getAttribute('data-provider-family'),alternative=row.getAttribute('data-provider-alternative')==='true';
   var selectedRow=providerRows[selected],selectedFamily=selectedRow&&selectedRow.getAttribute('data-provider-family');
   var familySelected=family===selectedFamily;
   var categoryVisible=!!providerGroupExpanded[group]||familySelected;
-  row.hidden=!(categoryVisible&&(!alternative||providerFamilyExpanded[family]||row.getAttribute('data-provider-row')===selected));
+  row.hidden=!(categoryVisible&&(!alternative||providerFamilyExpanded[family]||key===selected));
  });
  Array.prototype.forEach.call(list.querySelectorAll('.providerFamilyHeader'),function(row){
   var family=row.getAttribute('data-provider-family'),group=row.getAttribute('data-provider-group'),selectedRow=providerRows[selected];
-  row.hidden=!(providerGroupExpanded[group]||(selectedRow&&selectedRow.getAttribute('data-provider-family')===family));
+  row.hidden=filtering||!(providerGroupExpanded[group]||(selectedRow&&selectedRow.getAttribute('data-provider-family')===family));
  });
+ Array.prototype.forEach.call(list.querySelectorAll('.providerGroupHeader'),function(row){row.hidden=filtering;});
+ var status=el('providerFilterStatus');status.hidden=!filtering;
+ status.textContent=filtering?(count===0?'Geen providers gevonden':count+' '+(count===1?'provider':'providers')+' gevonden'):'';
 }
+el('providerFilter').oninput=refreshProviderVisibility;
+el('providerFilter').onkeyup=refreshProviderVisibility;
+el('providerFilterClear').onclick=function(){
+ el('providerFilter').value='';refreshProviderVisibility();el('providerFilter').focus();
+};
 function layoutProviderList(){
  var list=el('providerList'),select=el('provider'),groups=Object.create(null),ranks=[];
  var type=current&&current.type==='series'?'tv':'movie',pref=el('subtitlePreference').value,target=providerTarget(),active=document.activeElement;
@@ -2207,7 +2243,7 @@ function renderProviderList(){
   if(old)fullNotes+='\n\nEerdere documentatie (niet opnieuw bevestigd):\n'+old.detail;
   notesBody.textContent=fullNotes;
   notes.appendChild(notesHeading);notes.appendChild(notesBody);li.appendChild(makeProviderUserNotes(opt.value,shortName));li.appendChild(notes);
-  li.setAttribute('data-provider-row',opt.value);providerRows[opt.value]=li;list.appendChild(li);
+  li.setAttribute('data-provider-row',opt.value);li.setAttribute('data-provider-name',shortName);providerRows[opt.value]=li;list.appendChild(li);
   b.title=fullNotes;
   b.onclick=function(){select.value=opt.value;select.onchange();};
  });
