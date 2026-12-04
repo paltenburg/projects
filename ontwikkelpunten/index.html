@@ -87,7 +87,7 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 #team-status,#transfer-status{font-size:14px;color:var(--danger);white-space:pre-wrap;overflow-wrap:anywhere}
 #transfer-text{font:13px/1.5 ui-monospace,monospace;min-height:260px}
 #upgrade{font-size:14px;color:var(--danger);margin:12px 0}
-@media(max-width:520px){li{flex-wrap:wrap}.item-text{flex:1;min-width:110px}.assignment{width:128px;max-width:40%}#add-form{flex-wrap:wrap}}
+
 #bulk-panel{margin:12px 0}
 #bulk-text,#bulk-server{width:100%;min-height:55vh;resize:vertical;font:15px/1.5 system-ui,sans-serif}
 #bulk-server{min-height:150px}
@@ -104,6 +104,30 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 #new-list{display:inline-flex;align-items:center;font-size:14px;color:inherit;text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 12px}
 #new-list:hover{background:var(--hover)}
 #login .toolbar button{font-size:14px}
+/* Narrow screens: give the description the full available width.
+   Assignees occupy a compact secondary line instead of squeezing the text. */
+@media(max-width:520px){
+  #app{padding:20px 10px}
+  #app header{gap:8px}
+  #app header h1{margin-bottom:5px}
+  #app header .muted{font-size:13px;line-height:1.4}
+  #add-form{margin:16px 0 12px;gap:6px;flex-wrap:nowrap}
+  #add-form .primary{padding:8px 10px;font-size:14px}
+  .toolbar{gap:6px;margin-bottom:12px}
+  .toolbar button,#new-list{font-size:12px;padding:5px 8px}
+  #filters{gap:5px;margin-bottom:12px}
+  #filters button{font-size:12px;padding:4px 9px}
+  .meta{font-size:11px;gap:4px}
+  li{display:grid;grid-template-columns:18px 26px minmax(0,1fr) 28px;grid-template-rows:auto auto;column-gap:4px;row-gap:0;padding:6px 5px;align-items:start;min-height:0}
+  li::before{grid-column:1;grid-row:1;align-self:start;line-height:34px;min-width:0;text-align:center;font-size:12px}
+  li .handle{grid-column:2;grid-row:1;width:26px;height:34px;font-size:20px}
+  li .item-text{grid-column:3;grid-row:1;width:100%;min-width:0;min-height:34px;padding:6px 2px;font-size:15px;line-height:1.4}
+  li .remove{grid-column:4;grid-row:1;width:28px;height:34px;font-size:20px}
+  li .assignment{grid-column:3;grid-row:2;justify-self:start;max-width:100%;min-width:0;width:auto;font-size:11px;margin:0 0 2px}
+  li .assignment summary{padding:2px 6px;line-height:1.45;max-width:100%;background:var(--hover);border-color:transparent;border-radius:5px;overflow-wrap:anywhere}
+  li .assignment-options{left:0;right:auto;min-width:min(170px,60vw);max-width:60vw;font-size:14px}
+  li.drag-ghost{grid-template-columns:18px 26px minmax(0,1fr) 28px}
+}
 </style>
 </head>
 <body>
@@ -117,7 +141,7 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
-<p class="build">v1.4.1 · 04-12-2026 16:11 CET</p>
+<p class="build">v1.4.2 · 04-12-2026 16:25 CET</p>
 </main>
 <main id="app" hidden>
 <header><div><h1>Ontwikkelpunten</h1><p class="muted">Eén gezamenlijke lijst. Sleep de punten in de gewenste volgorde.</p></div><button id="logout" type="button">Lijst sluiten</button></header>
@@ -145,7 +169,7 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 <div id="draft-recovery" hidden></div>
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Versleep via het handvat, of gebruik ↑ / ↓. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
-<p class="build">v1.4.1 · 04-12-2026 16:11 CET</p>
+<p class="build">v1.4.2 · 04-12-2026 16:25 CET</p>
 </main>
 <dialog id="team-dialog">
 <h2>Collega's beheren</h2>
