@@ -1325,6 +1325,7 @@ body[data-mode="cinema"][data-layout] .cineCalendarDay h3{font-size:15px;letter-
 <details id="cineRelated" hidden><summary>Ontdek verwante titels</summary><div id="cineRelatedContent"></div></details>
 <div id="providerArea">
 <h2 id="providerHeading">Providers</h2><p id="providerNetworkSummary"></p>
+<div id="providerPlatformControl" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;font-size:13px"><label for="providerPlatform">Platform:</label><select id="providerPlatform" style="font-size:13px;min-height:36px;padding:5px 9px"><option value="auto">Automatisch</option><option value="ps4">PlayStation 4</option><option value="ps5">PlayStation 5</option><option value="webos">LG webOS</option><option value="tizen">Samsung Tizen</option><option value="androidtv">Android / Google TV</option><option value="tv">Andere smart-tv</option><option value="xbox">Xbox</option><option value="android">Android</option><option value="ios">iOS / iPadOS</option><option value="windows">Windows</option><option value="mac">macOS</option><option value="linux">Linux</option><option value="chromeos">ChromeOS</option><option value="mobile">Andere mobiele browser</option><option value="other">Onbekend</option></select><span id="providerPlatformStatus" role="status"></span></div>
 <select id="provider" hidden aria-hidden="true" tabindex="-1"><option value="sh" selected>VidSrc.sh — beste praktijktest, minder reclame · ondertiteling: taalvolgorde</option><option value="binge">BingeAPI — claimt reclamevrij · ondertiteling: 1 taal</option><option value="vidfast">VidFast — meerdere servers, instelbare player · ondertiteling: 1 taal</option><option value="apiplayer">APIPlayer — HLS, automatische serverwisseling · ondertiteling: EN bevestigd</option><option value="pk">VidSrc.pk — meer reclame · ondertiteling: handmatig</option><option value="auto">AutoEmbed — API beschikbaar, kwaliteit onbekend · taalvoorkeur onbekend</option><option value="viduki">Viduki — uitgebreide player, AI-upscaling optioneel · taalvoorkeur onbekend</option><option value="primesrc">PrimeSrc — instelbare bronvolgorde · taalvoorkeur onbekend</option></select>
 <div id="providerFeedback" hidden>
  <p id="providerFeedbackLabel"></p>
@@ -1399,7 +1400,7 @@ body[data-mode="cinema"][data-layout] .cineCalendarDay h3{font-size:15px;letter-
 </section>
 <div id="providerNotesExportFooter"><a id="providerNotesExportLink" href="#providerNotesExportPanel" aria-expanded="false" aria-controls="providerNotesExportPanel">Dev: notities exporteren</a></div>
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="23" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 23 · Laatst gewijzigd: <time datetime="2026-12-04T21:10:50+01:00">04-12-2026 21:10</time></p>
+<p id="versionTimestamp" data-revision="24" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 24 · Laatst gewijzigd: <time datetime="2026-12-04T23:07:00+01:00">04-12-2026 23:07</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
@@ -2237,16 +2238,28 @@ function providerTarget(){
  return /^\d+$/.test(s)&&/^\d+$/.test(e)?current.id+':'+s+':'+e:'';
 }
 function providerFeedbackStats(key,target){
- var good=0,bad=0,value=0,reason='',seriesGood=0,otherGood=0,otherBad=0;
- var device=feedbackDevice(navigator.userAgent),series=target&&target.indexOf(':')>=0?target.split(':')[0]:'';
+ var good=0,bad=0,value=0,reason='',seriesGood=0,otherGood=0,otherBad=0,legacyGood=0,legacyBad=0;
+ var device=currentFeedbackDevice(),series=target&&target.indexOf(':')>=0?target.split(':')[0]:'';
  providerFeedbackRecords.forEach(function(r){
   if(r.key!==key)return;
-  if(r.device&&r.device!==device){if(r.value===1)otherGood++;else otherBad++;return;}
+  // Old records without a platform (or with generic mobile/TV/other) are not proof for a specific OS.
+  if(!r.device||r.device==='other'||r.device==='mobile'||r.device==='tv'){
+   if(r.value===1)legacyGood++;else legacyBad++;
+   // Still allow editing the exact feedback entry on a manually or automatically classified generic platform.
+   if(r.device===device&&r.target===target){value=r.value;reason=r.reason||(value===1?'good':'failed');}
+   return;
+  }
+  if(r.device!==device){if(r.value===1)otherGood++;else otherBad++;return;}
   if(r.value===1)good++;else bad++;
   if(series&&r.target.indexOf(series+':')===0&&r.target!==target&&r.value===1)seriesGood++;
-  if(r.target===target&&(!value||r.device===device)){value=r.value;reason=r.reason||(value===1?'good':'failed');}
+  if(r.target===target){value=r.value;reason=r.reason||(value===1?'good':'failed');}
  });
- return {good:good,bad:bad,value:value,reason:reason,seriesGood:seriesGood,otherGood:otherGood,otherBad:otherBad};
+ return {good:good,bad:bad,value:value,reason:reason,seriesGood:seriesGood,otherGood:otherGood,otherBad:otherBad,legacyGood:legacyGood,legacyBad:legacyBad};
+}
+function preciseFeedbackPlatform(device){return validFeedbackPlatform(device)&&['other','mobile','tv'].indexOf(device)<0;}
+function practicalPlatformSuccess(key,type,device){
+ // User-reported PS4 tests of series, not verified tests of movies or every episode.
+ return device==='ps4'&&type==='tv'&&(key==='audit_fmov'||key==='audit_flaxmovies');
 }
 var practicalProviderNotes={
  audit_fmov:{ps4:'Praktijktest: Grey’s Anatomy en Married with Children speelden af. Bij S13E15 is de montage anders dan bij FlaxMovies; bestandsnamen van ondertitels niet zichtbaar.'},
@@ -2258,7 +2271,7 @@ var practicalProviderNotes={
  apiplayer:{ps4:'Praktijktest: werkte niet.'},
  audit_cinejoy:{ps4:'Praktijktest: beveiligingscontrole mislukt.'}
 };
-function practicalNote(key){return practicalProviderNotes[key]&&practicalProviderNotes[key][feedbackDevice(navigator.userAgent)]||'';}
+function practicalNote(key){return practicalProviderNotes[key]&&practicalProviderNotes[key][currentFeedbackDevice()]||'';}
 function providerFeedbackInfo(){
  var key=el('provider').value,target=providerTarget(),area=el('providerFeedback');
  area.hidden=!current;
@@ -2275,34 +2288,64 @@ function providerFeedbackInfo(){
  var buttons={providerWorked:'good',providerMissing:'missing',providerFailed:'failed',providerSubtitleIssue:'subtitle'};
  Object.keys(buttons).forEach(function(id){el(id).setAttribute('aria-pressed',stats.reason===buttons[id]?'true':'false');});
  el('providerFeedbackClear').disabled=!stats.value;
- text(el('providerFeedbackStatus'),stats.good+' goed, '+stats.bad+' probleem op dit apparaattype. '+stats.otherGood+' goed, '+stats.otherBad+' probleem op andere apparaten. Oudere feedback zonder apparaattype telt algemeen mee.');
+ text(el('providerFeedbackStatus'),feedbackPlatformName(currentFeedbackDevice())+': '+stats.good+' goed, '+stats.bad+' probleem op dit specifieke platform. '+stats.otherGood+' goed, '+stats.otherBad+' probleem op andere specifieke platforms. '+stats.legacyGood+' goed, '+stats.legacyBad+' probleem met onbekend/algemeen platform (niet als platformbevestiging).');
 }
 // Public aggregate observations only. No IMDb IDs, episodes, notes, identifiers or raw user agents leave the browser.
 var sharedFeedbackUrl='https://mantledb.sh/v2/paltenburg-filmpje-feedback-20261204/votes';
 var sharedFeedbackIncrementUrl='https://mantledb.sh/v2/increment/paltenburg-filmpje-feedback-20261204/votes';
 // The hourly maintenance task replaces this snapshot with validated cumulative counts, never adds deltas twice.
 var sharedProviderFeedback={};
-function feedbackDevice(ua){
- ua=String(ua||'');
- if(/PlayStation 4|PS4/i.test(ua))return 'ps4';
- if(/PlayStation 5|PS5/i.test(ua))return 'ps5';
- if(/Web0S|webOS|Tizen|SMART-TV|SmartTV|HbbTV|NetCast/i.test(ua))return 'tv';
- if(/Windows/i.test(ua))return 'windows';
- if(/Android|iPhone|iPad/i.test(ua))return 'mobile';
+// Device classification is a hint, not proof of hardware. Manual override is local to this browser.
+var feedbackPlatformLabels={ps4:'PlayStation 4',ps5:'PlayStation 5',webos:'LG webOS',tizen:'Samsung Tizen',androidtv:'Android / Google TV',tv:'Smart-tv (systeem onbekend)',xbox:'Xbox',android:'Android',ios:'iOS / iPadOS',windows:'Windows',mac:'macOS',linux:'Linux',chromeos:'ChromeOS',mobile:'Mobiel (systeem onbekend)',other:'Onbekend platform'};
+function feedbackDevice(ua,platform,touch){
+ ua=String(ua||'');platform=String(platform||'');
+ if(/PlayStation\s*4|\bPS4\b/i.test(ua))return 'ps4';
+ if(/PlayStation\s*5|\bPS5\b/i.test(ua))return 'ps5';
+ if(/Xbox/i.test(ua))return 'xbox';
+ if(/Web[O0]S|NetCast/i.test(ua))return 'webos';
+ if(/Tizen/i.test(ua))return 'tizen';
+ if(/Android TV|Google TV|\bAFT[A-Z0-9]*\b|Android[^;)]*;[^)]*\b(?:BRAVIA|SHIELD|Chromecast|MiTV|MIBOX)\b/i.test(ua))return 'androidtv';
+ if(/SMART[- ]?TV|HbbTV|Viera|Roku|AppleTV|PlayStation/i.test(ua))return 'tv';
+ if(/iPhone|iPad|iPod/i.test(ua)||/iOS|iPadOS/i.test(platform)||(/Macintosh/i.test(ua)&&Number(touch)>1))return 'ios';
+ if(/Android/i.test(ua+' '+platform))return 'android';
+ if(/CrOS|Chrome OS/i.test(ua+' '+platform))return 'chromeos';
+ if(/Windows|Win32|Win64/i.test(ua+' '+platform))return 'windows';
+ if(/Macintosh|Mac OS X|macOS|MacIntel/i.test(ua+' '+platform))return 'mac';
+ if(/Linux|X11/i.test(ua+' '+platform))return 'linux';
+ if(/Mobile/i.test(ua))return 'mobile';
  return 'other';
 }
+function validFeedbackPlatform(value){return typeof value==='string'&&Object.prototype.hasOwnProperty.call(feedbackPlatformLabels,value);}
+function detectedFeedbackDevice(){return feedbackDevice(navigator.userAgent,(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform,navigator.maxTouchPoints);}
+var feedbackPlatformOverride='auto';
+try{var storedPlatform=localStorage.getItem('filmpje.feedbackPlatform.v1');if(validFeedbackPlatform(storedPlatform))feedbackPlatformOverride=storedPlatform;}catch(e){}
+function currentFeedbackDevice(){return feedbackPlatformOverride==='auto'?detectedFeedbackDevice():feedbackPlatformOverride;}
+function feedbackPlatformName(device){return validFeedbackPlatform(device)?feedbackPlatformLabels[device]:'Onbekend platform';}
+function renderFeedbackPlatform(){
+ var select=el('providerPlatform'),device=currentFeedbackDevice();
+ select.value=feedbackPlatformOverride;
+ text(el('providerPlatformStatus'),feedbackPlatformName(device)+(feedbackPlatformOverride==='auto'?' · automatisch gedetecteerd':' · handmatig ingesteld'));
+}
+el('providerPlatform').onchange=function(){
+ var value=this.value;feedbackPlatformOverride=validFeedbackPlatform(value)?value:'auto';
+ try{localStorage.setItem('filmpje.feedbackPlatform.v1',feedbackPlatformOverride);}catch(e){}
+ renderFeedbackPlatform();layoutProviderList();providerFeedbackInfo();
+};
 function sharedFeedbackField(key,device,value,reason){
- if(!/^[a-z0-9_]+$/.test(key)||!/^(ps4|ps5|tv|windows|mobile|other)$/.test(device)||!(value===1||value===-1))return '';
+ if(!/^[a-z0-9_]+$/.test(key)||!validFeedbackPlatform(device)||!(value===1||value===-1))return '';
  return key+'__'+device+'__'+(value===1?'good':/^(missing|failed|subtitle)$/.test(reason)?reason:'bad');
 }
-function sharedFeedbackSummary(key,device){
+function sharedPlatformStats(key,device){
  function count(value,reason){var n=sharedProviderFeedback[sharedFeedbackField(key,device,value,reason)];return typeof n==='number'&&isFinite(n)&&n>=0&&Math.floor(n)===n?n:0;}
- var good=count(1),bad=count(-1),missing=count(-1,'missing'),failed=count(-1,'failed'),subtitle=count(-1,'subtitle');
+ return {good:count(1),bad:count(-1),missing:count(-1,'missing'),failed:count(-1,'failed'),subtitle:count(-1,'subtitle')};
+}
+function sharedFeedbackSummary(key,device){
+ var stats=sharedPlatformStats(key,device),good=stats.good,bad=stats.bad,missing=stats.missing,failed=stats.failed,subtitle=stats.subtitle;
  if(!(good||bad||missing||failed||subtitle))return '';
- return 'Gedeelde feedback ('+device+'): '+good+' goed'+(missing?', '+missing+' titel ontbreekt':'')+(failed?', '+failed+' afspeelprobleem':'')+(subtitle?', '+subtitle+' ondertitelprobleem':'')+(bad?', '+bad+' overig probleem':'');
+ return 'Gedeelde feedback ('+feedbackPlatformName(device)+'): '+good+' goed'+(missing?', '+missing+' titel ontbreekt':'')+(failed?', '+failed+' afspeelprobleem':'')+(subtitle?', '+subtitle+' ondertitelprobleem':'')+(bad?', '+bad+' overig probleem':'');
 }
 function sendSharedFeedback(key,value,reason){
- var field=sharedFeedbackField(key,feedbackDevice(navigator.userAgent),value,reason);
+ var field=sharedFeedbackField(key,currentFeedbackDevice(),value,reason);
  if(!field)return;
  var status=el('providerFeedbackSharedStatus'),xhr=new XMLHttpRequest(),finished=false;
  function finish(ok){
@@ -2322,10 +2365,10 @@ function sendSharedFeedback(key,value,reason){
 try{el('shareProviderFeedback').checked=localStorage.getItem('filmpje.shareFeedback.v1')!=='0';}catch(e){}
 el('shareProviderFeedback').onchange=function(){try{localStorage.setItem('filmpje.shareFeedback.v1',this.checked?'1':'0');}catch(e){}};
 function setProviderFeedback(value,reason){
- var key=el('provider').value,target=providerTarget(),device=feedbackDevice(navigator.userAgent);
+ var key=el('provider').value,target=providerTarget(),device=currentFeedbackDevice();
  if(!target)return;
  var previous=providerFeedbackStats(key,target);
- providerFeedbackRecords=providerFeedbackRecords.filter(function(r){return r.key!==key||r.target!==target||(r.device&&r.device!==device);});
+ providerFeedbackRecords=providerFeedbackRecords.filter(function(r){return r.key!==key||r.target!==target||r.device!==device;});
  if(value)providerFeedbackRecords.push({key:key,target:target,value:value,reason:reason,device:device,at:Date.now()});
  providerFeedbackRecords=providerFeedbackRecords.slice(-500);
  var persisted=true;
@@ -2356,7 +2399,7 @@ function providerFamily(key,type){
 // Lexicographic ranking: ad evidence first, subtitle label count second.
 // Unknown ad burden is neither a clean result nor confirmed advertising.
 function providerRanking(key,type,pref,target){
- var r=measuredProviderAudit[key],stats=providerFeedbackStats(key,target);
+ var r=measuredProviderAudit[key],stats=providerFeedbackStats(key,target),device=currentFeedbackDevice(),shared=sharedPlatformStats(key,device),precise=preciseFeedbackPlatform(device),practice=practicalPlatformSuccess(key,type,device);
  var route=r?r[type==='tv'?1:0]:null;
  var group=key!=='audit_atlantic'&&[2,6,7,8].indexOf(route)>=0&&stats.value!==1&&stats.good<=stats.bad?'technical':'players';
  var adTier=1,adBurden=0,subtitleCount=0,languageScore=0;
@@ -2373,8 +2416,10 @@ function providerRanking(key,type,pref,target){
   langs.forEach(function(lang,i){if(lang==='nl'?nl:lang==='en'?en:false)languageScore+=i===0?2:1;});
  }
  var feedback=20*(stats.good-stats.bad)/(stats.good+stats.bad+3)+(stats.value===1?10:stats.value===-1?-10:0);
- var confirmed=stats.value===1?3:stats.value===-1?0:stats.seriesGood>0?2:stats.good>0?1:0;
- return {key:key,group:group,adTier:adTier,adBurden:adBurden,subtitleCount:subtitleCount,languageScore:languageScore,feedback:feedback,confirmed:confirmed,good:stats.good,bad:stats.bad,currentFeedback:stats.value,currentReason:stats.reason,seriesGood:stats.seriesGood,family:providerFamily(key,type)};
+ // Same-platform positive evidence outranks ordinary audit ranking. Generic/unknown device feedback is not a platform confirmation.
+ var confirmed=!precise||stats.value===-1?0:stats.value===1?5:stats.seriesGood>0?4:stats.good>0?3:practice?2:shared.good>0?1:0;
+ var platformScore=(shared.good-shared.failed-shared.bad)/(shared.good+shared.failed+shared.bad+3);
+ return {key:key,group:group,adTier:adTier,adBurden:adBurden,subtitleCount:subtitleCount,languageScore:languageScore,feedback:feedback,confirmed:confirmed,platformScore:platformScore,practice:practice,sharedGood:shared.good,good:stats.good,bad:stats.bad,currentFeedback:stats.value,currentReason:stats.reason,seriesGood:stats.seriesGood,family:providerFamily(key,type)};
 }
 // Group only measured relationships; partial upstream overlap alone is not enough.
 var providerFamilyLabels={
@@ -2405,7 +2450,7 @@ function partitionProviderRanks(ranks,selected){
   else remaining.push(rank);
  });
  confirmed.sort(function(a,b){
-  return b.confirmed-a.confirmed||b.feedback-a.feedback||compareProviderRanks(a,b);
+  return b.confirmed-a.confirmed||b.feedback-a.feedback||b.platformScore-a.platformScore||compareProviderRanks(a,b);
  });
  return {pinned:pinned,confirmed:confirmed,remaining:remaining};
 }
@@ -2471,9 +2516,9 @@ function layoutProviderList(){
   rank.index=i;ranks.push(rank);refreshProviderPlainSummary(providerRows[key],key,type);
   var practice=providerRows[key].querySelector('[data-practical-note]');if(practice){practice.textContent=practicalNote(key);practice.hidden=!practice.textContent;}
   var sharedLabel=providerRows[key].querySelector('[data-shared-feedback-summary]');
-  if(sharedLabel){sharedLabel.textContent=sharedFeedbackSummary(key,feedbackDevice(navigator.userAgent));sharedLabel.hidden=!sharedLabel.textContent;}
+  if(sharedLabel){sharedLabel.textContent=sharedFeedbackSummary(key,currentFeedbackDevice());sharedLabel.hidden=!sharedLabel.textContent;}
   var feedbackLabel=providerRows[key].querySelector('[data-provider-feedback-summary]');
-  if(feedbackLabel){feedbackLabel.hidden=!(rank.good||rank.bad);feedbackLabel.textContent=rank.currentFeedback===1?'Werkt voor deze titel/aflevering':rank.currentFeedback===-1?({missing:'Titel ontbreekt',subtitle:'Ondertitelprobleem',failed:'Afspeelprobleem'}[rank.currentReason]||'Probleem')+' bij deze titel/aflevering':rank.seriesGood?rank.seriesGood+' keer goed bij dezelfde serie':rank.good+' keer goed, '+rank.bad+' keer probleem bij andere tests';}
+  if(feedbackLabel){feedbackLabel.hidden=!(rank.good||rank.bad||rank.currentFeedback);feedbackLabel.textContent=rank.currentFeedback===1?'Eigen positieve feedback voor deze titel/aflevering':rank.currentFeedback===-1?({missing:'Titel ontbreekt',subtitle:'Ondertitelprobleem',failed:'Afspeelprobleem'}[rank.currentReason]||'Probleem')+' bij deze titel/aflevering':rank.seriesGood?rank.seriesGood+' keer goed bij dezelfde serie':rank.good+' keer goed, '+rank.bad+' keer probleem bij andere tests op dit platform';}
  }
  var ordered=partitionProviderRanks(ranks,select.value),families=groupProviderRanks(ordered.remaining);
  families.forEach(function(family){
@@ -2494,7 +2539,7 @@ function layoutProviderList(){
  if(ordered.confirmed.length){
   var confirmedHead=document.createElement('li');
   confirmedHead.className='providerGroupHeader';
-  confirmedHead.textContent='Werkt volgens eigen feedback ('+ordered.confirmed.length+')';
+  confirmedHead.textContent='Positieve praktijktests op '+feedbackPlatformName(currentFeedbackDevice())+' ('+ordered.confirmed.length+')';
   list.appendChild(confirmedHead);
   ordered.confirmed.forEach(function(rank){appendPromoted(rank,'confirmed');});
  }
@@ -2664,7 +2709,8 @@ function renderProviderList(){
  empty(list);providerRows=Object.create(null);providerNotePanels=Object.create(null);
  var movieLoaded=0,tvLoaded=0;
  Object.keys(measuredProviderAudit).forEach(function(k){var r=measuredProviderAudit[k];if(r[0]===0)movieLoaded++;if(r[1]===0)tvLoaded++;});
- text(el('providerNetworkSummary'),'Geselecteerde speler eerst, daarna positieve feedback voor deze titel, dezelfde serie en andere titels op dit apparaattype. Overige: Atlantic, daarna zo min mogelijk reclame en pop-ups, dan het aantal aangetroffen ondertitels.');
+ renderFeedbackPlatform();
+ text(el('providerNetworkSummary'),'Geselecteerde speler eerst, daarna positieve feedback op dit specifieke platform: huidige titel, dezelfde serie, andere titels, bekende praktijktests en gedeelde feedback. Overige: Atlantic, daarna zo min mogelijk reclame en pop-ups, dan het aantal aangetroffen ondertitels. Eerder succes is geen garantie voor de huidige titel.');
  text(el('providerCatalogueText'),providerCatalogueEvidence+'\n\nDe spelers zijn op één film en één aflevering onderzocht. Er is niet daadwerkelijk afgespeeld. Steekproef: Fight Club (film), Married… with Children S1E1 (serie). Windows/Chromium; video, manifesten, DRM, ondertitelbestanden en niet-GET/HEAD-verkeer geblokkeerd. Geen afspeeltest; reclame tijdens playback niet gemeten. HTTP-status, DNS, scripts en hosts zijn geen onafhankelijkheidsbewijs. De auditgegevens zijn een momentopname, de titelchecks hieronder zijn live.');
  Array.prototype.forEach.call(select.options,function(opt){
   var li=document.createElement('li'),b=document.createElement('button');
@@ -4471,7 +4517,7 @@ function mirrorValidate(name,raw){
  }else if(name==='providers'){
   if(!mirrorObject(val)||Object.keys(val).some(function(k){return !/^(movie|series):tt\d+$/.test(k)||typeof val[k]!=='string'||!/^[a-z0-9_]+$/.test(val[k]);}))throw new Error('Ongeldige providervoorkeuren');
  }else if(name==='feedback'){
-  if(!Array.isArray(val)||val.some(function(r){return !r||typeof r.key!=='string'||!/^[a-z0-9_]+$/.test(r.key)||typeof r.target!=='string'||!/^tt\d+(?::\d+:\d+)?$/.test(r.target)||(r.value!==1&&r.value!==-1)||typeof r.at!=='number'||!isFinite(r.at)||(r.device&&!/^(ps4|ps5|tv|windows|mobile|other)$/.test(r.device))||(r.reason&&!/^(good|missing|failed|subtitle)$/.test(r.reason));}))throw new Error('Ongeldige feedback');
+  if(!Array.isArray(val)||val.some(function(r){return !r||typeof r.key!=='string'||!/^[a-z0-9_]+$/.test(r.key)||typeof r.target!=='string'||!/^tt\d+(?::\d+:\d+)?$/.test(r.target)||(r.value!==1&&r.value!==-1)||typeof r.at!=='number'||!isFinite(r.at)||(r.device&&!validFeedbackPlatform(r.device))||(r.reason&&!/^(good|missing|failed|subtitle)$/.test(r.reason));}))throw new Error('Ongeldige feedback');
   val=val.slice(-500);
  }else if(name==='notes'){
   if(!mirrorObject(val))throw new Error('Ongeldige notities');
