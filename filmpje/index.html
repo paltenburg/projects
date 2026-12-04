@@ -1325,6 +1325,7 @@ body[data-mode="cinema"][data-layout] .cineCalendarDay h3{font-size:15px;letter-
 <details id="cineRelated" hidden><summary>Ontdek verwante titels</summary><div id="cineRelatedContent"></div></details>
 <div id="providerArea">
 <h2 id="providerHeading">Providers</h2><p id="providerNetworkSummary"></p>
+<div id="providerAutoControl" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;font-size:13px"><button id="providerAutoChoose" type="button" style="min-height:36px;font-size:13px;padding:5px 9px">Automatisch kiezen</button><span id="providerAutoStatus" role="status" aria-live="polite"></span></div>
 <div id="providerPlatformControl" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;font-size:13px"><label for="providerPlatform">Platform:</label><select id="providerPlatform" style="font-size:13px;min-height:36px;padding:5px 9px"><option value="auto">Automatisch</option><option value="ps4">PlayStation 4</option><option value="ps5">PlayStation 5</option><option value="webos">LG webOS</option><option value="tizen">Samsung Tizen</option><option value="androidtv">Android / Google TV</option><option value="tv">Andere smart-tv</option><option value="xbox">Xbox</option><option value="android">Android</option><option value="ios">iOS / iPadOS</option><option value="windows">Windows</option><option value="mac">macOS</option><option value="linux">Linux</option><option value="chromeos">ChromeOS</option><option value="mobile">Andere mobiele browser</option><option value="other">Onbekend</option></select><span id="providerPlatformStatus" role="status"></span></div>
 <details id="providerCapabilities" style="font-size:13px;margin:0 0 12px"><summary>Browsercapaciteiten · compatibiliteit</summary><p id="providerCapabilitySummary"></p><pre id="providerCapabilityDetails" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit"></pre><small>Browserclaims zijn geen afspeeltest. Feedback over gelijke of vergelijkbare capaciteiten telt zwaarder dan het apparaatmerk. Geen volledige user-agent online gedeeld.</small></details>
 <select id="provider" hidden aria-hidden="true" tabindex="-1"><option value="sh" selected>VidSrc.sh — beste praktijktest, minder reclame · ondertiteling: taalvolgorde</option><option value="binge">BingeAPI — claimt reclamevrij · ondertiteling: 1 taal</option><option value="vidfast">VidFast — meerdere servers, instelbare player · ondertiteling: 1 taal</option><option value="apiplayer">APIPlayer — HLS, automatische serverwisseling · ondertiteling: EN bevestigd</option><option value="pk">VidSrc.pk — meer reclame · ondertiteling: handmatig</option><option value="auto">AutoEmbed — API beschikbaar, kwaliteit onbekend · taalvoorkeur onbekend</option><option value="viduki">Viduki — uitgebreide player, AI-upscaling optioneel · taalvoorkeur onbekend</option><option value="primesrc">PrimeSrc — instelbare bronvolgorde · taalvoorkeur onbekend</option></select>
@@ -1401,7 +1402,7 @@ body[data-mode="cinema"][data-layout] .cineCalendarDay h3{font-size:15px;letter-
 </section>
 <div id="providerNotesExportFooter"><a id="providerNotesExportLink" href="#providerNotesExportPanel" aria-expanded="false" aria-controls="providerNotesExportPanel">Dev: notities exporteren</a></div>
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="26" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 26 · Laatst gewijzigd: <time datetime="2026-12-04T23:18:37+01:00">04-12-2026 23:18</time></p>
+<p id="versionTimestamp" data-revision="27" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 27 · Laatst gewijzigd: <time datetime="2026-12-04T23:30:51+01:00">04-12-2026 23:30</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
@@ -2091,6 +2092,7 @@ function playAudited(provider,type,season,episode){
 // Restoring a saved title preference never replaces the global fallback.
 var providerLastKey='filmpje.provider.v2',providerTitleKey='filmpje.providerByTitle.v1';
 var lastChosenProvider=el('provider').value,providerByTitle=Object.create(null);
+var providerSelectionTarget='',providerSelectionLock='',providerAutoChecking=false;
 function parseProviderPreferences(raw){
  var result=Object.create(null);
  try{
@@ -2125,6 +2127,7 @@ try{providerByTitle=parseProviderPreferences(localStorage.getItem(providerTitleK
 el('provider').value=preferredProvider(null);
 function rememberProviderChoice(key,title){
  if(!providerExists(key))return;
+ lockProviderSelection('handmatig');
  lastChosenProvider=key;
  var titleKey=titleProviderKey(title);
  if(titleKey)providerByTitle[titleKey]=key;
@@ -2132,6 +2135,7 @@ function rememberProviderChoice(key,title){
  if(titleKey){try{localStorage.setItem(providerTitleKey,JSON.stringify(providerByTitle));}catch(e){}}
 }
 function restoreTitleProvider(){
+ providerSelectionTarget='';providerSelectionLock='';
  el('provider').value=preferredProvider(current);
  syncProviderList();updateSubtitleSupport();
 }
@@ -2331,7 +2335,7 @@ function renderFeedbackPlatform(){
 el('providerPlatform').onchange=function(){
  var value=this.value;feedbackPlatformOverride=validFeedbackPlatform(value)?value:'auto';
  try{localStorage.setItem('filmpje.feedbackPlatform.v1',feedbackPlatformOverride);}catch(e){}
- renderFeedbackPlatform();layoutProviderList();providerFeedbackInfo();
+ renderFeedbackPlatform();if(!autoSelectProvider())layoutProviderList();providerFeedbackInfo();
 };
 
 // Versioned feature profile; 0=no support reported, 1=support reported, 2=unknown.
@@ -2533,7 +2537,7 @@ function providerRanking(key,type,pref,target){
  var compatibility=capabilityRankEvidence(key,type,target),confirmed=compatibility.tier;
  var platformScore=compatibility.score;
  if(confirmed>0)group='players';
- return {key:key,group:group,adTier:adTier,adBurden:adBurden,subtitleCount:subtitleCount,languageScore:languageScore,feedback:feedback,confirmed:confirmed,platformScore:platformScore,capabilityLabel:compatibility.label,capabilityBlocked:compatibility.blocked,capabilityShared:compatibility.shared,practice:practice,sharedGood:shared.good,good:stats.good,bad:stats.bad,currentFeedback:stats.value,currentReason:stats.reason,seriesGood:stats.seriesGood,family:providerFamily(key,type)};
+ return {key:key,group:group,adTier:adTier,adBurden:adBurden,subtitleCount:subtitleCount,languageScore:languageScore,feedback:feedback,confirmed:confirmed,platformScore:platformScore,capabilityLabel:compatibility.label,capabilityBlocked:compatibility.blocked,capabilityShared:compatibility.shared,capabilityLocal:compatibility.local,practice:practice,sharedGood:shared.good,good:stats.good,bad:stats.bad,currentFeedback:stats.value,currentReason:stats.reason,seriesGood:stats.seriesGood,family:providerFamily(key,type)};
 }
 // Group only measured relationships; partial upstream overlap alone is not enough.
 var providerFamilyLabels={
@@ -2569,6 +2573,86 @@ function partitionProviderRanks(ranks,selected){
  });
  return {pinned:pinned,confirmed:confirmed,remaining:remaining};
 }
+
+// Automatic selection considers compatibility and title evidence independently.
+// A catalogue hit is not a playback test. Never infer title availability from generic browser feedback.
+function providerTitleEvidence(key,target,type){
+ var exact=null,seriesGood=0,series=type==='tv'&&target?target.split(':')[0]:'';
+ providerFeedbackRecords.forEach(function(r){
+  if(r.key!==key)return;
+  if(r.target===target&&(r.value===1||r.reason==='missing')){
+   if(!exact||r.at>exact.at||(r.at===exact.at&&r.reason==='missing'))exact=r;
+  }else if(series&&r.target.indexOf(series+':')===0&&r.value===1)seriesGood++;
+ });
+ var live=providerLiveStatus[key],state=live?live.state:'unknown';
+ var exactGood=!!(exact&&exact.value===1),exactMissing=!!(exact&&exact.reason==='missing'),catalogueGood=state==='available',catalogueMissing=state==='missing';
+ var conflict=(catalogueGood&&exactMissing)||(catalogueMissing&&exactGood);
+ return {level:exactGood?3:catalogueGood?2:seriesGood?1:0,missing:exactMissing||catalogueMissing,conflict:conflict,exactGood:exactGood,catalogueGood:catalogueGood,seriesGood:seriesGood};
+}
+function providerSelectionCandidate(rank,evidence,specific,last){
+ var local=rank.capabilityLocal||{},shared=rank.capabilityShared||{};
+ var strongSuccess=(local.exactGood||0)+(shared.exactGood||0);
+ var strongFailure=(local.exactFailed||0)+(shared.exactFailed||0);
+ var knownCompatible=rank.confirmed>0&&!rank.capabilityBlocked;
+ var weakCompatibility=knownCompatible&&strongFailure>strongSuccess&&strongFailure>0;
+ var negativeOnly=strongFailure>0&&!strongSuccess;
+ var avoid=rank.capabilityBlocked||evidence.missing?2:negativeOnly?1:0;
+ var level=knownCompatible&&evidence.level>=2?5:knownCompatible&&evidence.level===1?4:knownCompatible?3:evidence.level>=2?2:evidence.level===1?1:0;
+ if(weakCompatibility)level=Math.max(0,level-1);
+ var preference=rank.key===specific?2:rank.key===last?1:0;
+ return {rank:rank,evidence:evidence,avoid:avoid,level:level,preference:preference,knownCompatible:knownCompatible};
+}
+function compareAutomaticCandidates(a,b){
+ return a.avoid-b.avoid||b.level-a.level||b.evidence.level-a.evidence.level||
+  b.rank.confirmed-a.rank.confirmed||
+  b.preference-a.preference||b.rank.platformScore-a.rank.platformScore||compareProviderRanks(a.rank,b.rank);
+}
+function pickAutomaticProvider(ranks,titleEvidence,specific,last){
+ var list=ranks.map(function(r){return providerSelectionCandidate(r,titleEvidence[r.key]||{level:0,missing:false},specific,last);});
+ list.sort(compareAutomaticCandidates);
+ // Do not automatically choose a provider contradicted by title-specific negative evidence.
+ return list.length&&list[0].avoid<2?list[0]:null;
+}
+function providerSelectionName(key){
+ var options=el('provider').options;for(var i=0;i<options.length;i++)if(options[i].value===key)return options[i].textContent.split(' — ')[0];return key;
+}
+function lockProviderSelection(reason){
+ var target=providerTarget();if(!target)return;
+ providerSelectionTarget=target;
+ if(reason==='handmatig'||!providerSelectionLock)providerSelectionLock=reason;
+ text(el('providerAutoStatus'),(providerSelectionLock==='handmatig'?'Handmatig gekozen':'Keuze vastgezet na afspeelverzoek')+' · '+providerSelectionName(el('provider').value));
+}
+function autoSelectProvider(){
+ var target=providerTarget();
+ if(!target){el('providerAutoChoose').disabled=true;text(el('providerAutoStatus'),'');return false;}
+ el('providerAutoChoose').disabled=false;
+ if(providerSelectionTarget!==target){providerSelectionTarget=target;providerSelectionLock='';}
+ if(providerSelectionLock||lastPlayerUrl||pendingPlayerWindow)return false;
+ var type=current.type==='series'?'tv':'movie',pref=el('subtitlePreference').value,opts=el('provider').options,ranks=[],evidence=Object.create(null);
+ for(var i=0;i<opts.length;i++){
+  var key=opts[i].value,r=providerRanking(key,type,pref,target);r.index=i;ranks.push(r);evidence[key]=providerTitleEvidence(key,target,type);
+ }
+ var specific=providerByTitle[titleProviderKey(current)]||'',candidate=pickAutomaticProvider(ranks,evidence,specific,lastChosenProvider);
+ if(!candidate){text(el('providerAutoStatus'),'Geen geschikte automatische keuze op basis van de bekende gegevens. Kies handmatig.');return false;}
+ var key=candidate.rank.key,reason=candidate.knownCompatible?'Positieve compatibiliteitsfeedback':'Browsercompatibiliteit niet bevestigd';
+ if(candidate.evidence.exactGood)reason+=' · eerder positief voor deze titel/aflevering';
+ else if(candidate.evidence.catalogueGood)reason+=' · titel in catalogus gevonden';
+ else if(candidate.evidence.seriesGood)reason+=' · andere aflevering eerder positief';
+ else reason+=' · titelbeschikbaarheid onbekend';
+ if(candidate.avoid===1)reason+=' · eerdere afspeelproblemen gemeld';
+ if(candidate.preference===2)reason+=' · onthouden titelvoorkeur';
+ if(providerAutoChecking)reason+=' · voorlopige keuze, titelcontrole loopt';
+ text(el('providerAutoStatus'),'Auto: '+providerSelectionName(key)+' · '+reason);
+ if(el('provider').value===key)return false;
+ // No onchange: an automatic recommendation must never overwrite manually remembered preferences.
+ el('provider').value=key;syncProviderList();updateSubtitleSupport();return true;
+}
+el('providerAutoChoose').onclick=function(){
+ if(!providerTarget())return;
+ // Explicitly returning to automatic mode is a new selection, not autoplay.
+ stop();providerSelectionLock='';providerSelectionTarget=providerTarget();autoSelectProvider();
+};
+
 function groupProviderRanks(ranks){
  var families=Object.create(null),out=[];
  ranks.forEach(function(rank){
@@ -2825,7 +2909,7 @@ function renderProviderList(){
  var movieLoaded=0,tvLoaded=0;
  Object.keys(measuredProviderAudit).forEach(function(k){var r=measuredProviderAudit[k];if(r[0]===0)movieLoaded++;if(r[1]===0)tvLoaded++;});
  renderFeedbackPlatform();renderBrowserCapabilities();
- text(el('providerNetworkSummary'),'Geselecteerde speler eerst. Daarna positieve feedback op gelijke browsercapaciteiten (huidige titel, serie, andere titels), vergelijkbare capaciteiten en oude platformtests. Daarna auditvolgorde: Atlantic, reclame/pop-ups, ondertitels. Geen afspeelgarantie.');
+ text(el('providerNetworkSummary'),'Automatische keuze combineert browsercapaciteiten en titelbeschikbaarheid. De geselecteerde speler staat bovenaan; handmatig kiezen zet de keuze vast voor deze titel/aflevering. Overige rangorde: compatibiliteitsfeedback, reclame/pop-ups en ondertitels. Geen afspeelgarantie.');
  text(el('providerCatalogueText'),providerCatalogueEvidence+'\n\nDe spelers zijn op één film en één aflevering onderzocht. Er is niet daadwerkelijk afgespeeld. Steekproef: Fight Club (film), Married… with Children S1E1 (serie). Windows/Chromium; video, manifesten, DRM, ondertitelbestanden en niet-GET/HEAD-verkeer geblokkeerd. Geen afspeeltest; reclame tijdens playback niet gemeten. HTTP-status, DNS, scripts en hosts zijn geen onafhankelijkheidsbewijs. De auditgegevens zijn een momentopname, de titelchecks hieronder zijn live.');
  Array.prototype.forEach.call(select.options,function(opt){
   var li=document.createElement('li'),b=document.createElement('button');
@@ -2938,7 +3022,9 @@ function resetAvailability(){
  }
  providerLiveStatus=Object.create(null);
  text(el('availabilityStatus'),'');
- layoutProviderList();providerFeedbackInfo();
+ var target=providerTarget();if(providerSelectionTarget!==target){providerSelectionTarget=target;providerSelectionLock='';}
+ providerAutoChecking=!!target;
+ if(!autoSelectProvider())layoutProviderList();providerFeedbackInfo();
  if(current&&!el('play').disabled)checkAvailability();
 }
 function checkAvailability(){
@@ -2948,7 +3034,7 @@ function checkAvailability(){
  if(!/^tt\d+$/.test(id)||type==='tv'&&(!/^\d+$/.test(season)||!/^\d+$/.test(episode)))return;
  var token=++availabilityToken,path=type+'/'+id;
  if(type==='tv')path+='/'+season+'/'+episode;
- var opts=el('provider').options,entries=[],pending=0;
+ var opts=el('provider').options,entries=[],pending=0,starting=true;
  function summary(){
   var available=0,missing=0,unknown=0;
   for(var i=0;i<entries.length;i++){
@@ -2957,8 +3043,7 @@ function checkAvailability(){
    else if(entries[i].state!=='pending')unknown++;
   }
   text(el('availabilityStatus'),pending?'Titelcontrole bezig…':available||missing?'Titel gevonden bij '+available+' spelers; niet gevonden bij '+missing+'. Voor overige spelers onbekend.':'');
-  layoutProviderList();
-
+  if(!starting&&pending===0){providerAutoChecking=false;if(!autoSelectProvider())layoutProviderList();}
  }
  function status(entry,state,label){
   entry.state=state;providerLiveStatus[entry.key]={state:state,label:label};
@@ -2989,7 +3074,7 @@ function checkAvailability(){
   else status(entry,'unknown','Niet vooraf te controleren');
  })(opts[i]);
  probeProviders(type,id,season,episode,entries,request,status);
- summary();
+ starting=false;summary();
 }
 function probeProviders(type,id,season,episode,entries,request,status,summaryOnly){
  var path=type+'/'+id;
@@ -3757,7 +3842,8 @@ function showHome(push){
  if(push&&!wasHome)writeNav('home');
 }
 el('play').onclick=function(){
- if(!current)return;
+ if(!current||el('play').disabled)return;
+ lockProviderSelection('afspeelverzoek');
  var provider=el('provider').value;
  var type=current.type==='movie'?'movie':'tv';
  var season=el('season').value, episode=el('episode').value;
@@ -4685,9 +4771,7 @@ function mirrorRefresh(changes){
  if(changes.search){searchHistory=mirrorParse(mirrorValue('search'),[]);renderSearchHistory();cineUpdatePersonal();}
  if(changes.lastProvider)lastChosenProvider=mirrorValue('lastProvider');
  if(changes.providers)providerByTitle=parseProviderPreferences(mirrorValue('providers'));
- if(changes.lastProvider||changes.providers){
-  var nextProvider=preferredProvider(current);if(el('provider').value!==nextProvider){stop();el('provider').value=nextProvider;}
- }
+ if((changes.lastProvider||changes.providers)&&!current)el('provider').value=preferredProvider(null);
  if(changes.feedback)providerFeedbackRecords=mirrorParse(mirrorValue('feedback'),[]);
  if(changes.notes){
   providerUserNotes=parseProviderUserNotes(mirrorValue('notes'));
@@ -4708,7 +4792,7 @@ function mirrorRefresh(changes){
    restoreNavigation(state);
   }
  }
- if(changes.lastProvider||changes.providers||changes.feedback||changes.groups||changes.subtitles){syncProviderList();updateSubtitleSupport();}
+ if(changes.lastProvider||changes.providers||changes.feedback||changes.groups||changes.subtitles){if(!autoSelectProvider()){syncProviderList();updateSubtitleSupport();}}
 }
 function mirrorApply(data){
  var changes={},before={};
