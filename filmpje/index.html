@@ -1326,12 +1326,13 @@ body[data-mode="cinema"][data-layout] .cineCalendarDay h3{font-size:15px;letter-
 <div id="providerArea">
 <h2 id="providerHeading">Providers</h2><p id="providerNetworkSummary"></p>
 <div id="providerPlatformControl" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;font-size:13px"><label for="providerPlatform">Platform:</label><select id="providerPlatform" style="font-size:13px;min-height:36px;padding:5px 9px"><option value="auto">Automatisch</option><option value="ps4">PlayStation 4</option><option value="ps5">PlayStation 5</option><option value="webos">LG webOS</option><option value="tizen">Samsung Tizen</option><option value="androidtv">Android / Google TV</option><option value="tv">Andere smart-tv</option><option value="xbox">Xbox</option><option value="android">Android</option><option value="ios">iOS / iPadOS</option><option value="windows">Windows</option><option value="mac">macOS</option><option value="linux">Linux</option><option value="chromeos">ChromeOS</option><option value="mobile">Andere mobiele browser</option><option value="other">Onbekend</option></select><span id="providerPlatformStatus" role="status"></span></div>
+<details id="providerCapabilities" style="font-size:13px;margin:0 0 12px"><summary>Browsercapaciteiten · compatibiliteit</summary><p id="providerCapabilitySummary"></p><pre id="providerCapabilityDetails" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit"></pre><small>Browserclaims zijn geen afspeeltest. Feedback over gelijke of vergelijkbare capaciteiten telt zwaarder dan het apparaatmerk. Geen volledige user-agent online gedeeld.</small></details>
 <select id="provider" hidden aria-hidden="true" tabindex="-1"><option value="sh" selected>VidSrc.sh — beste praktijktest, minder reclame · ondertiteling: taalvolgorde</option><option value="binge">BingeAPI — claimt reclamevrij · ondertiteling: 1 taal</option><option value="vidfast">VidFast — meerdere servers, instelbare player · ondertiteling: 1 taal</option><option value="apiplayer">APIPlayer — HLS, automatische serverwisseling · ondertiteling: EN bevestigd</option><option value="pk">VidSrc.pk — meer reclame · ondertiteling: handmatig</option><option value="auto">AutoEmbed — API beschikbaar, kwaliteit onbekend · taalvoorkeur onbekend</option><option value="viduki">Viduki — uitgebreide player, AI-upscaling optioneel · taalvoorkeur onbekend</option><option value="primesrc">PrimeSrc — instelbare bronvolgorde · taalvoorkeur onbekend</option></select>
 <div id="providerFeedback" hidden>
  <p id="providerFeedbackLabel"></p>
  <div id="providerFeedbackButtons"><button id="providerWorked" type="button" aria-pressed="false">Werkt goed</button><button id="providerMissing" type="button" aria-pressed="false">Titel ontbreekt</button><button id="providerFailed" type="button" aria-pressed="false">Afspeelprobleem</button><button id="providerSubtitleIssue" type="button" aria-pressed="false">Ondertitelprobleem</button><button id="providerFeedbackClear" type="button">Wis oordeel</button></div>
  <small id="providerFeedbackStatus" role="status"></small>
- <label style="display:block;margin:6px 0;font-size:12px"><input type="checkbox" id="shareProviderFeedback" checked> Deel beoordeling online voor verbetering van Filmpje (provider, apparaattype en soort beoordeling; geen titel of kijkgeschiedenis). De telling is openbaar; de opslagdienst ontvangt je IP-adres.</label>
+ <label style="display:block;margin:6px 0;font-size:12px"><input type="checkbox" id="shareProviderFeedback" checked> Deel beoordeling online voor verbetering van Filmpje (provider, compact browsercapaciteitsprofiel (of platform als detectie niet lukt) en soort beoordeling; geen titel, kijkgeschiedenis of volledige user-agent). De telling is openbaar; de opslagdienst ontvangt je IP-adres.</label>
  <small id="providerFeedbackSharedStatus" role="status" aria-live="polite"></small>
 </div>
 <div id="providerFilterBar">
@@ -1400,7 +1401,7 @@ body[data-mode="cinema"][data-layout] .cineCalendarDay h3{font-size:15px;letter-
 </section>
 <div id="providerNotesExportFooter"><a id="providerNotesExportLink" href="#providerNotesExportPanel" aria-expanded="false" aria-controls="providerNotesExportPanel">Dev: notities exporteren</a></div>
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="24" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 24 · Laatst gewijzigd: <time datetime="2026-12-04T23:07:00+01:00">04-12-2026 23:07</time></p>
+<p id="versionTimestamp" data-revision="25" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 25 · Laatst gewijzigd: <time datetime="2026-12-04T23:10:56+01:00">04-12-2026 23:10</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
@@ -2283,12 +2284,12 @@ function providerFeedbackInfo(){
   el('providerFeedbackClear').disabled=true;text(el('providerFeedbackStatus'),'');return;
  }
  var opt=el('provider').options[el('provider').selectedIndex],name=opt?opt.textContent.split(' — ')[0]:key;
- var stats=providerFeedbackStats(key,target);
+ var stats=capabilityFeedbackStats(key,target);
  text(el('providerFeedbackLabel'),'Hoe werkte '+name+' voor deze '+(current.type==='movie'?'film':'aflevering')+'?');
  var buttons={providerWorked:'good',providerMissing:'missing',providerFailed:'failed',providerSubtitleIssue:'subtitle'};
  Object.keys(buttons).forEach(function(id){el(id).setAttribute('aria-pressed',stats.reason===buttons[id]?'true':'false');});
- el('providerFeedbackClear').disabled=!stats.value;
- text(el('providerFeedbackStatus'),feedbackPlatformName(currentFeedbackDevice())+': '+stats.good+' goed, '+stats.bad+' probleem op dit specifieke platform. '+stats.otherGood+' goed, '+stats.otherBad+' probleem op andere specifieke platforms. '+stats.legacyGood+' goed, '+stats.legacyBad+' probleem met onbekend/algemeen platform (niet als platformbevestiging).');
+ el('providerFeedbackClear').disabled=!(stats.editable||stats.oldEditable);
+ text(el('providerFeedbackStatus'),'Gelijk capaciteitsprofiel: '+stats.exactGood+' goed, '+stats.exactFailed+' afspeelprobleem. Vergelijkbaar profiel: '+stats.nearGood+' goed. Oude feedback op dit platform: '+stats.legacyGood+' goed, '+stats.legacyBad+' probleem. '+(stats.oldEditable&&!stats.editable?'Voor deze titel bestaat oude feedback zonder capaciteitsprofiel.':''));
 }
 // Public aggregate observations only. No IMDb IDs, episodes, notes, identifiers or raw user agents leave the browser.
 var sharedFeedbackUrl='https://mantledb.sh/v2/paltenburg-filmpje-feedback-20261204/votes';
@@ -2331,8 +2332,118 @@ el('providerPlatform').onchange=function(){
  try{localStorage.setItem('filmpje.feedbackPlatform.v1',feedbackPlatformOverride);}catch(e){}
  renderFeedbackPlatform();layoutProviderList();providerFeedbackInfo();
 };
+
+// Versioned feature profile; 0=no support reported, 1=support reported, 2=unknown.
+// Stable ordering. Do not add hardware IDs, exact UA/version, screen dimensions or fingerprint hashes.
+var capabilityFields=[['Native HLS',6],['Media Source Extensions',6],['MSE H.264 + AAC',6],['H.264 / MP4',5],['HEVC / MP4',3],['VP9 / WebM',2],['AV1 / MP4',2],['AAC',3],['AC-3',2],['E-AC-3',2],['WebVTT / text tracks',2],['Web Workers',2],['WebAssembly',2],['Promise',2],['Fetch API',2],['Async/await syntaxis',2],['Optional chaining syntaxis',1],['ManagedMediaSource',3],['MediaCapabilities API',1]];
+function validCapabilityProfile(p){return typeof p==='string'&&/^c1[012]{19}$/.test(p);}
+function capabilityProfileUsable(p){
+ if(!validCapabilityProfile(p)||/2/.test(p.slice(2,6)))return false;
+ var total=0,known=0;capabilityFields.forEach(function(f,i){total+=f[1];if(p.charAt(i+2)!=='2')known+=f[1];});return known/total>=.75;
+}
+function capabilityProbe(fn){try{var v=fn();return v==null?'2':v?'1':'0';}catch(e){return '2';}}
+function measureBrowserCapabilities(w,d,n){
+ var video=null,audio=null;try{video=d.createElement('video');audio=d.createElement('audio');}catch(e){}
+ var mse=w.MediaSource||w.WebKitMediaSource||w.ManagedMediaSource;
+ function media(el,types){
+  if(!el||typeof el.canPlayType!=='function')return null;
+  var unknown=false;for(var i=0;i<types.length;i++){try{var v=el.canPlayType(types[i]);if(v==='maybe'||v==='probably')return true;if(v!=='')unknown=true;}catch(e){unknown=true;}}
+  return unknown?null:false;
+ }
+ function syntax(code){try{new Function(code);return true;}catch(e){return e&&e.name==='SyntaxError'?false:null;}}
+ return 'c1'+[
+  function(){return media(video,['application/vnd.apple.mpegurl','application/x-mpegURL']);},
+  function(){return !!mse;},
+  function(){return !mse?false:typeof mse.isTypeSupported==='function'?mse.isTypeSupported('video/mp4; codecs="avc1.42E01E, mp4a.40.2"'):null;},
+  function(){return media(video,['video/mp4; codecs="avc1.42E01E"']);},
+  function(){return media(video,['video/mp4; codecs="hvc1.1.6.L93.B0"','video/mp4; codecs="hev1.1.6.L93.B0"']);},
+  function(){return media(video,['video/webm; codecs="vp9"','video/webm; codecs="vp09.00.10.08"']);},
+  function(){return media(video,['video/mp4; codecs="av01.0.05M.08"','video/webm; codecs="av01.0.05M.08"']);},
+  function(){return media(audio,['audio/mp4; codecs="mp4a.40.2"']);},
+  function(){return media(audio,['audio/mp4; codecs="ac-3"']);},
+  function(){return media(audio,['audio/mp4; codecs="ec-3"']);},
+  function(){return video?('textTracks' in video&&typeof video.addTextTrack==='function'&&(typeof w.VTTCue!=='undefined'||typeof w.TextTrackCue!=='undefined')):null;},
+  function(){return typeof w.Worker==='function';},
+  function(){return !!w.WebAssembly&&typeof w.WebAssembly.validate==='function';},
+  function(){return typeof w.Promise==='function';},
+  function(){return typeof w.fetch==='function';},
+  function(){return syntax('return async function(){};');},
+  function(){return syntax('return ({a:1})?.a;');},
+  function(){return typeof w.ManagedMediaSource!=='undefined';},
+  function(){return !!(n.mediaCapabilities&&typeof n.mediaCapabilities.decodingInfo==='function');}
+ ].map(capabilityProbe).join('');
+}
+var browserCapabilityProfile=null;
+function currentCapabilityProfile(){if(browserCapabilityProfile===null)browserCapabilityProfile=measureBrowserCapabilities(window,document,navigator);return browserCapabilityProfile;}
+function capabilitySimilarity(a,b){
+ if(!capabilityProfileUsable(a)||!capabilityProfileUsable(b))return 0;
+ // Different core playback paths are never treated as equivalent.
+ if(a.slice(2,6)!==b.slice(2,6))return 0;
+ var total=0,known=0,match=0;
+ capabilityFields.forEach(function(f,i){var x=a.charAt(i+2),y=b.charAt(i+2);total+=f[1];if(x==='2'||y==='2')return;known+=f[1];if(x===y)match+=f[1];});
+ if(known/total<.75)return 0;
+ if(a===b)return 1;
+ return match/total>=.8?match/total:0;
+}
+function renderBrowserCapabilities(){
+ var p=currentCapabilityProfile(),yes=0,no=0,unknown=0,lines=[];
+ capabilityFields.forEach(function(f,i){var v=p.charAt(i+2);if(v==='1')yes++;else if(v==='0')no++;else unknown++;lines.push(f[0]+': '+(v==='1'?'ondersteuning gemeld':v==='0'?'niet gemeld':'onbekend'));});
+ text(el('providerCapabilitySummary'),yes+' ondersteund gemeld · '+no+' niet gemeld · '+unknown+' onbekend. '+(capabilityProfileUsable(p)?'Profiel '+p:'Onvoldoende bekend voor profielvergelijking.'));
+ text(el('providerCapabilityDetails'),lines.join('\n'));
+}
+function sameFeedbackRecord(r,key,target,device,profile){return r.key===key&&r.target===target&&r.device===device&&(r.cap||'')===(profile||'');}
+function capabilityFeedbackStats(key,target){
+ var cap=currentCapabilityProfile(),device=currentFeedbackDevice(),usable=capabilityProfileUsable(cap),series=target&&target.indexOf(':')>=0?target.split(':')[0]:'';
+ var st={value:0,reason:'',exactGood:0,exactFailed:0,exactTitle:0,exactTitleBad:false,exactSeries:0,nearGood:0,nearFailed:0,nearWeight:0,legacyGood:0,legacyBad:0,legacyTitleBad:false};
+ var editable=null,oldEditable=null;
+ providerFeedbackRecords.forEach(function(r){
+  if(r.key!==key)return;
+  var sameDevice=r.device===device,exact=usable&&r.cap===cap,sim=usable?capabilitySimilarity(cap,r.cap):0,good=r.value===1,failed=!good&&(r.reason==='failed'||!r.reason||r.reason==='bad'),sameTitle=r.target===target,sameSeries=series&&r.target.indexOf(series+':')===0&&!sameTitle;
+  if(sameTitle&&sameDevice){
+   if((usable&&r.cap===cap)||(!usable&&!r.cap)){if(!editable||r.at>=editable.at)editable=r;}
+   else if(!r.cap&&(!oldEditable||r.at>=oldEditable.at))oldEditable=r;
+  }
+  if(exact){if(good){st.exactGood++;if(sameTitle)st.exactTitle++;if(sameSeries)st.exactSeries++;}else{if(failed)st.exactFailed++;if(sameTitle)st.exactTitleBad=true;}}
+  else if(sim>0){if(good){st.nearGood++;st.nearWeight+=sim;}else if(failed)st.nearFailed+=sim;}
+  else if(!r.cap&&sameDevice&&preciseFeedbackPlatform(device)){if(good)st.legacyGood++;else{st.legacyBad++;if(sameTitle)st.legacyTitleBad=true;}}
+ });
+ if(editable){st.value=editable.value;st.reason=editable.reason||(editable.value===1?'good':'failed');}
+ st.editable=editable;st.oldEditable=oldEditable;
+ return st;
+}
+// Existing cumulative feed: one vote per event, profile OR legacy platform, never both.
+var sharedCapabilityIndex=null,sharedCapabilityIndexSource=null;
+function sharedCapabilitiesFor(key,cap){
+ var result={exactGood:0,exactFailed:0,nearGood:0,nearFailed:0,nearWeight:0};
+ if(!capabilityProfileUsable(cap))return result;
+ if(sharedCapabilityIndexSource!==sharedProviderFeedback){
+  sharedCapabilityIndexSource=sharedProviderFeedback;sharedCapabilityIndex=Object.create(null);
+  Object.keys(sharedProviderFeedback).forEach(function(field){
+   var m=field.match(/^([a-z0-9_]+)__(c1[012]{19})__(good|bad|missing|failed|subtitle)$/),n=sharedProviderFeedback[field];
+   if(!m||!capabilityProfileUsable(m[2])||typeof n!=='number'||!isFinite(n)||n<0||n%1||n>9007199254740991)return;
+   if(!sharedCapabilityIndex[m[1]])sharedCapabilityIndex[m[1]]=[];
+   sharedCapabilityIndex[m[1]].push({cap:m[2],reason:m[3],n:n});
+  });
+ }
+ (sharedCapabilityIndex[key]||[]).forEach(function(r){
+  var sim=capabilitySimilarity(cap,r.cap),good=r.reason==='good',failed=r.reason==='failed'||r.reason==='bad';if(!sim)return;
+  if(r.cap===cap){if(good)result.exactGood+=r.n;else if(failed)result.exactFailed+=r.n;}
+  else{if(good){result.nearGood+=r.n;result.nearWeight+=sim*r.n;}else if(failed)result.nearFailed+=sim*r.n;}
+ });
+ return result;
+}
+function capabilityRankEvidence(key,type,target){
+ var cap=currentCapabilityProfile(),device=currentFeedbackDevice(),st=capabilityFeedbackStats(key,target),shared=sharedCapabilitiesFor(key,cap),legacy=sharedPlatformStats(key,device),practice=practicalPlatformSuccess(key,type,device);
+ // Negative current-title feedback prevents promotion. Missing titles and subtitle problems are not generalized as codec failures.
+ var blocked=st.value===-1||(!st.value&&st.exactTitleBad)||(!st.value&&!st.exactTitle&&st.legacyTitleBad);
+ var tier=blocked?0:st.exactTitle>0?8:st.exactSeries>0?7:st.exactGood>0?6:shared.exactGood>0?5:st.nearGood>0?4:shared.nearGood>0?3:(st.legacyGood>0||practice)?2:preciseFeedbackPlatform(device)&&legacy.good>0?1:0;
+ var good=st.exactGood+st.nearWeight+shared.exactGood+shared.nearWeight,failed=st.exactFailed+st.nearFailed+shared.exactFailed+shared.nearFailed;
+ var label=blocked?'Negatieve feedback voor deze titel op dit of hetzelfde capaciteitsprofiel':tier>=6?'Eigen feedback · gelijk capaciteitsprofiel':tier===5?'Gedeelde feedback · gelijk capaciteitsprofiel':tier===4?'Eigen feedback · vergelijkbaar capaciteitsprofiel':tier===3?'Gedeelde feedback · vergelijkbaar capaciteitsprofiel':tier===2?'Eerdere praktijktest op hetzelfde platform (capaciteiten niet vastgelegd)':tier===1?'Gedeelde platformfeedback (capaciteiten niet vastgelegd)':'';
+ return {tier:tier,score:(good-failed)/(good+failed+3),blocked:blocked,label:label,local:st,shared:shared};
+}
+
 function sharedFeedbackField(key,device,value,reason){
- if(!/^[a-z0-9_]+$/.test(key)||!validFeedbackPlatform(device)||!(value===1||value===-1))return '';
+ if(!/^[a-z0-9_]+$/.test(key)||!(validFeedbackPlatform(device)||capabilityProfileUsable(device))||!(value===1||value===-1))return '';
  return key+'__'+device+'__'+(value===1?'good':/^(missing|failed|subtitle)$/.test(reason)?reason:'bad');
 }
 function sharedPlatformStats(key,device){
@@ -2345,7 +2456,7 @@ function sharedFeedbackSummary(key,device){
  return 'Gedeelde feedback ('+feedbackPlatformName(device)+'): '+good+' goed'+(missing?', '+missing+' titel ontbreekt':'')+(failed?', '+failed+' afspeelprobleem':'')+(subtitle?', '+subtitle+' ondertitelprobleem':'')+(bad?', '+bad+' overig probleem':'');
 }
 function sendSharedFeedback(key,value,reason){
- var field=sharedFeedbackField(key,currentFeedbackDevice(),value,reason);
+ var profile=currentCapabilityProfile(),field=sharedFeedbackField(key,capabilityProfileUsable(profile)?profile:currentFeedbackDevice(),value,reason);
  if(!field)return;
  var status=el('providerFeedbackSharedStatus'),xhr=new XMLHttpRequest(),finished=false;
  function finish(ok){
@@ -2365,11 +2476,12 @@ function sendSharedFeedback(key,value,reason){
 try{el('shareProviderFeedback').checked=localStorage.getItem('filmpje.shareFeedback.v1')!=='0';}catch(e){}
 el('shareProviderFeedback').onchange=function(){try{localStorage.setItem('filmpje.shareFeedback.v1',this.checked?'1':'0');}catch(e){}};
 function setProviderFeedback(value,reason){
- var key=el('provider').value,target=providerTarget(),device=currentFeedbackDevice();
+ var key=el('provider').value,target=providerTarget(),device=currentFeedbackDevice(),cap=currentCapabilityProfile();
  if(!target)return;
- var previous=providerFeedbackStats(key,target);
- providerFeedbackRecords=providerFeedbackRecords.filter(function(r){return r.key!==key||r.target!==target||r.device!==device;});
- if(value)providerFeedbackRecords.push({key:key,target:target,value:value,reason:reason,device:device,at:Date.now()});
+ if(!capabilityProfileUsable(cap))cap='';
+ var previous=capabilityFeedbackStats(key,target);
+ providerFeedbackRecords=providerFeedbackRecords.filter(function(r){return !sameFeedbackRecord(r,key,target,device,cap)&&!(value===0&&!previous.editable&&r===previous.oldEditable);});
+ if(value){var record={key:key,target:target,value:value,reason:reason,device:device,at:Date.now()};if(cap)record.cap=cap;providerFeedbackRecords.push(record);}
  providerFeedbackRecords=providerFeedbackRecords.slice(-500);
  var persisted=true;
  try{localStorage.setItem(providerFeedbackKey,JSON.stringify(providerFeedbackRecords));}catch(e){persisted=false;}
@@ -2416,10 +2528,11 @@ function providerRanking(key,type,pref,target){
   langs.forEach(function(lang,i){if(lang==='nl'?nl:lang==='en'?en:false)languageScore+=i===0?2:1;});
  }
  var feedback=20*(stats.good-stats.bad)/(stats.good+stats.bad+3)+(stats.value===1?10:stats.value===-1?-10:0);
- // Same-platform positive evidence outranks ordinary audit ranking. Generic/unknown device feedback is not a platform confirmation.
- var confirmed=!precise||stats.value===-1?0:stats.value===1?5:stats.seriesGood>0?4:stats.good>0?3:practice?2:shared.good>0?1:0;
- var platformScore=(shared.good-shared.failed-shared.bad)/(shared.good+shared.failed+shared.bad+3);
- return {key:key,group:group,adTier:adTier,adBurden:adBurden,subtitleCount:subtitleCount,languageScore:languageScore,feedback:feedback,confirmed:confirmed,platformScore:platformScore,practice:practice,sharedGood:shared.good,good:stats.good,bad:stats.bad,currentFeedback:stats.value,currentReason:stats.reason,seriesGood:stats.seriesGood,family:providerFamily(key,type)};
+ // Capability-profile evidence is stronger than old platform labels. Never infer mandatory provider features from scripts alone.
+ var compatibility=capabilityRankEvidence(key,type,target),confirmed=compatibility.tier;
+ var platformScore=compatibility.score;
+ if(confirmed>0)group='players';
+ return {key:key,group:group,adTier:adTier,adBurden:adBurden,subtitleCount:subtitleCount,languageScore:languageScore,feedback:feedback,confirmed:confirmed,platformScore:platformScore,capabilityLabel:compatibility.label,capabilityBlocked:compatibility.blocked,capabilityShared:compatibility.shared,practice:practice,sharedGood:shared.good,good:stats.good,bad:stats.bad,currentFeedback:stats.value,currentReason:stats.reason,seriesGood:stats.seriesGood,family:providerFamily(key,type)};
 }
 // Group only measured relationships; partial upstream overlap alone is not enough.
 var providerFamilyLabels={
@@ -2437,6 +2550,7 @@ var providerFamilyLabels={
 var providerRankGroupPriority={players:0,technical:1};
 function compareProviderRanks(a,b){
  // Atlantic is the manually chosen first player, independent of automatic ranking.
+ if(!!a.capabilityBlocked!==!!b.capabilityBlocked)return a.capabilityBlocked?1:-1;
  if(a.key==='audit_atlantic'&&b.key!=='audit_atlantic')return -1;
  if(b.key==='audit_atlantic'&&a.key!=='audit_atlantic')return 1;
  return providerRankGroupPriority[a.group]-providerRankGroupPriority[b.group]||a.adTier-b.adTier||a.adBurden-b.adBurden||b.subtitleCount-a.subtitleCount||b.languageScore-a.languageScore||b.feedback-a.feedback||a.index-b.index;
@@ -2450,7 +2564,7 @@ function partitionProviderRanks(ranks,selected){
   else remaining.push(rank);
  });
  confirmed.sort(function(a,b){
-  return b.confirmed-a.confirmed||b.feedback-a.feedback||b.platformScore-a.platformScore||compareProviderRanks(a,b);
+  return b.confirmed-a.confirmed||b.platformScore-a.platformScore||compareProviderRanks(a,b);
  });
  return {pinned:pinned,confirmed:confirmed,remaining:remaining};
 }
@@ -2516,9 +2630,9 @@ function layoutProviderList(){
   rank.index=i;ranks.push(rank);refreshProviderPlainSummary(providerRows[key],key,type);
   var practice=providerRows[key].querySelector('[data-practical-note]');if(practice){practice.textContent=practicalNote(key);practice.hidden=!practice.textContent;}
   var sharedLabel=providerRows[key].querySelector('[data-shared-feedback-summary]');
-  if(sharedLabel){sharedLabel.textContent=sharedFeedbackSummary(key,currentFeedbackDevice());sharedLabel.hidden=!sharedLabel.textContent;}
+  if(sharedLabel){var cs=rank.capabilityShared,parts=[];if(cs.exactGood||cs.exactFailed)parts.push('Gelijk profiel: '+cs.exactGood+' goed, '+cs.exactFailed+' afspeelprobleem');if(cs.nearGood)parts.push('Vergelijkbaar profiel: '+cs.nearGood+' goed');var old=sharedFeedbackSummary(key,currentFeedbackDevice());if(old)parts.push(old);sharedLabel.textContent=parts.join(' · ');sharedLabel.hidden=!sharedLabel.textContent;}
   var feedbackLabel=providerRows[key].querySelector('[data-provider-feedback-summary]');
-  if(feedbackLabel){feedbackLabel.hidden=!(rank.good||rank.bad||rank.currentFeedback);feedbackLabel.textContent=rank.currentFeedback===1?'Eigen positieve feedback voor deze titel/aflevering':rank.currentFeedback===-1?({missing:'Titel ontbreekt',subtitle:'Ondertitelprobleem',failed:'Afspeelprobleem'}[rank.currentReason]||'Probleem')+' bij deze titel/aflevering':rank.seriesGood?rank.seriesGood+' keer goed bij dezelfde serie':rank.good+' keer goed, '+rank.bad+' keer probleem bij andere tests op dit platform';}
+  if(feedbackLabel){feedbackLabel.textContent=rank.capabilityLabel;feedbackLabel.hidden=!rank.capabilityLabel;}
  }
  var ordered=partitionProviderRanks(ranks,select.value),families=groupProviderRanks(ordered.remaining);
  families.forEach(function(family){
@@ -2539,7 +2653,7 @@ function layoutProviderList(){
  if(ordered.confirmed.length){
   var confirmedHead=document.createElement('li');
   confirmedHead.className='providerGroupHeader';
-  confirmedHead.textContent='Positieve praktijktests op '+feedbackPlatformName(currentFeedbackDevice())+' ('+ordered.confirmed.length+')';
+  confirmedHead.textContent='Positieve compatibiliteitsfeedback ('+ordered.confirmed.length+')';
   list.appendChild(confirmedHead);
   ordered.confirmed.forEach(function(rank){appendPromoted(rank,'confirmed');});
  }
@@ -2709,8 +2823,8 @@ function renderProviderList(){
  empty(list);providerRows=Object.create(null);providerNotePanels=Object.create(null);
  var movieLoaded=0,tvLoaded=0;
  Object.keys(measuredProviderAudit).forEach(function(k){var r=measuredProviderAudit[k];if(r[0]===0)movieLoaded++;if(r[1]===0)tvLoaded++;});
- renderFeedbackPlatform();
- text(el('providerNetworkSummary'),'Geselecteerde speler eerst, daarna positieve feedback op dit specifieke platform: huidige titel, dezelfde serie, andere titels, bekende praktijktests en gedeelde feedback. Overige: Atlantic, daarna zo min mogelijk reclame en pop-ups, dan het aantal aangetroffen ondertitels. Eerder succes is geen garantie voor de huidige titel.');
+ renderFeedbackPlatform();renderBrowserCapabilities();
+ text(el('providerNetworkSummary'),'Geselecteerde speler eerst. Daarna positieve feedback op gelijke browsercapaciteiten (huidige titel, serie, andere titels), vergelijkbare capaciteiten en oude platformtests. Daarna auditvolgorde: Atlantic, reclame/pop-ups, ondertitels. Geen afspeelgarantie.');
  text(el('providerCatalogueText'),providerCatalogueEvidence+'\n\nDe spelers zijn op één film en één aflevering onderzocht. Er is niet daadwerkelijk afgespeeld. Steekproef: Fight Club (film), Married… with Children S1E1 (serie). Windows/Chromium; video, manifesten, DRM, ondertitelbestanden en niet-GET/HEAD-verkeer geblokkeerd. Geen afspeeltest; reclame tijdens playback niet gemeten. HTTP-status, DNS, scripts en hosts zijn geen onafhankelijkheidsbewijs. De auditgegevens zijn een momentopname, de titelchecks hieronder zijn live.');
  Array.prototype.forEach.call(select.options,function(opt){
   var li=document.createElement('li'),b=document.createElement('button');
@@ -4517,7 +4631,7 @@ function mirrorValidate(name,raw){
  }else if(name==='providers'){
   if(!mirrorObject(val)||Object.keys(val).some(function(k){return !/^(movie|series):tt\d+$/.test(k)||typeof val[k]!=='string'||!/^[a-z0-9_]+$/.test(val[k]);}))throw new Error('Ongeldige providervoorkeuren');
  }else if(name==='feedback'){
-  if(!Array.isArray(val)||val.some(function(r){return !r||typeof r.key!=='string'||!/^[a-z0-9_]+$/.test(r.key)||typeof r.target!=='string'||!/^tt\d+(?::\d+:\d+)?$/.test(r.target)||(r.value!==1&&r.value!==-1)||typeof r.at!=='number'||!isFinite(r.at)||(r.device&&!validFeedbackPlatform(r.device))||(r.reason&&!/^(good|missing|failed|subtitle)$/.test(r.reason));}))throw new Error('Ongeldige feedback');
+  if(!Array.isArray(val)||val.some(function(r){return !r||typeof r.key!=='string'||!/^[a-z0-9_]+$/.test(r.key)||typeof r.target!=='string'||!/^tt\d+(?::\d+:\d+)?$/.test(r.target)||(r.value!==1&&r.value!==-1)||typeof r.at!=='number'||!isFinite(r.at)||(r.device&&!validFeedbackPlatform(r.device))||(r.cap&&!validCapabilityProfile(r.cap))||(r.reason&&!/^(good|missing|failed|subtitle)$/.test(r.reason));}))throw new Error('Ongeldige feedback');
   val=val.slice(-500);
  }else if(name==='notes'){
   if(!mirrorObject(val))throw new Error('Ongeldige notities');
@@ -4557,7 +4671,7 @@ function mirrorMerge(name,b,l,r){
   });
   else if(name==='providers')out=mirrorMergeMap(base,local,remote);
   else if(name==='notes')out=mirrorMergeMap(base,local,remote,function(bv,lv,rv){var id=function(n){return n.id;};return mirrorValues(mirrorMergeMap(mirrorIndex(bv,id),mirrorIndex(lv,id),mirrorIndex(rv,id)));});
-  else if(name==='feedback'){var id=function(v){return v.key+'|'+v.target+'|'+(v.device||'legacy');};out=mirrorValues(mirrorMergeMap(mirrorIndex(base,id),mirrorIndex(local,id),mirrorIndex(remote,id),function(bv,lv,rv){return lv.at>=rv.at?lv:rv;})).sort(function(a,b){return a.at-b.at;}).slice(-500);}
+  else if(name==='feedback'){var id=function(v){return v.key+'|'+v.target+'|'+(v.device||'legacy')+'|'+(v.cap||'legacy');};out=mirrorValues(mirrorMergeMap(mirrorIndex(base,id),mirrorIndex(local,id),mirrorIndex(remote,id),function(bv,lv,rv){return lv.at>=rv.at?lv:rv;})).sort(function(a,b){return a.at-b.at;}).slice(-500);}
   else if(name==='groups')out={groups:mirrorMergeMap(base&&base.groups,local.groups,remote.groups),families:mirrorMergeMap(base&&base.families,local.families,remote.families)};
   else {var seen=Object.create(null);out=local.concat(remote).filter(function(q){var key=q.toLowerCase();if(seen[key])return false;seen[key]=true;return true;}).slice(0,50);}
   return mirrorValidate(name,JSON.stringify(out));
