@@ -1194,12 +1194,64 @@ body[data-mode="cinema"][data-layout] #results .cineResultSave[aria-pressed="tru
 #cineRelated summary{cursor:pointer;font-size:15px;font-weight:650;color:#d4bd9f}
 #cineRelatedContent{padding-top:16px}
 #cineRelatedContent .cineShelf{margin-bottom:0}
+
+/* Cinema library and discovery controls. */
+#cineTools{display:flex;flex-wrap:wrap;align-items:center;margin:0 0 16px}
+#cineTools button{margin:0 8px 6px 0;min-height:38px;font-size:13px}
+#cineToolsStatus{font-size:12px;color:#aab3c2}
+#cineAppearance,#cineLocalFilters{background:#141821;border:1px solid #303643;border-radius:12px;padding:12px 15px;margin-bottom:16px}
+#cineAppearance h2{margin:0 0 12px;color:#f3f4f8;text-transform:none;font-size:18px;letter-spacing:0}
+#cineAppearance label,#cineLocalFilters label{display:inline-flex;vertical-align:bottom;flex-direction:column;gap:4px;margin:0 12px 8px 0;font-size:12px;color:#aeb8c9;max-width:100%}
+#cineAppearance select,#cineLocalFilters input,#cineLocalFilters select{min-height:40px;padding:7px 10px;font-size:14px;max-width:200px}
+#cineAppearance .cineCheck{display:inline-flex;flex-direction:row;align-items:center;min-height:40px}
+#cineAppearance .cineCheck input{width:18px;height:18px;min-height:0;margin-right:6px;accent-color:#f4bb77}
+#cineLocalFilters button{min-height:40px;font-size:13px;margin:0 0 8px}
+#cineFilterNote{color:#aab3c2;font-size:12px;margin:0}
+#cineDecades{display:flex;overflow-x:auto;margin:0 0 26px;padding:4px 2px 9px}
+#cineDecades button{flex:0 0 auto;min-width:96px;min-height:48px;margin-right:8px;font-size:14px}
+body[data-mode="cinema"][data-layout] .cineCardInfo,body[data-mode="cinema"][data-layout] #results .cineResultInfo{position:absolute;z-index:3;top:48px;right:8px;width:34px;min-width:34px;height:34px;min-height:34px;padding:0;border:1px solid #626a78;border-radius:50%;background:#151923;color:#fff;font-size:15px;line-height:1;text-align:center;font-weight:700}
+body[data-mode="cinema"] .cineCardInfo:hover,body[data-mode="cinema"] #results .cineResultInfo:hover{background:#37404f}
+.cinePersonalBadge{position:absolute;bottom:7px;left:7px;z-index:2;background:#10141d;border:1px solid #ffffff44;color:#e9dfca;border-radius:5px;font-size:11px;font-weight:650;padding:3px 6px}
+.cinePersonalBadge:after{content:attr(data-caption)}
+.cinePersonalBadge[data-state="like"]{color:#c6e8c9}.cinePersonalBadge[data-state="hidden"]{color:#e6b7b1}
+#cineDetailPersonal,#cineQuickPersonal{display:flex;flex-wrap:wrap;margin-top:12px}
+#cineDetailPersonal button,#cineQuickPersonal button{font-size:13px;min-height:38px;padding:7px 11px;margin:0 6px 6px 0}
+body[data-mode="cinema"] .cineOpinion[aria-pressed="true"]{border-color:#f4bb77;color:#f4bb77;background:#33303a}
+#cineQuickOverlay{position:fixed;top:0;left:0;bottom:0;right:0;z-index:1100;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,7,10,.78)}
+#cineQuickPanel{width:100%;max-width:790px;max-height:90vh;overflow-y:auto;position:relative;background:#141821;color:#f3f4f8;border:1px solid #3a414f;border-radius:16px;box-shadow:0 20px 70px rgba(0,0,0,.5)}
+#cineQuickArt{position:relative;min-height:175px;height:30vh;max-height:290px;overflow:hidden;background:radial-gradient(ellipse at 80% 10%,#434556,#1c2331 70%)}
+#cineQuickBackdrop{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;object-position:center 35%}
+#cineQuickShade{position:absolute;top:0;bottom:0;left:0;right:0;background:linear-gradient(0deg,#141821,rgba(20,24,33,.12) 85%)}
+#cineQuickClose{position:absolute;z-index:4;right:12px;top:12px;min-width:44px;min-height:44px;background:#161b26;border:1px solid #555d6d;border-radius:50%;color:#fff;font-size:20px;padding:5px}
+#cineQuickBody{position:relative;display:flex;align-items:flex-start;margin:-75px 0 0;padding:0 24px 24px;z-index:2}
+#cineQuickPoster{flex:0 0 130px;width:130px;margin-right:20px}
+#cineQuickContent{flex:1;min-width:0;padding-top:22px}
+#cineQuickContent #cineQuickTitle{font-size:32px;text-transform:none;letter-spacing:-.7px;line-height:1.13;color:#fff;margin:0 0 10px;border:0;padding:0;background:none}
+#cineQuickFacts{font-size:13px;font-weight:600;color:#e3c9a5;margin:0 0 9px}
+#cineQuickDescription{font-size:15px;line-height:1.5;color:#d4dbe6;margin:0 0 15px}
+#cineQuickGenres{display:flex;flex-wrap:wrap;margin:0 0 12px}
+#cineQuickGenres button{font-size:12px;min-height:34px;padding:5px 10px;margin:0 6px 5px 0}
+#cineQuickStatus{color:#a7b3c5;font-size:12px;margin:8px 0 0}
+body.cineQuickOpen{overflow:hidden}
+body[data-mode="cinema"] .cineCardButton:focus{outline:2px solid #f4bb77;outline-offset:3px}
+body[data-mode="cinema"][data-layout][data-cine-density="compact"] .cineRail>.cineCard{flex-basis:120px;width:120px}
+body[data-mode="cinema"][data-layout][data-cine-density="large"] .cineRail>.cineCard{flex-basis:200px;width:200px}
+body[data-mode="cinema"][data-layout][data-cine-density="compact"] #cineGridList,body[data-mode="cinema"][data-layout][data-cine-density="compact"] #movies,body[data-mode="cinema"][data-layout][data-cine-density="compact"] #series,body[data-mode="cinema"][data-layout][data-cine-density="compact"] #aiResultList{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+body[data-mode="cinema"][data-layout][data-cine-density="large"] #cineGridList,body[data-mode="cinema"][data-layout][data-cine-density="large"] #movies,body[data-mode="cinema"][data-layout][data-cine-density="large"] #series,body[data-mode="cinema"][data-layout][data-cine-density="large"] #aiResultList{grid-template-columns:repeat(auto-fill,minmax(188px,1fr))}
+html[data-mode="cinema"][data-cine-theme="warm"],body[data-mode="cinema"][data-layout][data-cine-theme="warm"]{background:#161310;color:#f8f2e9}
+html[data-mode="cinema"][data-cine-theme="midnight"],body[data-mode="cinema"][data-layout][data-cine-theme="midnight"]{background:#080d1a;color:#ecf0f8}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineAppearance,body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #providerArea,body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #titleInfo,body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineQuickPanel{background:#211c19;border-color:#514039}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineAppearance,body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #providerArea,body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #titleInfo,body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineQuickPanel{background:#121c30;border-color:#30415c}
+body:not([data-mode="cinema"]) .cineResultInfo{display:none!important}
+@media(max-width:700px){#cineQuickOverlay{padding:10px}#cineQuickBody{padding:0 14px 16px;margin-top:-56px}#cineQuickPoster{flex-basis:78px;width:78px;margin-right:9px}#cineQuickContent{padding-top:10px}#cineQuickContent #cineQuickTitle{font-size:24px}#cineQuickDescription{font-size:14px}body[data-mode="cinema"][data-layout][data-cine-density="compact"] .cineRail>.cineCard{flex-basis:99px;width:99px}body[data-mode="cinema"][data-layout][data-cine-density="large"] .cineRail>.cineCard{flex-basis:150px;width:150px}body[data-mode="cinema"][data-layout][data-cine-density="large"] #cineGridList,body[data-mode="cinema"][data-layout][data-cine-density="large"] #movies,body[data-mode="cinema"][data-layout][data-cine-density="large"] #series{grid-template-columns:repeat(auto-fill,minmax(142px,1fr))}#cineLocalFilters input,#cineLocalFilters select{max-width:145px}}
 </style>
 </head>
 <body>
 <div id="siteSurface">
 <h1 id="siteHeader"><a id="home" href="./" aria-label="Filmpje – terug naar begin">Filmpje</a><button type="button" id="modeDoor" aria-label="Wissel naar grafische weergave" aria-pressed="false" title="Draai naar de andere kant"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10a9.5 9.5 0 0 1 16-4l2 2M23 18A9.5 9.5 0 0 1 7 22l-2-2"/><path d="M18 8h5V3M10 20H5v5M14 4v20M8 9l6 5 6-5M8 19l6-5 6 5"/></svg></button></h1>
-<nav id="cineNav" aria-label="Ontdekken" hidden><button type="button" data-cine-tab="home" aria-pressed="true">Ontdek</button><button type="button" data-cine-tab="movie" aria-pressed="false">Films</button><button type="button" data-cine-tab="series" aria-pressed="false">Series</button><button type="button" data-cine-tab="list" aria-pressed="false">Mijn lijst</button><button type="button" data-cine-tab="history" aria-pressed="false">Geschiedenis</button><button type="button" id="cineSettings" aria-expanded="false">Instellingen</button></nav>
+<nav id="cineNav" aria-label="Ontdekken" hidden><button type="button" data-cine-tab="home" aria-pressed="true">Ontdek</button><button type="button" data-cine-tab="movie" aria-pressed="false">Films</button><button type="button" data-cine-tab="series" aria-pressed="false">Series</button><button type="button" data-cine-tab="list" aria-pressed="false">Mijn lijst</button><button type="button" data-cine-tab="history" aria-pressed="false">Geschiedenis</button><button type="button" data-cine-tab="library" aria-pressed="false">Mijn smaak</button><button type="button" id="cineSettings" aria-expanded="false">Instellingen</button></nav>
+<div id="cineTools" hidden><button type="button" class="cineSecondary" id="cineSurprise">Verras me</button><button type="button" class="cineSecondary" id="cineAppearanceToggle" aria-expanded="false">Weergave ▾</button><span id="cineToolsStatus" role="status"></span></div>
+<section id="cineAppearance" hidden><h2>Jouw bioscoop</h2><label>Posterformaat<select id="cineDensity"><option value="compact">Compact</option><option value="normal">Normaal</option><option value="large">Groot</option></select></label><label>Kleurstijl<select id="cineTheme"><option value="night">Nacht</option><option value="midnight">Middernachtblauw</option><option value="warm">Warm donker</option></select></label><label class="cineCheck"><input type="checkbox" id="cineHideSeen"> Verberg geziene titels bij ontdekken</label><p class="cineSectionMeta">Verborgen titels blijven vindbaar via zoeken en Mijn smaak.</p></section>
 <form id="search">
 <input id="query" type="search" placeholder="" aria-label="Titel" autocomplete="off" aria-controls="searchSuggestions" aria-expanded="false" required>
 <button type="submit">Zoek</button>
@@ -1214,9 +1266,10 @@ body[data-mode="cinema"][data-layout] #results .cineResultSave[aria-pressed="tru
   <div id="cineRecommended" hidden></div>
   <div id="cineRecentSearches" hidden></div>
   <div class="cineSectionHead"><h2>Ontdek per genre</h2></div><div id="cineGenres" class="cineGenres"></div>
+  <div class="cineSectionHead"><h2>Terug in de tijd</h2><span class="cineSectionMeta">Een releasejaar uit elk decennium</span></div><div id="cineDecades"></div>
   <div id="cineShelves"></div><button id="cineMoreShelves" type="button" class="cineSecondary">Meer collecties</button>
  </section>
- <section id="cineGrid" hidden><div id="cineGridHeader"><div><p class="cineKicker">Bladeren</p><h2 id="cineGridTitle"></h2></div><button id="cineClearHistory" type="button" class="cineSecondary" hidden>Wis geschiedenis</button><div id="cineGridFilters"><label>Genre<select id="cineGenre"></select></label><label>Sorteren<select id="cineOrder"><option value="top">Populair</option><option value="imdbRating">Hoog gewaardeerd</option><option value="year">Jaar</option></select></label><label id="cineYearLabel" hidden>Jaar<select id="cineYear"></select></label></div></div><p id="cineGridStatus" role="status" aria-live="polite"></p><div id="cineGridList"></div><div id="cineGridFooter"><button type="button" class="cineSecondary" id="cineGridMore" hidden>Meer titels laden</button></div></section>
+ <section id="cineGrid" hidden><div id="cineGridHeader"><div><p class="cineKicker">Bladeren</p><h2 id="cineGridTitle"></h2></div><button id="cineClearHistory" type="button" class="cineSecondary" hidden>Wis geschiedenis</button><div id="cineGridFilters"><label>Genre<select id="cineGenre"></select></label><label>Sorteren<select id="cineOrder"><option value="top">Populair</option><option value="imdbRating">Hoog gewaardeerd</option><option value="year">Jaar</option></select></label><label id="cineYearLabel" hidden>Jaar<select id="cineYear"></select></label></div></div><div id="cineLocalFilters" hidden><label>Zoek binnen selectie<input id="cineFilterText" type="search" placeholder="Titel…" autocomplete="off"></label><label id="cineMinRatingLabel">IMDb-score<select id="cineMinRating"><option value="0">Alle scores</option><option value="6">6+</option><option value="7">7+</option><option value="8">8+</option><option value="9">9+</option></select></label><label id="cineTypeLabel" hidden>Type<select id="cineTypeFilter"><option value="">Alles</option><option value="movie">Films</option><option value="series">Series</option></select></label><label id="cineStateLabel" hidden>Status<select id="cineStateFilter"><option value="">Alles</option><option value="like">Favorieten</option><option value="seen">Gezien</option><option value="hidden">Verborgen</option></select></label><label>Volgorde<select id="cineLocalSort"><option value="source">Standaard</option><option value="name">Titel A–Z</option><option value="rating">IMDb-score</option><option value="new">Nieuwste eerst</option><option value="old">Oudste eerst</option></select></label><button id="cineResetFilters" type="button">Wis filters</button><p id="cineFilterNote"></p></div><p id="cineGridStatus" role="status" aria-live="polite"></p><div id="cineGridList"></div><div id="cineGridFooter"><button type="button" class="cineSecondary" id="cineGridMore" hidden>Meer titels laden</button></div></section>
 </main>
 <main id="results" hidden>
 <div id="resultsToolbar"><button id="sortResults" type="button" aria-label="Sorteer zoekresultaten" disabled>Sortering: relevantie</button><button id="aiSearch" type="button" title="Verstuur de zoekopdracht naar een externe AI-dienst">AI-resultaten</button></div>
@@ -1229,7 +1282,7 @@ body[data-mode="cinema"][data-layout] #results .cineResultSave[aria-pressed="tru
 <section id="searchHistorySection" hidden><h2>Zoekgeschiedenis</h2><ul id="searchHistoryList"></ul></section>
 </div>
 <section id="detail" hidden>
-<div id="cineDetailArt" hidden><img id="cineDetailBackground" class="cineBackdrop" alt="" referrerpolicy="no-referrer"><div class="cineHeroShade"></div><div class="cineDetailContent"><div id="cineDetailPoster"></div><div id="cineDetailActions"><p id="cineDetailKicker" class="cineKicker"></p><div class="cineActions"><button type="button" id="cineDetailBack" class="cineSecondary">‹ Ontdekken</button><button type="button" id="cineDetailSave" class="cineSecondary" aria-pressed="false">+ Mijn lijst</button><button type="button" id="cineProviderJump" class="cineSecondary">Spelers</button></div><p id="cineActiveProvider" style="font-size:13px;margin:12px 0 0;color:#e3e3e8"></p></div></div></div>
+<div id="cineDetailArt" hidden><img id="cineDetailBackground" class="cineBackdrop" alt="" referrerpolicy="no-referrer"><div class="cineHeroShade"></div><div class="cineDetailContent"><div id="cineDetailPoster"></div><div id="cineDetailActions"><p id="cineDetailKicker" class="cineKicker"></p><div class="cineActions"><button type="button" id="cineDetailBack" class="cineSecondary">‹ Ontdekken</button><button type="button" id="cineDetailSave" class="cineSecondary" aria-pressed="false">+ Mijn lijst</button><button type="button" id="cineProviderJump" class="cineSecondary">Spelers</button></div><p id="cineActiveProvider" style="font-size:13px;margin:12px 0 0;color:#e3e3e8"></p><div id="cineDetailPersonal"></div></div></div></div>
 <div id="titleRow"><h2 id="title" tabindex="-1"></h2></div>
 <div id="titleInfo" hidden></div>
 <div id="episodeControls">
@@ -1326,8 +1379,9 @@ body[data-mode="cinema"][data-layout] #results .cineResultSave[aria-pressed="tru
 </section>
 <div id="providerNotesExportFooter"><a id="providerNotesExportLink" href="#providerNotesExportPanel" aria-expanded="false" aria-controls="providerNotesExportPanel">Dev: notities exporteren</a></div>
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="19" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 19 · Laatst gewijzigd: <time datetime="2026-12-04T20:13:20+01:00">04-12-2026 20:13</time></p>
+<p id="versionTimestamp" data-revision="20" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 20 · Laatst gewijzigd: <time datetime="2026-12-04T20:47:21+01:00">04-12-2026 20:47</time></p>
 </div>
+<div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
  <div id="choicePanel" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
   <div id="choiceHeader"><h2 id="choiceTitle"><button id="choiceTitleButton" type="button" aria-label="Kies seizoen">Kies ▾</button></h2><div id="choiceHeaderActions"><button id="choicePreviousSeason" type="button" aria-label="Vorig seizoen" title="Vorig seizoen" hidden>◀</button><button id="choiceNextSeason" type="button" aria-label="Volgend seizoen" title="Volgend seizoen" hidden>▶</button><button id="choiceClose" type="button" aria-label="Sluiten">✕</button></div></div>
@@ -3585,13 +3639,20 @@ el('cycleLayout').onclick=function(){
 var cineKey='filmpje.cinema.v1',cineReady=false,cineTurning=false,cineDetailMeta=null,cinePrefs=null,cinePageKey='',cineEpoch=0,cineHistorySignature='',cineEpisodeSignature='',cineDetailSignature='';
 var cineCache=Object.create(null),cinePending=Object.create(null),cineQueue=[],cineRequests=0,cineHeroItems=[],cineHeroPos=0,cineHeroToken=0,cineGridItems=[],cineGridSeen=Object.create(null),cineGridOffset=0,cineGridBusy=false,cineGridEnded=false,cineShelvesShown=0;
 var cineLazyImages=[],cineLazyTimer=null,cineRecommendationKey='',cineRelatedKey='',cineMetaCache=Object.create(null);
+var cineBuiltPage='',cineBrowseReturn=null,cineQuickItem=null,cineQuickFocus=null,cineQuickToken=0,cineSurprised=Object.create(null),cineFilterTimer=null,cineGridRenderSignature='',cineLibraryItems=[],cineHomeSources=Object.create(null);
 var cineGenresList=[['Action','Actie'],['Adventure','Avontuur'],['Animation','Animatie'],['Biography','Biografie'],['Comedy','Komedie'],['Crime','Misdaad'],['Documentary','Documentaire'],['Drama','Drama'],['Family','Familie'],['Fantasy','Fantasy'],['History','Geschiedenis'],['Horror','Horror'],['Mystery','Mysterie'],['Romance','Romantiek'],['Sci-Fi','Sciencefiction'],['Sport','Sport'],['Thriller','Thriller'],['War','Oorlog'],['Western','Western'],['Reality-TV','Reality-tv'],['Talk-Show','Talkshow'],['Game-Show','Spelshow']];
 function cineYearMax(){return new Date().getFullYear();}
-function cineDefault(){return {mode:'classic',tab:'home',genre:'',order:'top',year:String(cineYearMax()),saved:{}};}
+function cineDefault(){return {mode:'classic',tab:'home',genre:'',order:'top',year:String(cineYearMax()),saved:{},opinions:{},density:'normal',theme:'night',hideSeen:false};}
 function cineNormalize(input){
  var out=cineDefault();if(!input||typeof input!=='object'||Array.isArray(input))return out;
  if(input.mode==='cinema')out.mode='cinema';
- if(/^(home|movie|series|list|history)$/.test(input.tab||''))out.tab=input.tab;
+ if(/^(compact|normal|large)$/.test(input.density||''))out.density=input.density;
+ if(/^(night|midnight|warm)$/.test(input.theme||''))out.theme=input.theme;
+ out.hideSeen=input.hideSeen===true;
+ if(input.opinions&&typeof input.opinions==='object'&&!Array.isArray(input.opinions)){
+  Object.keys(input.opinions).filter(function(k){return /^(movie|series):tt\d+$/.test(k);}).sort(function(a,b){return (Number(input.opinions[b]&&input.opinions[b].at)||0)-(Number(input.opinions[a]&&input.opinions[a].at)||0);}).slice(0,300).forEach(function(k){var v=input.opinions[k],parts=k.split(':');if(!v||typeof v.name!=='string'||!v.name.trim()||!(v.like===true||v.seen===true||v.hidden===true))return;out.opinions[k]={type:parts[0],id:parts[1],name:v.name.slice(0,180),year:typeof v.year==='string'?v.year.slice(0,24):'',like:v.like===true,seen:v.seen===true,hidden:v.hidden===true,at:Number(v.at)||0};});
+ }
+ if(/^(home|movie|series|list|history|library)$/.test(input.tab||''))out.tab=input.tab;
  if(cineGenresList.some(function(g){return g[0]===input.genre;}))out.genre=input.genre;
  if(/^(top|imdbRating|year)$/.test(input.order||''))out.order=input.order;
  if(/^\d{4}$/.test(String(input.year))&&Number(input.year)>=1920&&Number(input.year)<=cineYearMax())out.year=String(input.year);
@@ -3658,16 +3719,19 @@ function cineToggleSaved(item){
  cineSavePrefs();cineUpdateSavedButtons();cineHistorySignature='';cineUpdatePersonal();
  if(cinePrefs.tab==='list'&&cinePageKey==='browse:list')cineRenderSavedGrid();
 }
-function cineOpen(item,origin){if(!item)return;choose(item.type,item.id,item.name,null,!!origin);window.scrollTo(0,0);}
+function cineOpen(item,origin){if(!item)return;cineRememberBrowse();cineQuickClose(false);choose(item.type,item.id,item.name,null,!!origin);window.scrollTo(0,0);}
 function cineCard(item,origin){
  var card=cineNode('article','cineCard'),button=cineButton('','cineCardButton',function(){cineOpen(item,origin);},item.name+(origin?' · verder kijken':''));
+ card.setAttribute('data-cine-item',cineId(item));
  var art=cinePosterImage(item.poster||cineImageUrl('poster',item.id),item.name);
+ cineAddOpinionBadge(art,item);
  if(item.rating){art.appendChild(cineNode('span','cinePosterBadge','★ '+item.rating));}
  button.appendChild(art);button.appendChild(cineNode('span','cineCardLabel',item.name));
  button.appendChild(cineNode('span','cineCardSub',item.hint||[item.type==='movie'?'Film':'Serie',item.year].filter(function(x){return !!x;}).join(' · ')));
  card.appendChild(button);
  var save=cineButton(cineIsSaved(item)?'✓':'+','cineCardSave',function(){cineToggleSaved(item);},'Mijn lijst: '+item.name);
  save.setAttribute('data-cine-save',cineId(item));save.setAttribute('aria-pressed',cineIsSaved(item)?'true':'false');card.appendChild(save);
+ card.appendChild(cineButton('i','cineCardInfo',function(){cineQuickShow(item,origin);},'Informatie: '+item.name));
  return card;
 }
 function cineAttachResult(button,raw,type){button._cineItem=cineItem(raw,type);if(cineEnabled()&&button.parentNode&&!button.parentNode.hidden)cineDecorateResult(button);}
@@ -3679,6 +3743,7 @@ function cineDecorateResult(button){
  button.insertBefore(art,button.firstChild);
  var item=button._cineItem,save=cineButton(cineIsSaved(item)?'✓':'+','cineResultSave',function(){cineToggleSaved(item);},'Mijn lijst: '+item.name);
  save.setAttribute('data-cine-save',cineId(item));save.setAttribute('aria-pressed',cineIsSaved(item)?'true':'false');button.parentNode.appendChild(save);
+ button.parentNode.setAttribute('data-cine-item',cineId(item));cineAddOpinionBadge(art,item);button.parentNode.appendChild(cineButton('i','cineResultInfo',function(){cineQuickShow(item,false);},'Informatie: '+item.name));
 }
 function cineDecorateResults(){if(!cineEnabled())return;Array.prototype.forEach.call(el('results').querySelectorAll('button.result'),function(b){if(b.parentNode&&!b.parentNode.hidden)cineDecorateResult(b);});cineLazySchedule();}
 function cineCatalogUrl(type,catalog,genre,skip){
@@ -3725,10 +3790,10 @@ function cinePersonalItems(){
 function cineSavedItems(){return Object.keys(cinePrefs.saved).sort(function(a,b){return cinePrefs.saved[b].at-cinePrefs.saved[a].at;}).map(function(k){var v=cinePrefs.saved[k];return cineItem(v,v.type);}).filter(function(x){return !!x;});}
 function cineUpdatePersonal(){
  if(!cineEnabled()||!el('cinePersonal'))return;
- if(cinePageKey==='browse:history'){cineRenderSavedGrid();return;}
+ if(cinePageKey==='browse:history'||cinePageKey==='browse:library'||cinePageKey==='browse:list'){cineRenderSavedGrid();return;}
  if(cinePageKey!=='browse:home')return;
- var signature=JSON.stringify([history,searchHistory,cinePrefs.saved]);if(signature===cineHistorySignature)return;cineHistorySignature=signature;
- var personal=el('cinePersonal');empty(personal);var opened=cinePersonalItems(),saved=cineSavedItems();
+ var signature=JSON.stringify([history,searchHistory,cinePrefs.saved,cinePrefs.opinions,cinePrefs.hideSeen]);if(signature===cineHistorySignature)return;cineHistorySignature=signature;
+ var personal=el('cinePersonal');empty(personal);var opened=cinePersonalItems().filter(cineDiscoverable),saved=cineSavedItems();
  if(opened.length){
   var rail=cineShelf(personal,'Verder kijken','Laatst geopende titels · geen gemeten afspeelvoortgang',function(){cineGo('history');});
   opened.slice(0,24).forEach(function(item){rail.appendChild(cineCard(item,true));});
@@ -3736,7 +3801,8 @@ function cineUpdatePersonal(){
  if(saved.length){var watch=cineShelf(personal,'Mijn lijst','Opgeslagen om later te bekijken',function(){cineGo('list');});saved.slice(0,20).forEach(function(item){watch.appendChild(cineCard(item,false));});}
  var recent=el('cineRecentSearches');empty(recent);recent.hidden=!searchHistory.length;
  if(searchHistory.length){recent.appendChild(cineNode('span','','Recent gezocht'));searchHistory.slice(0,6).forEach(function(q){recent.appendChild(cineButton(q,'',function(){el('query').value=q;submitSearch(q);}));});}
- cineRecommend(opened[0]);
+ var favorites=cineOpinionItems().filter(function(it){var o=cinePrefs.opinions[cineId(it)];return o&&o.like&&!o.hidden;});
+ cineRecommend(favorites[0]||opened[0]);
 }
 function cineKnownGenre(item){
  if(!item||!Array.isArray(item.genres))return '';
@@ -3758,8 +3824,8 @@ function cineRecommend(item){
   var genre=cineKnownGenre(full);if(!genre)return;
   cineCatalog(item.type,'top',genre,0,function(err,items){
    if(epoch!==cineEpoch||cineRecommendationKey!==key||err)return;
-   var relevant=items.filter(function(it){return it.id!==item.id&&!history[it.id];}).slice(0,14);if(!relevant.length)return;
-   parent.hidden=false;var rail=cineShelf(parent,'Meer zoals '+item.name,'Zelfde genre: '+cineGenreLabel(genre)+' · gebaseerd op je laatst geopende titel',function(){cineGo(item.type,genre,'top');});
+   var relevant=items.filter(function(it){return it.id!==item.id&&!history[it.id]&&cineDiscoverable(it);}).slice(0,14);if(!relevant.length)return;
+   parent.hidden=false;var rail=cineShelf(parent,'Meer zoals '+item.name,'Zelfde genre: '+cineGenreLabel(genre)+' · gebaseerd op '+(cineOpinion(item).like?'een favoriet':'je laatst geopende titel'),function(){cineGo(item.type,genre,'top');});
    relevant.forEach(function(it){rail.appendChild(cineCard(it,false));});
   });
  });
@@ -3767,7 +3833,7 @@ function cineRecommend(item){
 function cineHeroRender(){
  var item=cineHeroItems[cineHeroPos],token=++cineHeroToken;el('cineHero').hidden=false;if(!item){cineHeroFallback();return;}
  el('cineHeroSave').hidden=false;el('cineHeroPrev').disabled=false;el('cineHeroNext').disabled=false;
- function draw(it){if(token!==cineHeroToken||cinePageKey!=='browse:home')return;cineSetBackdrop(el('cineHeroImage'),it);text(el('cineHeroTitle'),it.name);text(el('cineHeroFacts'),cineFacts(it));text(el('cineHeroDescription'),it.description||'Bekijk de titel voor meer informatie.');text(el('cineHeroIndex'),(cineHeroPos+1)+' / '+cineHeroItems.length);text(el('cineHeroKicker'),'Uitgelicht · '+(it.type==='movie'?'film':'serie'));el('cineHeroOpen').textContent='Bekijk details';el('cineHeroOpen').onclick=function(){cineOpen(it,false);};el('cineHeroSave').setAttribute('data-cine-save',cineId(it));el('cineHeroSave').onclick=function(){cineToggleSaved(it);};cineUpdateSavedButtons();}
+ function draw(it){if(token!==cineHeroToken||cineBuiltPage!=='browse:home')return;cineSetBackdrop(el('cineHeroImage'),it);text(el('cineHeroTitle'),it.name);text(el('cineHeroFacts'),cineFacts(it));text(el('cineHeroDescription'),it.description||'Bekijk de titel voor meer informatie.');text(el('cineHeroIndex'),(cineHeroPos+1)+' / '+cineHeroItems.length);text(el('cineHeroKicker'),'Uitgelicht · '+(it.type==='movie'?'film':'serie'));el('cineHeroOpen').textContent='Bekijk details';el('cineHeroOpen').onclick=function(){cineOpen(it,false);};el('cineHeroSave').setAttribute('data-cine-save',cineId(it));el('cineHeroSave').onclick=function(){cineToggleSaved(it);};cineUpdateSavedButtons();}
  draw(item);
  if(!item.description||!item.background){try{get(base+'/meta/'+item.type+'/'+item.id+'.json',function(err,data){if(err||!data||!data.meta)return;var full=cineItem(data.meta,item.type);if(full)draw(full);});}catch(e){}}
 }
@@ -3791,11 +3857,12 @@ function cineAddShelves(n,epoch){
  for(;cineShelvesShown<limit;cineShelvesShown++)(function(spec,index){
   var rail=cineShelf(parent,spec[0],spec[2]==='imdbRating'?'IMDb-beoordelingen':spec[2]==='year'?'Catalogus per releasejaar':'',function(){cineGo(spec[1],spec[2]==='year'?'':spec[3],spec[2],spec[2]==='year'?spec[3]:null);});
   function load(){cineMessage(rail,'Titels laden…');cineCatalog(spec[1],spec[2],spec[3],0,function(err,items){
-   if(epoch!==cineEpoch||cinePageKey!=='browse:home')return;
+   if(epoch!==cineEpoch||cineBuiltPage!=='browse:home')return;
    if(err){cineMessage(rail,'Catalogus niet beschikbaar: '+err,load);return;}
-   if(index===0||index===1)cineMakeHero(items);
-   if(!items.length){cineMessage(rail,'Geen titels in deze collectie.');return;}
-   empty(rail);items.slice(0,14).forEach(function(item){rail.appendChild(cineCard(item,false));});
+   cineHomeSources[index]={rail:rail,items:items};
+   var visible=items.filter(cineDiscoverable);
+   if(index===0||index===1)cineMakeHero(visible);
+   cineFillRail(rail,items);
   });}
   load();
  })(cineShelfSpecs[cineShelvesShown],cineShelvesShown);
@@ -3811,7 +3878,8 @@ function cineHeroFallback(){
 }
 function cineBuildHome(epoch){
  el('cineHome').hidden=false;el('cineGrid').hidden=true;cineHeroItems=[];cineHeroPos=0;cineHeroToken++;cineHeroFallback();
- cineHistorySignature='';cineUpdatePersonal();empty(el('cineGenres'));empty(el('cineShelves'));cineShelvesShown=0;
+ cineHistorySignature='';cineUpdatePersonal();empty(el('cineGenres'));empty(el('cineShelves'));cineShelvesShown=0;cineHomeSources=Object.create(null);
+ cineBuildDecades();
  cineGenresList.forEach(function(g){if(/^(Reality-TV|Talk-Show|Game-Show)$/.test(g[0]))return;var b=cineButton(g[1]+' ›','cineGenreTile',function(){cineGo('movie',g[0],'top');});el('cineGenres').appendChild(b);});
  cineAddShelves(8,epoch);
 }
@@ -3822,10 +3890,9 @@ function cineFillGenres(){
  list.value=cinePrefs.genre;if(list.value!==cinePrefs.genre){cinePrefs.genre='';cineSavePrefs();}
 }
 function cineRenderSavedGrid(){
- var grid=el('cineGridList'),isHistory=cinePrefs.tab==='history',items=isHistory?cinePersonalItems():cineSavedItems();empty(grid);
- if(!items.length)cineMessage(grid,isHistory?'Je hebt nog geen titels geopend.':'Je kijklijst is nog leeg. Voeg films of series toe met de + op een poster.');
- else items.forEach(function(item){grid.appendChild(cineCard(item,isHistory));});
- text(el('cineGridStatus'),items.length+(isHistory?' eerder geopend':' opgeslagen')+' · '+(items.length===1?'titel':'titels'));el('cineGridMore').hidden=true;el('cineClearHistory').hidden=!isHistory||!items.length;
+ var isHistory=cinePrefs.tab==='history',isLibrary=cinePrefs.tab==='library';
+ cineLibraryItems=isHistory?cinePersonalItems():isLibrary?cineOpinionItems():cineSavedItems();
+ cineRenderFilteredGrid();el('cineGridMore').hidden=true;el('cineClearHistory').hidden=!isHistory||!cineLibraryItems.length;
 }
 function cineGridLoad(epoch){
  if(cineGridBusy||cineGridEnded||epoch!==cineEpoch)return;
@@ -3834,17 +3901,17 @@ function cineGridLoad(epoch){
  cineCatalog(type,order,genre,offset,function(err,items,count){
   if(epoch!==cineEpoch)return;cineGridBusy=false;el('cineGridMore').disabled=false;
   if(err){text(el('cineGridStatus'),'Laden mislukt: '+err+'. Probeer opnieuw.');el('cineGridMore').textContent='Opnieuw proberen';el('cineGridMore').hidden=false;return;}
-  var added=0;items.forEach(function(item){if(!cineGridSeen[item.id]){cineGridSeen[item.id]=true;cineGridItems.push(item);el('cineGridList').appendChild(cineCard(item,false));added++;}});
+  var added=0;items.forEach(function(item){if(!cineGridSeen[item.id]){cineGridSeen[item.id]=true;cineGridItems.push(item);added++;}});
   cineGridOffset+=count;cineGridEnded=!count||!added||cineGridItems.length>=500;
-  if(!cineGridItems.length)cineMessage(el('cineGridList'),'Geen titels gevonden met deze filters.');
-  text(el('cineGridStatus'),cineGridItems.length+' titels geladen'+(cineGridItems.length>=500?' · maximaal 500 per selectie, verfijn je filters':cineGridEnded?' · einde van deze selectie':''));
+  cineRenderFilteredGrid();
   el('cineGridMore').textContent='Meer titels laden';el('cineGridMore').hidden=cineGridEnded;
  });
 }
 function cineBuildGrid(epoch){
  el('cineHome').hidden=true;el('cineGrid').hidden=false;empty(el('cineGridList'));cineGridItems=[];cineGridSeen=Object.create(null);cineGridOffset=0;cineGridBusy=false;cineGridEnded=false;
- var saved=cinePrefs.tab==='list'||cinePrefs.tab==='history';el('cineGridFilters').hidden=saved;el('cineClearHistory').hidden=true;
- text(el('cineGridTitle'),saved?(cinePrefs.tab==='history'?'Kijkgeschiedenis':'Mijn lijst'):(cinePrefs.tab==='movie'?'Films':'Series')+(cinePrefs.order==='year'?' · '+cinePrefs.year:cinePrefs.genre?' · '+cineGenreLabel(cinePrefs.genre):''));
+ var saved=/^(list|history|library)$/.test(cinePrefs.tab);el('cineGridFilters').hidden=saved;el('cineClearHistory').hidden=true;
+ cineGridRenderSignature='';cineConfigureFilters(saved);
+ text(el('cineGridTitle'),saved?(cinePrefs.tab==='history'?'Kijkgeschiedenis':cinePrefs.tab==='library'?'Mijn smaak':'Mijn lijst'):(cinePrefs.tab==='movie'?'Films':'Series')+(cinePrefs.order==='year'?' · '+cinePrefs.year:cinePrefs.genre?' · '+cineGenreLabel(cinePrefs.genre):''));
  if(saved){cineRenderSavedGrid();return;}
  cineFillGenres();el('cineOrder').value=cinePrefs.order;el('cineYear').value=cinePrefs.year;
  text(el('cineGridTitle'),(cinePrefs.tab==='movie'?'Films':'Series')+(cinePrefs.order==='year'?' · '+cinePrefs.year:cinePrefs.genre?' · '+cineGenreLabel(cinePrefs.genre):''));
@@ -3853,11 +3920,11 @@ function cineBuildGrid(epoch){
 }
 function cineGo(tab,genre,order,year){
  if(!cineEnabled())return;
- cinePrefs.tab=tab;if(typeof genre==='string')cinePrefs.genre=genre;if(order)cinePrefs.order=order;if(year)cinePrefs.year=String(year);
+ cineBrowseReturn=null;cineBuiltPage='';cinePrefs.tab=tab;if(typeof genre==='string')cinePrefs.genre=genre;if(order)cinePrefs.order=order;if(year)cinePrefs.year=String(year);
  cineSavePrefs();cinePageKey='';showHome(true);cineRefreshPage();window.scrollTo(0,0);
 }
 function cineGridChange(){
- cinePrefs.genre=el('cineGenre').value;cinePrefs.order=el('cineOrder').value;cinePrefs.year=el('cineYear').value;cineSavePrefs();cinePageKey='';cineRefreshPage();
+ cinePrefs.genre=el('cineGenre').value;cinePrefs.order=el('cineOrder').value;cinePrefs.year=el('cineYear').value;cineSavePrefs();cinePageKey='';cineBuiltPage='';cineBrowseReturn=null;cineRefreshPage();
 }
 function cineUpdateProvider(){
  if(!cineEnabled()||!current)return;
@@ -3875,7 +3942,7 @@ function cineRenderRelated(){
  cineCatalog(item.type,'top',genre,0,function(err,items){
   if(!current||current.id!==item.id||cineRelatedKey!==key||!cineEnabled())return;
   if(err){cineRelatedKey='';cineMessage(parent,'Catalogus niet beschikbaar: '+err,cineRenderRelated);return;}
-  empty(parent);var related=items.filter(function(it){return it.id!==item.id;}).slice(0,14);
+  empty(parent);var related=items.filter(function(it){return it.id!==item.id&&cineDiscoverable(it);}).slice(0,14);
   if(!related.length){cineMessage(parent,'Geen verwante titels gevonden.');return;}
   var rail=cineShelf(parent,'Meer in '+cineGenreLabel(genre),'Andere titels binnen hetzelfde genre',function(){cineGo(item.type,genre,'top');});
   related.forEach(function(it){rail.appendChild(cineCard(it,false));});
@@ -3892,7 +3959,7 @@ function cineRenderDetail(){
   cineDetailSignature=signature;cineSetBackdrop(el('cineDetailBackground'),item);empty(el('cineDetailPoster'));el('cineDetailPoster').appendChild(cinePosterImage(item.poster,item.name));
   text(el('cineDetailKicker'),cineFacts(item));el('cineDetailSave').setAttribute('data-cine-save',cineId(item));el('cineDetailSave').onclick=function(){cineToggleSaved(item);};
  }
- cineUpdateSavedButtons();cineUpdateProvider();cineRenderRelated();
+ cineUpdateSavedButtons();cineOpinionControls(el('cineDetailPersonal'),item);cineUpdateProvider();cineRenderRelated();
 }
 function cineRenderEpisodes(){
  if(!cineReady)return;
@@ -3922,25 +3989,26 @@ function cineRenderEpisodes(){
 function cineRefreshPage(){
  if(!cineReady)return;
  var enabled=cineEnabled(),home=!current&&el('results').hidden;
- el('cineNav').hidden=!enabled;el('cinemaBrowse').hidden=!enabled||!home;
+ el('cineNav').hidden=!enabled;el('cineTools').hidden=!enabled;el('cinemaBrowse').hidden=!enabled||!home;if(!enabled){el('cineAppearance').hidden=true;cineQuickClose(false);}
  el('cineDetailArt').hidden=!enabled||!current;el('cineRelated').hidden=!enabled||!current;
- if(!enabled){cinePageKey='';cineEpoch++;el('cineEpisodeShelf').hidden=true;return;}
+ if(!enabled){cinePageKey='';cineBuiltPage='';cineEpoch++;el('cineEpisodeShelf').hidden=true;return;}
  Array.prototype.forEach.call(el('cineNav').querySelectorAll('[data-cine-tab]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-cine-tab')===cinePrefs.tab?'true':'false');});
  if(!home){
-  var next=current?'detail:'+current.id:'results';if(cinePageKey!==next){cinePageKey=next;cineEpoch++;}
+  var next=current?'detail:'+current.id:'results';if(cinePageKey!==next)cinePageKey=next;
   if(current){cineRenderDetail();cineRenderEpisodes();}else{el('cineEpisodeShelf').hidden=true;cineDecorateResults();}
   return;
  }
- var page='browse:'+cinePrefs.tab;if(cinePageKey===page){cineUpdatePersonal();return;}
- cinePageKey=page;var epoch=++cineEpoch;
- if(cinePrefs.tab==='home')cineBuildHome(epoch);else cineBuildGrid(epoch);
+ var page='browse:'+cinePrefs.tab;cinePageKey=page;
+ if(cineBuiltPage===page){cineUpdatePersonal();cineRestoreBrowse();cineLazySchedule();return;}
+ cineBuiltPage=page;var epoch=++cineEpoch;
+ if(cinePrefs.tab==='home')cineBuildHome(epoch);else cineBuildGrid(epoch);cineRestoreBrowse();
 }
 function cineApplyMode(){
  var mode=cinePrefs.mode==='cinema'?'cinema':'classic';document.documentElement.setAttribute('data-mode',mode);document.body.setAttribute('data-mode',mode);
  var b=el('modeDoor');b.setAttribute('aria-pressed',mode==='cinema'?'true':'false');b.setAttribute('aria-label',mode==='cinema'?'Wissel naar klassieke weergave':'Wissel naar grafische weergave');
  el('query').placeholder=mode==='cinema'?'Zoek films of series…':'';
- cinePageKey='';cineDetailSignature='';cineEpisodeSignature='';
- if(mode==='classic'){Array.prototype.forEach.call(el('results').querySelectorAll('.cineResultArt,.cineResultSave'),function(art){art.parentNode.removeChild(art);});}
+ cineApplyAppearance();cinePageKey='';cineBuiltPage='';cineDetailSignature='';cineEpisodeSignature='';
+ if(mode==='classic'){Array.prototype.forEach.call(el('results').querySelectorAll('.cineResultArt,.cineResultSave,.cineResultInfo'),function(art){art.parentNode.removeChild(art);});}
  cineRefreshPage();cineDecorateResults();cineLazySchedule();
 }
 function cineTurn(){
@@ -3955,7 +4023,7 @@ function cineTurn(){
 }
 function cineKeyNav(e){
  var arrow=/^Arrow(Left|Right|Up|Down)$/.test(e.key||'')?e.key:({37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown'}[e.keyCode]||'');
- if(!cineEnabled()||e.altKey||e.ctrlKey||e.metaKey||!arrow||el('choiceOverlay').hidden===false)return;
+ if(!cineEnabled()||e.altKey||e.ctrlKey||e.metaKey||!arrow||el('choiceOverlay').hidden===false||!el('cineQuickOverlay').hidden)return;
  var a=document.activeElement;if(!a||!a.tagName||!/^(BUTTON|A)$/.test(a.tagName)||!a.closest||!a.closest('#cinemaBrowse,#cineNav,#cineDetailArt,#cineEpisodeShelf,#results'))return;
  var rect=a.getBoundingClientRect(),x=(rect.left+rect.right)/2,y=(rect.top+rect.bottom)/2,dx=arrow==='ArrowRight'?1:arrow==='ArrowLeft'?-1:0,dy=arrow==='ArrowDown'?1:arrow==='ArrowUp'?-1:0,best=null,score=Infinity;
  Array.prototype.forEach.call(document.querySelectorAll('#cinemaBrowse button,#cineNav button,#cineDetailArt button,#cineEpisodeShelf button,#results button,#modeDoor'),function(b){
@@ -3965,8 +4033,149 @@ function cineKeyNav(e){
  if(best){e.preventDefault();best.focus();}
 }
 function cineReloadPrefs(){
- if(!cineReady)return;var before=cineEnabled();cinePrefs=cineReadPrefs();if(before!==cineEnabled())cineApplyMode();else{cinePageKey='';cineRefreshPage();cineUpdateSavedButtons();}
+ if(!cineReady)return;var before=cineEnabled(),old=cinePrefs;cinePrefs=cineReadPrefs();if(before!==cineEnabled())cineApplyMode();else{cineApplyAppearance();if(old.tab!==cinePrefs.tab||old.genre!==cinePrefs.genre||old.order!==cinePrefs.order||old.year!==cinePrefs.year){cineBuiltPage='';cineRefreshPage();}else{cineRefreshOpinions();cineUpdateSavedButtons();}}
 }
+
+function cineOpinion(item){return item&&cinePrefs.opinions[cineId(item)]||{};}
+function cineDiscoverable(item){var o=cineOpinion(item);return !o.hidden&&!(cinePrefs.hideSeen&&o.seen);}
+function cineOpinionItems(){return Object.keys(cinePrefs.opinions).sort(function(a,b){return cinePrefs.opinions[b].at-cinePrefs.opinions[a].at;}).map(function(k){var v=cinePrefs.opinions[k];return cineItem(v,v.type);}).filter(function(v){return !!v;});}
+function cineAddOpinionBadge(art,item){
+ var o=cineOpinion(item),label=o.hidden?'Verborgen':o.like&&o.seen?'★ Gezien':o.like?'★ Favoriet':o.seen?'Gezien':'';
+ var badge=art.querySelector('.cinePersonalBadge');
+ if(!label){if(badge)badge.parentNode.removeChild(badge);return;}
+ if(!badge){badge=cineNode('span','cinePersonalBadge');art.appendChild(badge);}
+ badge.setAttribute('data-caption',label);badge.setAttribute('data-state',o.hidden?'hidden':o.like?'like':'seen');badge.setAttribute('aria-label',label);
+}
+function cineOpinionControls(parent,item){
+ empty(parent);
+ [['like','★ Favoriet'],['seen','✓ Gezien'],['hidden','Verbergen']].forEach(function(spec){
+  var o=cineOpinion(item),b=cineButton(spec[0]==='hidden'&&o.hidden?'Weer tonen':spec[1],'cineSecondary cineOpinion',function(){cineSetOpinion(item,spec[0]);});
+  b.setAttribute('aria-pressed',o[spec[0]]?'true':'false');b.setAttribute('data-cine-opinion',spec[0]);parent.appendChild(b);
+ });
+}
+function cineSetOpinion(item,field){
+ if(!item||!/^(like|seen|hidden)$/.test(field))return;
+ var id=cineId(item),old=cineOpinion(item),o={id:item.id,type:item.type,name:item.name,year:item.year||old.year||'',like:!!old.like,seen:!!old.seen,hidden:!!old.hidden,at:Date.now()};
+ o[field]=!o[field];if(o.like&&field==='like')o.hidden=false;if(o.hidden&&field==='hidden')o.like=false;
+ if(o.like||o.seen||o.hidden)cinePrefs.opinions[id]=o;else delete cinePrefs.opinions[id];
+ cineSavePrefs();cineRefreshOpinions();
+}
+function cineFillRail(rail,items){
+ var visible=items.filter(cineDiscoverable);empty(rail);
+ if(!visible.length){cineMessage(rail,items.length?'Alle titels in deze collectie zijn verborgen of gezien.':'Geen titels in deze collectie.');return;}
+ visible.slice(0,14).forEach(function(it){rail.appendChild(cineCard(it,false));});
+}
+function cineRefreshOpinions(){
+ if(!cineEnabled())return;
+ // Update badges everywhere, without altering search result text or existing click routes.
+ Array.prototype.forEach.call(document.querySelectorAll('[data-cine-item]'),function(node){
+  var id=node.getAttribute('data-cine-item'),parts=id.split(':'),art=node.querySelector('.cinePoster,.cineResultArt');
+  if(art)cineAddOpinionBadge(art,{type:parts[0],id:parts[1]});
+ });
+ if(cineBuiltPage==='browse:home'){
+  Object.keys(cineHomeSources).forEach(function(k){var v=cineHomeSources[k];if(document.documentElement.contains(v.rail))cineFillRail(v.rail,v.items);});
+  var source=[];[0,1].forEach(function(k){if(cineHomeSources[k])source=source.concat(cineHomeSources[k].items.filter(cineDiscoverable).slice(0,4));});
+  cineHeroItems=source.slice(0,8);cineHeroPos=Math.min(cineHeroPos,Math.max(0,cineHeroItems.length-1));cineHeroRender();
+ }
+ cineHistorySignature='';cineRecommendationKey='';cineUpdatePersonal();
+ if(/^browse:(movie|series)$/.test(cinePageKey)){cineGridRenderSignature='';cineRenderFilteredGrid();}
+ if(current)cineRenderDetail();
+ if(cineQuickItem)cineOpinionControls(el('cineQuickPersonal'),cineQuickItem);
+ cineLazySchedule();
+}
+function cineApplyAppearance(){
+ var p=cinePrefs;document.documentElement.setAttribute('data-cine-theme',p.theme);document.body.setAttribute('data-cine-theme',p.theme);document.body.setAttribute('data-cine-density',p.density);
+ el('cineDensity').value=p.density;el('cineTheme').value=p.theme;el('cineHideSeen').checked=p.hideSeen;cineLazySchedule();
+}
+function cineBuildDecades(){
+ var node=el('cineDecades');empty(node);
+ [2020,2010,2000,1990,1980,1970,1960,1950,1940,1930,1920].forEach(function(year){var sample=Math.min(cineYearMax(),year+5);node.appendChild(cineButton("'"+String(year).slice(-2)+' · '+sample,'cineSecondary',function(){cineGo('movie','','year',sample);},'Films uit '+sample));});
+}
+function cineRating(item){var n=Number(item.rating);return item.rating&&isFinite(n)&&n>=0&&n<=10?n:null;}
+function cineYearValue(item){var m=String(item.year||'').match(/\b(?:18|19|20|21)\d{2}\b/);return m?Number(m[0]):null;}
+function cineFilterItems(items,filters,discover){
+ var q=String(filters.q||'').trim().toLowerCase(),min=Number(filters.rating)||0,type=filters.type||'',state=filters.state||'';
+ var result=items.filter(function(it){var o=cineOpinion(it),r=cineRating(it);return (!discover||cineDiscoverable(it))&&(!q||it.name.toLowerCase().indexOf(q)>=0)&&(!min||(r!==null&&r>=min))&&(!type||it.type===type)&&(!state||o[state]===true);});
+ if(filters.sort==='name')result.sort(function(a,b){return a.name.localeCompare(b.name);});
+ else if(/^(rating|new|old)$/.test(filters.sort||''))result.sort(function(a,b){var x=filters.sort==='rating'?cineRating(a):cineYearValue(a),y=filters.sort==='rating'?cineRating(b):cineYearValue(b);return x===null?(y===null?0:1):y===null?-1:filters.sort==='old'?x-y:y-x;});
+ return result;
+}
+function cineFilterValues(){return {q:el('cineFilterText').value,rating:el('cineMinRatingLabel').hidden?0:el('cineMinRating').value,type:el('cineTypeLabel').hidden?'':el('cineTypeFilter').value,state:el('cineStateLabel').hidden?'':el('cineStateFilter').value,sort:el('cineLocalSort').value};}
+function cineResetFilterValues(){el('cineFilterText').value='';el('cineMinRating').value='0';el('cineTypeFilter').value='';el('cineStateFilter').value='';el('cineLocalSort').value='source';}
+function cineConfigureFilters(personal){
+ el('cineLocalFilters').hidden=false;el('cineMinRatingLabel').hidden=personal;el('cineTypeLabel').hidden=!personal;el('cineStateLabel').hidden=cinePrefs.tab!=='library';cineResetFilterValues();
+ text(el('cineFilterNote'),personal?'Filter je persoonlijke verzameling.':'Filters en sortering gelden voor reeds geladen titels. Ontbrekende IMDb-scores vallen buiten een minimumscore.');
+}
+function cineRenderFilteredGrid(){
+ if(!cineEnabled()||!/^browse:(movie|series|list|history|library)$/.test(cinePageKey))return;
+ var discover=/^(movie|series)$/.test(cinePrefs.tab),items=discover?cineGridItems:cineLibraryItems,filters=cineFilterValues(),visible=cineFilterItems(items,filters,discover);
+ var sig=JSON.stringify([cinePrefs.tab,visible.map(function(it){return [cineId(it),it.hint,cineOpinion(it),cineIsSaved(it)];})]);
+ if(sig!==cineGridRenderSignature){
+  cineGridRenderSignature=sig;var grid=el('cineGridList');empty(grid);
+  if(!visible.length)cineMessage(grid,items.length?'Geen titels voldoen aan deze selectie.':'Nog geen titels in deze selectie.');
+  else visible.forEach(function(it){grid.appendChild(cineCard(it,cinePrefs.tab==='history'));});
+ }
+ text(el('cineGridStatus'),visible.length+' van '+items.length+(discover?' geladen titels':' titels')+(discover&&cineGridEnded?' · einde van geladen selectie':''));
+ cineLazySchedule();
+}
+function cineQuickDraw(item){
+ cineQuickItem=item;cineSetBackdrop(el('cineQuickBackdrop'),item);
+ text(el('cineQuickTitle'),item.name);text(el('cineQuickFacts'),cineFacts(item));text(el('cineQuickDescription'),item.description||'Geen synopsis beschikbaar.');
+ empty(el('cineQuickPoster'));el('cineQuickPoster').appendChild(cinePosterImage(item.poster||cineImageUrl('poster',item.id),item.name));
+ var genres=el('cineQuickGenres');empty(genres);
+ item.genres.slice(0,8).forEach(function(g){if(cineGenresList.some(function(x){return x[0]===g;}))genres.appendChild(cineButton(cineGenreLabel(g),'cineSecondary',function(){cineQuickClose(false);cineGo(item.type,g,'top');}));});
+ el('cineQuickSave').setAttribute('data-cine-save',cineId(item));el('cineQuickSave').onclick=function(){cineToggleSaved(item);};cineUpdateSavedButtons();cineOpinionControls(el('cineQuickPersonal'),item);cineLazySchedule();
+}
+function cineQuickShow(item,origin){
+ if(!cineEnabled()||!item)return;
+ if(el('cineQuickOverlay').hidden)cineQuickFocus=document.activeElement;
+ var token=++cineQuickToken;el('cineQuickOverlay').hidden=false;document.body.classList.add('cineQuickOpen');el('siteSurface').setAttribute('inert','');el('siteSurface').setAttribute('aria-hidden','true');
+ cineQuickDraw(item);el('cineQuickOpen').onclick=function(){cineOpen(cineQuickItem,origin);};text(el('cineQuickStatus'),'Titelgegevens laden…');el('cineQuickClose').focus();
+ cineFetchFull(item,function(full){if(token!==cineQuickToken||!cineQuickItem)return;if(full){cineQuickDraw(full);text(el('cineQuickStatus'),'');}else text(el('cineQuickStatus'),'Aanvullende titelgegevens niet beschikbaar.');});
+}
+function cineQuickClose(focus){
+ if(!cineReady||el('cineQuickOverlay').hidden)return;
+ ++cineQuickToken;el('cineQuickOverlay').hidden=true;document.body.classList.remove('cineQuickOpen');el('siteSurface').removeAttribute('inert');el('siteSurface').removeAttribute('aria-hidden');cineQuickItem=null;
+ if(focus&&cineQuickFocus&&document.documentElement.contains(cineQuickFocus))cineQuickFocus.focus();cineQuickFocus=null;
+}
+function cineQuickKeys(e){
+ if(!cineReady||el('cineQuickOverlay').hidden)return;
+ var key=e.key||({27:'Escape',9:'Tab',37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown'}[e.keyCode]||'');
+ if(key==='Escape'||key==='Backspace'){e.preventDefault();cineQuickClose(true);return;}
+ if(key!=='Tab'&&!/^Arrow/.test(key))return;
+ var list=Array.prototype.filter.call(el('cineQuickPanel').querySelectorAll('button'),function(b){return !b.disabled&&b.getClientRects().length;});
+ if(!list.length)return;var i=list.indexOf(document.activeElement),reverse=key==='ArrowLeft'||key==='ArrowUp'||(key==='Tab'&&e.shiftKey);e.preventDefault();list[(i+(reverse?-1:1)+list.length)%list.length].focus();
+}
+function cineSurprisePick(){
+ if(!cineEnabled())return;
+ var items=[],seen=Object.create(null);
+ function add(it){var k=cineId(it);if(!seen[k]&&cineDiscoverable(it)&&!history[it.id]&&!cineSurprised[k]){seen[k]=true;items.push(it);}}
+ if(/^browse:(movie|series)$/.test(cinePageKey))cineFilterItems(cineGridItems,cineFilterValues(),true).forEach(add);
+ else if(/^browse:(list|library|history)$/.test(cinePageKey))cineFilterItems(cineLibraryItems,cineFilterValues(),false).forEach(add);
+ else if(cinePageKey==='results')Array.prototype.forEach.call(el('results').querySelectorAll('button.result'),function(b){if(b._cineItem&&!b.parentNode.hidden)add(b._cineItem);});
+ else Object.keys(cineHomeSources).forEach(function(k){cineHomeSources[k].items.forEach(add);});
+ if(!items.length){text(el('cineToolsStatus'),'Geen nieuwe geschikte titels in deze selectie. Laad meer titels of wijzig filters.');return;}
+ var it=items[Math.floor(Math.random()*items.length)];cineSurprised[cineId(it)]=true;text(el('cineToolsStatus'),'Willekeurige keuze uit '+items.length+' ongeopende titels');cineQuickShow(it,false);
+}
+function cineRememberBrowse(){
+ if(cinePageKey.indexOf('browse:')!==0)return;
+ var rails=Array.prototype.map.call(el('cinemaBrowse').querySelectorAll('.cineRail'),function(r){return r.scrollLeft;});
+ cineBrowseReturn={page:cinePageKey,y:window.pageYOffset||document.documentElement.scrollTop||0,rails:rails,focus:cineQuickFocus||document.activeElement};
+}
+function cineRestoreBrowse(){
+ var state=cineBrowseReturn;if(!state||state.page!==cinePageKey)return;cineBrowseReturn=null;
+ setTimeout(function(){if(cinePageKey!==state.page)return;Array.prototype.forEach.call(el('cinemaBrowse').querySelectorAll('.cineRail'),function(r,i){if(state.rails[i]!=null)r.scrollLeft=state.rails[i];});if(state.focus&&document.documentElement.contains(state.focus)){try{state.focus.focus({preventScroll:true});}catch(e){state.focus.focus();}}window.scrollTo(0,state.y);cineLazySchedule();},30);
+}
+function cineExtraInit(){
+ el('cineAppearanceToggle').onclick=function(){var open=el('cineAppearance').hidden;el('cineAppearance').hidden=!open;this.setAttribute('aria-expanded',open?'true':'false');};
+ el('cineDensity').onchange=el('cineTheme').onchange=el('cineHideSeen').onchange=function(){var changed=cinePrefs.hideSeen!==el('cineHideSeen').checked;cinePrefs.density=el('cineDensity').value;cinePrefs.theme=el('cineTheme').value;cinePrefs.hideSeen=el('cineHideSeen').checked;cineSavePrefs();cineApplyAppearance();if(changed)cineRefreshOpinions();};
+ el('cineFilterText').oninput=function(){clearTimeout(cineFilterTimer);cineFilterTimer=setTimeout(cineRenderFilteredGrid,120);};
+ ['cineMinRating','cineTypeFilter','cineStateFilter','cineLocalSort'].forEach(function(id){el(id).onchange=cineRenderFilteredGrid;});
+ el('cineResetFilters').onclick=function(){cineResetFilterValues();cineRenderFilteredGrid();};
+ el('cineSurprise').onclick=cineSurprisePick;
+ el('cineQuickClose').onclick=function(){cineQuickClose(true);};el('cineQuickOverlay').onclick=function(e){if(e.target===this)cineQuickClose(true);};document.addEventListener('keydown',cineQuickKeys);
+}
+
 function cineInit(){
  cinePrefs=cineReadPrefs();cineReady=true;
  el('modeDoor').onclick=cineTurn;
@@ -3974,12 +4183,12 @@ function cineInit(){
  el('cineSettings').onclick=function(){var open=!document.body.classList.contains('cineSettingsOpen');document.body.classList.toggle('cineSettingsOpen',open);this.setAttribute('aria-expanded',open?'true':'false');if(open)el('deviceSyncPanel').scrollIntoView();};
  el('cineHeroPrev').onclick=function(){cineHeroMove(-1);};el('cineHeroNext').onclick=function(){cineHeroMove(1);};
  el('cineMoreShelves').onclick=function(){cineAddShelves(6,cineEpoch);};el('cineGridMore').onclick=function(){cineGridLoad(cineEpoch);};
- el('cineDetailBack').onclick=function(){cineGo(cinePrefs.tab);};
+ el('cineDetailBack').onclick=function(){cineQuickClose(false);showHome(true);cineRefreshPage();};
  el('cineProviderJump').onclick=function(){el('providerArea').scrollIntoView();el('providerFilter').focus();};
  el('cineRelated').ontoggle=cineRenderRelated;el('cineRelated').querySelector('summary').onclick=function(){setTimeout(cineRenderRelated,0);};
  el('cineClearHistory').onclick=function(){if(window.confirm('Alle kijkgeschiedenis en onthouden afleveringen wissen?')){el('doResetHistory').onclick();cineRenderSavedGrid();}};
  el('cineGenre').onchange=cineGridChange;el('cineOrder').onchange=cineGridChange;el('cineYear').onchange=cineGridChange;
- document.addEventListener('keydown',cineKeyNav);
+ cineExtraInit();document.addEventListener('keydown',cineKeyNav);
  document.addEventListener('scroll',cineLazySchedule,true);window.addEventListener('resize',cineLazySchedule);
  cineApplyMode();
 }
@@ -4073,7 +4282,7 @@ function mirrorIndex(list,key){var out=Object.create(null);(list||[]).forEach(fu
 function mirrorValues(map){return Object.keys(map).map(function(k){return map[k];});}
 function mirrorMerge(name,b,l,r){
  if(l===b)return r;if(r===b||l===r)return l;
- if(name==='cinema'){var bc=cineNormalize(mirrorParse(b,{})),lc=cineNormalize(JSON.parse(l)),rc=cineNormalize(JSON.parse(r)),mc=mirrorMergeMap(bc,lc,rc);mc.saved=mirrorMergeMap(bc.saved,lc.saved,rc.saved);return JSON.stringify(cineNormalize(mc));}
+ if(name==='cinema'){var bc=cineNormalize(mirrorParse(b,{})),lc=cineNormalize(JSON.parse(l)),rc=cineNormalize(JSON.parse(r)),mc=mirrorMergeMap(bc,lc,rc);mc.saved=mirrorMergeMap(bc.saved,lc.saved,rc.saved);mc.opinions=mirrorMergeMap(bc.opinions,lc.opinions,rc.opinions,function(b,l,r){return (l.at||0)>=(r.at||0)?l:r;});return JSON.stringify(cineNormalize(mc));}
  if(name==='history'||name==='providers'||name==='notes'||name==='feedback'||name==='groups'||name==='search'){
   var base=mirrorParse(b,null),local=JSON.parse(l),remote=JSON.parse(r),out;
   if(name==='history')out=mirrorMergeMap(base,local,remote,function(bv,lv,rv){
