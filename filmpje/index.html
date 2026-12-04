@@ -1043,6 +1043,8 @@ body[data-layout] #providerList .providerFamilyToggle{padding-left:12px}
  <p id="providerFeedbackLabel"></p>
  <div id="providerFeedbackButtons"><button id="providerWorked" type="button" aria-pressed="false">Werkt goed</button><button id="providerFailed" type="button" aria-pressed="false">Werkt niet / slecht</button><button id="providerFeedbackClear" type="button">Wis oordeel</button></div>
  <small id="providerFeedbackStatus" role="status"></small>
+ <label style="display:block;margin:6px 0;font-size:12px"><input type="checkbox" id="shareProviderFeedback" checked> Deel beoordeling online voor verbetering van Filmpje (provider, apparaattype en goed/slecht; geen titel of kijkgeschiedenis). De telling is openbaar; de opslagdienst ontvangt je IP-adres.</label>
+ <small id="providerFeedbackSharedStatus" role="status" aria-live="polite"></small>
 </div>
 <div id="providerFilterBar">
  <input id="providerFilter" type="text" placeholder="Zoek provider…" aria-label="Filter providers" aria-controls="providerList" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -1097,7 +1099,7 @@ body[data-layout] #providerList .providerFamilyToggle{padding-left:12px}
 </section>
 <div id="providerNotesExportFooter"><a id="providerNotesExportLink" href="#providerNotesExportPanel" aria-expanded="false" aria-controls="providerNotesExportPanel">Dev: notities exporteren</a></div>
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="10" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 10 · Laatst gewijzigd: <time datetime="2026-12-04T18:38:00+01:00">04-12-2026 18:38</time></p>
+<p id="versionTimestamp" data-revision="11" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 11 · Laatst gewijzigd: <time datetime="2026-12-04T18:46:33+01:00">04-12-2026 18:46</time></p>
 <div id="choiceOverlay" hidden>
  <div id="choicePanel" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
   <div id="choiceHeader"><h2 id="choiceTitle"><button id="choiceTitleButton" type="button" aria-label="Kies seizoen">Kies ▾</button></h2><div id="choiceHeaderActions"><button id="choicePreviousSeason" type="button" aria-label="Vorig seizoen" title="Vorig seizoen" hidden>◀</button><button id="choiceNextSeason" type="button" aria-label="Volgend seizoen" title="Volgend seizoen" hidden>▶</button><button id="choiceClose" type="button" aria-label="Sluiten">✕</button></div></div>
@@ -1953,9 +1955,54 @@ function providerFeedbackInfo(){
  el('providerFeedbackClear').disabled=!stats.value;
  text(el('providerFeedbackStatus'),stats.good+' keer goed, '+stats.bad+' keer slecht. Bewaard in deze browser.');
 }
+// Public aggregate observations only. No IMDb IDs, episodes, notes, identifiers or raw user agents leave the browser.
+var sharedFeedbackUrl='https://mantledb.sh/v2/paltenburg-filmpje-feedback-20261204/votes';
+var sharedFeedbackIncrementUrl='https://mantledb.sh/v2/increment/paltenburg-filmpje-feedback-20261204/votes';
+// The hourly maintenance task replaces this snapshot with validated cumulative counts, never adds deltas twice.
+var sharedProviderFeedback={};
+function feedbackDevice(ua){
+ ua=String(ua||'');
+ if(/PlayStation 4|PS4/i.test(ua))return 'ps4';
+ if(/PlayStation 5|PS5/i.test(ua))return 'ps5';
+ if(/Web0S|webOS|Tizen|SMART-TV|SmartTV|HbbTV|NetCast/i.test(ua))return 'tv';
+ if(/Windows/i.test(ua))return 'windows';
+ if(/Android|iPhone|iPad/i.test(ua))return 'mobile';
+ return 'other';
+}
+function sharedFeedbackField(key,device,value){
+ if(!/^[a-z0-9_]+$/.test(key)||!/^(ps4|ps5|tv|windows|mobile|other)$/.test(device)||!(value===1||value===-1))return '';
+ return key+'__'+device+'__'+(value===1?'good':'bad');
+}
+function sharedFeedbackSummary(key,device){
+ var good=sharedProviderFeedback[sharedFeedbackField(key,device,1)],bad=sharedProviderFeedback[sharedFeedbackField(key,device,-1)];
+ good=typeof good==='number'&&isFinite(good)&&good>=0&&Math.floor(good)===good?good:0;
+ bad=typeof bad==='number'&&isFinite(bad)&&bad>=0&&Math.floor(bad)===bad?bad:0;
+ return good||bad?'Gedeelde feedback ('+device+'): '+good+' goed, '+bad+' slecht':'';
+}
+function sendSharedFeedback(key,value){
+ var field=sharedFeedbackField(key,feedbackDevice(navigator.userAgent),value);
+ if(!field)return;
+ var status=el('providerFeedbackSharedStatus'),xhr=new XMLHttpRequest(),finished=false;
+ function finish(ok){
+  if(finished)return;finished=true;
+  text(status,ok?'Beoordeling online gedeeld.':'Online delen niet bevestigd; je lokale beoordeling blijft bewaard.');
+ }
+ text(status,'Beoordeling online versturen…');
+ try{
+  xhr.open('POST',sharedFeedbackIncrementUrl,true);
+  xhr.timeout=8000;
+  xhr.setRequestHeader('Content-Type','application/json');
+  xhr.onload=function(){var ok=false;try{ok=xhr.status>=200&&xhr.status<300&&JSON.parse(xhr.responseText).success===true;}catch(e){}finish(ok);};
+  xhr.onerror=xhr.ontimeout=xhr.onabort=function(){finish(false);};
+  xhr.send(JSON.stringify({key:field,by:1}));
+ }catch(e){finish(false);}
+}
+try{el('shareProviderFeedback').checked=localStorage.getItem('filmpje.shareFeedback.v1')!=='0';}catch(e){}
+el('shareProviderFeedback').onchange=function(){try{localStorage.setItem('filmpje.shareFeedback.v1',this.checked?'1':'0');}catch(e){}};
 function setProviderFeedback(value){
  var key=el('provider').value,target=providerTarget();
  if(!target)return;
+ var previous=providerFeedbackStats(key,target).value;
  providerFeedbackRecords=providerFeedbackRecords.filter(function(r){return r.key!==key||r.target!==target;});
  if(value)providerFeedbackRecords.push({key:key,target:target,value:value,at:Date.now()});
  providerFeedbackRecords=providerFeedbackRecords.slice(-500);
@@ -1963,6 +2010,7 @@ function setProviderFeedback(value){
  try{localStorage.setItem(providerFeedbackKey,JSON.stringify(providerFeedbackRecords));}catch(e){persisted=false;}
  layoutProviderList();providerFeedbackInfo();
  if(!persisted)text(el('providerFeedbackStatus'),'Opslag niet beschikbaar; oordeel geldt alleen voor deze sessie.');
+ if(value&&value!==previous&&el('shareProviderFeedback').checked)sendSharedFeedback(key,value);
 }
 // Families are measured relations, not assertions about independent video storage.
 var providerFamilies=[
@@ -2099,6 +2147,8 @@ function layoutProviderList(){
   var key=select.options[i].value,rank=providerRanking(key,type,pref,target);
   if(!providerRows[key])continue;
   rank.index=i;ranks.push(rank);refreshProviderPlainSummary(providerRows[key],key,type);
+  var sharedLabel=providerRows[key].querySelector('[data-shared-feedback-summary]');
+  if(sharedLabel){sharedLabel.textContent=sharedFeedbackSummary(key,feedbackDevice(navigator.userAgent));sharedLabel.hidden=!sharedLabel.textContent;}
   var feedbackLabel=providerRows[key].querySelector('[data-provider-feedback-summary]');
   if(feedbackLabel){feedbackLabel.hidden=!(rank.good||rank.bad);feedbackLabel.textContent=rank.currentFeedback===1?'Werkt voor deze titel/aflevering':rank.currentFeedback===-1?'Werkt niet / slecht voor deze titel/aflevering':rank.good+' keer goed, '+rank.bad+' keer slecht bij andere tests';}
  }
@@ -2309,6 +2359,7 @@ function renderProviderList(){
    value.setAttribute('data-provider-info',field[0]);line.appendChild(value);label.appendChild(line);
   });
   var feedbackLabel=document.createElement('span');feedbackLabel.className='providerPlainLine';feedbackLabel.setAttribute('data-provider-feedback-summary','');feedbackLabel.hidden=true;label.appendChild(feedbackLabel);
+  var sharedLabel=document.createElement('span');sharedLabel.className='providerPlainLine';sharedLabel.setAttribute('data-shared-feedback-summary','');sharedLabel.hidden=true;label.appendChild(sharedLabel);
   var availability=document.createElement('span');availability.className='providerAvailability';availability.id='provider-status-'+opt.value;label.appendChild(availability);
   b.className='providerSelect';
   b.appendChild(mark);b.appendChild(label);li.appendChild(b);refreshProviderPlainSummary(li,opt.value,current&&current.type==='series'?'tv':'movie');
