@@ -1002,7 +1002,7 @@ body[data-layout] #providerList .providerFamilyToggle{padding-left:12px}
 #siteHeader #modeDoor{display:flex;align-items:center;justify-content:center;flex:0 0 46px;width:46px;height:46px;min-height:44px;padding:8px;margin:0;color:inherit;background:transparent;border:1px solid currentColor;border-radius:12px;box-shadow:none;line-height:1}
 #modeDoor svg{width:28px;height:28px;display:block}
 #modeDoor:hover,#modeDoor:focus{opacity:.82}
-#siteSurface{transform-origin:50% 30vh;will-change:auto}
+#siteSurface{transform-origin:50% 30vh;will-change:auto;min-width:0}
 #siteSurface.doorTurning{will-change:transform;transition:transform 270ms cubic-bezier(.42,0,.58,1);backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:perspective(1600px) rotateY(0deg)}
 #siteSurface.doorAway{transform:perspective(1600px) rotateY(90deg)}
 #siteSurface.doorArrival{transition:none;transform:perspective(1600px) rotateY(-90deg)}
@@ -1034,8 +1034,8 @@ body[data-mode="cinema"] #status,body[data-mode="cinema"] #activeSearch,body[dat
 body[data-mode="cinema"] #historyArea{display:none}
 #cinemaBrowse{min-width:0;margin:0}
 #cineHero{position:relative;isolation:isolate;overflow:hidden;border-radius:18px;min-height:390px;background:#191e2a;margin:0 0 30px;display:flex;align-items:flex-end;border:1px solid #ffffff13}
-#cineHero .cineHeroImage,#cineDetailArt .cineBackdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 35%;z-index:0}
-#cineHero .cineHeroShade,#cineDetailArt .cineHeroShade{position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#0b0d12f5 0%,#0b0d12cf 23%,#0b0d1233 66%,#0b0d120a 100%),linear-gradient(0deg,#0b0d12e8 0%,#0b0d1200 65%)}
+#cineHero .cineHeroImage,#cineDetailArt .cineBackdrop{position:absolute;top:0;left:0;right:0;bottom:0;width:100%;height:100%;object-fit:cover;object-position:center 35%;z-index:0}
+#cineHero .cineHeroShade,#cineDetailArt .cineHeroShade{position:absolute;top:0;left:0;right:0;bottom:0;z-index:1;background:linear-gradient(90deg,rgba(11,13,18,.96) 0%,rgba(11,13,18,.81) 23%,rgba(11,13,18,.2) 66%,rgba(11,13,18,.04) 100%),linear-gradient(0deg,rgba(11,13,18,.91) 0%,rgba(11,13,18,0) 65%)}
 #cineHero .cineHeroContent{position:relative;z-index:2;padding:44px 4.5% 38px;width:68%;min-width:0}
 .cineKicker{font-size:11px;font-weight:750;color:#f4bb77;letter-spacing:2px;text-transform:uppercase;margin:0 0 10px}
 body[data-mode="cinema"] #cineHeroTitle{font-size:clamp(28px,5vw,62px);font-weight:760;line-height:1.02;letter-spacing:-1.8px;color:#fff;text-transform:none;margin:0 0 12px;max-width:17em;text-shadow:0 2px 18px #0009;overflow-wrap:break-word}
@@ -1065,8 +1065,9 @@ body[data-mode="cinema"][data-layout] .cineCardButton{display:block;width:100%;m
 body[data-mode="cinema"][data-layout] .cineCardButton:hover{background:#1b2029}
 .cinePoster,.cineResultArt{position:relative;display:block;overflow:hidden;border-radius:9px;background:linear-gradient(148deg,#293346,#151922 65%);border:1px solid #ffffff16}
 .cinePoster:before,.cineResultArt:before{content:"";display:block;padding-top:150%}
-.cinePoster img,.cineResultArt img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
-.cinePosterFallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;color:#c1cbd9;font-size:16px;line-height:1.1;letter-spacing:.1px;text-align:center;overflow-wrap:break-word}
+.cinePoster img,.cineResultArt img{position:absolute;top:0;left:0;right:0;bottom:0;display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.cinePosterFallback[data-cine-fallback]:after{content:attr(data-cine-fallback)}
+.cinePosterFallback{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;padding:12px;color:#c1cbd9;font-size:16px;line-height:1.1;letter-spacing:.1px;text-align:center;overflow-wrap:break-word}
 .cineCardLabel{display:block;padding:9px 2px 4px;color:#e8eaf0;font-size:14px;font-weight:650;line-height:1.22;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .cineCardSub{display:block;font-size:12px;color:#969faf;min-height:18px;padding:0 2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cinePosterBadge{position:absolute;top:8px;left:8px;z-index:2;background:#0d1119e8;color:#f1dfbd;border:1px solid #ffffff21;border-radius:5px;padding:3px 6px;font-size:11px;font-weight:650}
@@ -1085,6 +1086,17 @@ body[data-mode="cinema"][data-layout] .cineGenreTile:hover{border-color:#f4bb77}
 #cineGridFilters select{min-height:41px;padding:7px 12px;font-size:14px;max-width:200px}
 #cineGridList{display:grid;grid-template-columns:repeat(auto-fill,minmax(144px,1fr));gap:18px 13px;margin:16px 0 24px}
 #cineGridList .cineEmpty{grid-column:1/-1}
+@supports not (gap: 12px){
+ .cineRail>.cineCard{margin-right:12px}
+ .cineGenres>button{margin-right:9px}
+ .cineActions>button,.cineSectionControls>button,.cineShelfArrows>button{margin-right:6px}
+}
+#cineHeroTitle{font-size:42px}
+body[data-mode="cinema"] #siteHeader{font-size:36px}
+@supports (font-size:clamp(28px,5vw,62px)){
+ body[data-mode="cinema"] #siteHeader{font-size:clamp(29px,4.2vw,44px)}
+ body[data-mode="cinema"] #cineHeroTitle{font-size:clamp(28px,5vw,62px)}
+}
 #cineGridFooter{text-align:center;margin:15px 0 30px}
 #cineGridStatus{color:#aeb8c9;font-size:13px}
 #cineGridMore{min-width:160px}
@@ -1110,8 +1122,8 @@ body[data-mode="cinema"] #aiDebug{color:#b9c4d5;background:#181c24}
 #cineDetailPoster{flex:0 0 126px;width:126px}
 #cineDetailPoster .cinePoster{box-shadow:0 8px 28px #0008}
 #cineDetailActions{flex:1;min-width:0}
-#cineDetailArt .cineHeroShade{background:linear-gradient(90deg,#0b0d12ef,#0b0d1255 70%,#0b0d1233),linear-gradient(0deg,#0b0d12c0,transparent 65%)}
-body[data-mode="cinema"][data-layout] #detail{margin-top:10px}
+#cineDetailArt .cineHeroShade{background:linear-gradient(90deg,rgba(11,13,18,.94),rgba(11,13,18,.33) 70%,rgba(11,13,18,.2)),linear-gradient(0deg,rgba(11,13,18,.75),transparent 65%)}
+body[data-mode="cinema"][data-layout] #detail{display:block;margin-top:10px}
 body[data-mode="cinema"][data-layout] #titleRow h2{font-size:clamp(26px,4vw,42px);line-height:1.13;color:#fff;letter-spacing:-1px;margin:0;text-transform:none}
 body[data-mode="cinema"][data-layout] #titleInfo,body[data-mode="cinema"][data-layout] #providerArea,body[data-mode="cinema"][data-layout] #subtitleArea{color:#d7deea;background:#141821;border:1px solid #2c3240;border-radius:13px;box-shadow:none;margin:16px 0;padding:18px}
 body[data-mode="cinema"][data-layout] #titleInfo strong,body[data-mode="cinema"][data-layout] #titleInfo .metaFacts{color:#e0cba9}
@@ -1146,7 +1158,7 @@ body[data-mode="cinema"] #versionTimestamp{color:#8992a3}
  #cineHero{min-height:345px;border-radius:13px}
  #cineHero .cineHeroContent{width:100%;padding:112px 18px 52px}
  #cineHero .cineHeroImage{object-position:center top}
- #cineHero .cineHeroShade{background:linear-gradient(0deg,#0b0d12 0%,#0b0d12cf 43%,#0b0d1222 92%)}
+ #cineHero .cineHeroShade{background:linear-gradient(0deg,#0b0d12 0%,rgba(11,13,18,.81) 43%,rgba(11,13,18,.13) 92%)}
  #cineHeroControls{bottom:9px;right:12px}
  #cineHeroControls button{width:32px;height:32px;min-height:32px;min-width:32px}
  #cineHeroDescription{-webkit-line-clamp:2;font-size:14px;margin-bottom:12px}
@@ -1300,7 +1312,7 @@ body:not([data-mode="cinema"]) .cineResultArt{display:none!important}
 </section>
 <div id="providerNotesExportFooter"><a id="providerNotesExportLink" href="#providerNotesExportPanel" aria-expanded="false" aria-controls="providerNotesExportPanel">Dev: notities exporteren</a></div>
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="16" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 16 · Laatst gewijzigd: <time datetime="2026-12-04T20:03:24+01:00">04-12-2026 20:03</time></p>
+<p id="versionTimestamp" data-revision="17" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 17 · Laatst gewijzigd: <time datetime="2026-12-04T20:10:15+01:00">04-12-2026 20:10</time></p>
 </div>
 <div id="choiceOverlay" hidden>
  <div id="choicePanel" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
@@ -2991,7 +3003,7 @@ function showResults(type,data,error){
    b.textContent=(item.name||item.title||id)+(item.releaseInfo?' ('+item.releaseInfo+')':'');
    b.onclick=function(){lastButton=b;choose(type,id,b.textContent);};
    li.appendChild(b);list.appendChild(li);
-   if(count>=5){li.hidden=!resultExpanded[type];extra.push(li);}
+   if(count>=(cineEnabled()?12:5)){li.hidden=!resultExpanded[type];extra.push(li);}
    cineAttachResult(b,item,type);
    queueResultAvailability(type,id,b);
   })(item,id);
@@ -3006,7 +3018,7 @@ function showResults(type,data,error){
   toggle.onclick=function(){
    expanded=!expanded;resultExpanded[type]=expanded;syncResultsNav();
    for(var j=0;j<extra.length;j++)extra[j].hidden=!expanded;
-   pumpResultAvailability();
+   cineDecorateResults();pumpResultAvailability();
    toggle.setAttribute('aria-expanded',expanded?'true':'false');
    toggle.textContent=expanded?'Toon minder':'Toon meer ('+extra.length+')';
    if(expanded)extra[0].firstChild.focus();
@@ -3557,6 +3569,7 @@ el('cycleLayout').onclick=function(){
 // Graphical browse mode uses only the existing Cinemeta metadata API and shared detail routes.
 var cineKey='filmpje.cinema.v1',cineReady=false,cineTurning=false,cineDetailMeta=null,cinePrefs=null,cinePageKey='',cineEpoch=0,cineHistorySignature='',cineEpisodeSignature='',cineDetailSignature='';
 var cineCache=Object.create(null),cinePending=Object.create(null),cineQueue=[],cineRequests=0,cineHeroItems=[],cineHeroPos=0,cineHeroToken=0,cineGridItems=[],cineGridSeen=Object.create(null),cineGridOffset=0,cineGridBusy=false,cineGridEnded=false,cineShelvesShown=0;
+var cineLazyImages=[],cineLazyTimer=null;
 var cineGenresList=[['Action','Actie'],['Adventure','Avontuur'],['Animation','Animatie'],['Biography','Biografie'],['Comedy','Komedie'],['Crime','Misdaad'],['Documentary','Documentaire'],['Drama','Drama'],['Family','Familie'],['Fantasy','Fantasy'],['History','Geschiedenis'],['Horror','Horror'],['Mystery','Mysterie'],['Romance','Romantiek'],['Sci-Fi','Sciencefiction'],['Sport','Sport'],['Thriller','Thriller'],['War','Oorlog'],['Western','Western'],['Reality-TV','Reality-tv'],['Talk-Show','Talkshow'],['Game-Show','Spelshow']];
 function cineYearMax(){return new Date().getFullYear();}
 function cineDefault(){return {mode:'classic',tab:'home',genre:'',order:'top',year:String(cineYearMax()),saved:{}};}
@@ -3591,10 +3604,26 @@ function cineItem(raw,type){
 }
 function cineFacts(item){return [item.type==='movie'?'Film':'Serie',item.year,item.rating?'IMDb '+item.rating:'',item.runtime].filter(function(v){return !!v;}).join('  ·  ');}
 function cineId(item){return item.type+':'+item.id;}
+function cineLazySchedule(){
+ if(cineLazyTimer!==null)return;
+ cineLazyTimer=setTimeout(function(){
+  cineLazyTimer=null;
+  var w=window.innerWidth||document.documentElement.clientWidth,h=window.innerHeight||document.documentElement.clientHeight;
+  cineLazyImages=cineLazyImages.filter(function(img){
+   var art=img.parentNode;
+   if(!art||!document.documentElement.contains(art))return false;
+   if(!cineEnabled()||!art.getClientRects().length)return true;
+   var r=art.getBoundingClientRect();
+   if(r.bottom< -400||r.top>h+450||r.right< -180||r.left>w+180)return true;
+   img.src=img.getAttribute('data-cine-src');img.removeAttribute('data-cine-src');
+   return false;
+  });
+ },60);
+}
 function cinePosterImage(url,fallbackName,cls){
  var art=cineNode('span',cls||'cinePoster'),fallback=cineNode('span','cinePosterFallback',fallbackName||'Filmpje');
  art.appendChild(fallback);
- if(url){var img=cineNode('img');img.alt='';img.setAttribute('aria-hidden','true');img.setAttribute('loading','lazy');img.setAttribute('decoding','async');img.setAttribute('referrerpolicy','no-referrer');img.onerror=function(){img.hidden=true;};img.onload=function(){fallback.hidden=true;};img.src=url;art.appendChild(img);}
+ if(url){var img=cineNode('img');img.alt='';img.setAttribute('aria-hidden','true');img.setAttribute('loading','lazy');img.setAttribute('decoding','async');img.setAttribute('referrerpolicy','no-referrer');img.hidden=true;img.onerror=function(){img.hidden=true;};img.onload=function(){img.hidden=false;fallback.hidden=true;};img.setAttribute('data-cine-src',url);art.appendChild(img);cineLazyImages.push(img);cineLazySchedule();}
  return art;
 }
 function cineSetBackdrop(img,item){
@@ -3626,15 +3655,15 @@ function cineCard(item,origin){
  save.setAttribute('data-cine-save',cineId(item));save.setAttribute('aria-pressed',cineIsSaved(item)?'true':'false');card.appendChild(save);
  return card;
 }
-function cineAttachResult(button,raw,type){button._cineItem=cineItem(raw,type);if(cineEnabled())cineDecorateResult(button);}
+function cineAttachResult(button,raw,type){button._cineItem=cineItem(raw,type);if(cineEnabled()&&button.parentNode&&!button.parentNode.hidden)cineDecorateResult(button);}
 function cineDecorateResult(button){
  if(!button._cineItem||button.querySelector('.cineResultArt'))return;
  var art=cinePosterImage(button._cineItem.poster,button._cineItem.name,'cineResultArt');art.setAttribute('aria-hidden','true');
  // A poster fallback's text must not affect the original click handler's title.
- var fallback=art.querySelector('.cinePosterFallback');if(fallback)fallback.textContent='';
+ var fallback=art.querySelector('.cinePosterFallback');if(fallback){fallback.setAttribute('data-cine-fallback',button._cineItem.name);fallback.textContent='';}
  button.insertBefore(art,button.firstChild);
 }
-function cineDecorateResults(){if(!cineEnabled())return;Array.prototype.forEach.call(el('results').querySelectorAll('button.result'),cineDecorateResult);}
+function cineDecorateResults(){if(!cineEnabled())return;Array.prototype.forEach.call(el('results').querySelectorAll('button.result'),function(b){if(b.parentNode&&!b.parentNode.hidden)cineDecorateResult(b);});cineLazySchedule();}
 function cineCatalogUrl(type,catalog,genre,skip){
  if(!/^(movie|series)$/.test(type)||!/^(top|imdbRating|year)$/.test(catalog))throw new Error('Ongeldige catalogus');
  var parts=[];if(genre)parts.push('genre='+encodeURIComponent(genre));if(skip>0)parts.push('skip='+Math.floor(skip));
@@ -3695,7 +3724,7 @@ function cineHeroRender(){
  draw(item);
  if(!item.description||!item.background){try{get(base+'/meta/'+item.type+'/'+item.id+'.json',function(err,data){if(err||!data||!data.meta)return;var full=cineItem(data.meta,item.type);if(full)draw(full);});}catch(e){}}
 }
-function cineMakeHero(items){if(cineHeroItems.length||!items.length)return;cineHeroItems=items.slice(0,7);cineHeroPos=0;cineHeroRender();}
+function cineMakeHero(items){if(!items.length)return;var seen=Object.create(null);cineHeroItems.forEach(function(it){seen[cineId(it)]=true;});var first=!cineHeroItems.length;items.slice(0,4).forEach(function(it){if(!seen[cineId(it)]&&cineHeroItems.length<8){seen[cineId(it)]=true;cineHeroItems.push(it);}});if(first){cineHeroPos=0;cineHeroRender();}else text(el('cineHeroIndex'),(cineHeroPos+1)+' / '+cineHeroItems.length);}
 function cineHeroMove(delta){if(cineHeroItems.length){cineHeroPos=(cineHeroPos+delta+cineHeroItems.length)%cineHeroItems.length;cineHeroRender();}}
 var cineShelfSpecs=[
  ['Populaire films','movie','top',''],['Populaire series','series','top',''],
@@ -3732,6 +3761,7 @@ function cineBuildHome(epoch){
  cineAddShelves(8,epoch);
 }
 function cineFillGenres(){
+ var years=el('cineYear');empty(years);var first=cinePrefs.tab==='series'?1960:1920;for(var y=cineYearMax();y>=first;y--)option(years,y,y);if(Number(cinePrefs.year)<first){cinePrefs.year=String(first);cineSavePrefs();}
  var list=el('cineGenre');empty(list);option(list,'','Alle genres');
  cineGenresList.forEach(function(g){if(cinePrefs.tab==='series'||!/^(Reality-TV|Talk-Show|Game-Show)$/.test(g[0]))option(list,g[0],g[1]);});
  list.value=cinePrefs.genre;if(list.value!==cinePrefs.genre){cinePrefs.genre='';cineSavePrefs();}
@@ -3762,6 +3792,7 @@ function cineBuildGrid(epoch){
  text(el('cineGridTitle'),saved?'Mijn lijst':(cinePrefs.tab==='movie'?'Films':'Series')+(cinePrefs.order==='year'?' · '+cinePrefs.year:cinePrefs.genre?' · '+cineGenreLabel(cinePrefs.genre):''));
  if(saved){cineRenderSavedGrid();return;}
  cineFillGenres();el('cineOrder').value=cinePrefs.order;el('cineYear').value=cinePrefs.year;
+ text(el('cineGridTitle'),(cinePrefs.tab==='movie'?'Films':'Series')+(cinePrefs.order==='year'?' · '+cinePrefs.year:cinePrefs.genre?' · '+cineGenreLabel(cinePrefs.genre):''));
  el('cineYearLabel').hidden=cinePrefs.order!=='year';el('cineGenre').disabled=cinePrefs.order==='year';
  el('cineGridMore').hidden=true;cineGridLoad(epoch);
 }
@@ -3790,14 +3821,17 @@ function cineRenderEpisodes(){
  if(!cineReady)return;
  var shelf=el('cineEpisodeShelf');shelf.hidden=!cineEnabled()||!current||current.type!=='series'||el('play').disabled||!el('season').value||!videos.length;
  if(shelf.hidden)return;
- var season=Number(el('season').value),selected=Number(el('episode').value),entry=history[current.id],played=entry&&entry.played||{},key=current.id+'|'+season+'|'+selected+'|'+JSON.stringify(played);
- if(key===cineEpisodeSignature)return;cineEpisodeSignature=key;empty(shelf);
+ var season=Number(el('season').value),selected=Number(el('episode').value),entry=history[current.id],played=entry&&entry.played||{},key=current.id+'|'+season+'|'+JSON.stringify(played);
+ if(key===cineEpisodeSignature&&shelf.querySelector('[data-cine-episode="'+selected+'"]')){
+  Array.prototype.forEach.call(shelf.querySelectorAll('[data-cine-episode]'),function(b){b.setAttribute('aria-pressed',Number(b.getAttribute('data-cine-episode'))===selected?'true':'false');});return;
+ }
+ cineEpisodeSignature=key;empty(shelf);
  var meta=seriesMetadataCache[current.id]&&seriesMetadataCache[current.id].meta,raw=meta&&Array.isArray(meta.videos)?meta.videos:[],thumbs=Object.create(null);
  raw.forEach(function(v){if(Number(v.season)===season)thumbs[v.episode]=cineUrl(v.thumbnail)||cineUrl(v.background);});
  var list=videos.filter(function(v){return v.season===season;}).sort(function(a,b){return a.episode-b.episode;}),rail=cineShelf(shelf,'Afleveringen · '+(season?'seizoen '+season:'specials'),'Kies een aflevering, start daarna de speler.');
  function append(v){
   var card=cineNode('article','cineCard'),button=cineButton('','cineCardButton',function(){el('episode').value=String(v.episode);el('episode').onchange();},'Aflevering '+v.episode+' '+(v.title||''));
-  button.setAttribute('aria-pressed',selected===v.episode?'true':'false');
+  button.setAttribute('data-cine-episode',String(v.episode));button.setAttribute('aria-pressed',selected===v.episode?'true':'false');
   var art=cinePosterImage(thumbs[v.episode]||'','A'+v.episode);
   art.appendChild(cineNode('span','cinePosterBadge',played[season+':'+v.episode]?'Geopend':'A'+v.episode));
   button.appendChild(art);button.appendChild(cineNode('span','cineCardLabel',v.episode+'. '+(v.title||'Aflevering')));
@@ -3805,7 +3839,8 @@ function cineRenderEpisodes(){
  }
  var start=Math.max(0,list.map(function(v){return v.episode;}).indexOf(selected)-5),limit=Math.min(list.length,Math.max(30,start+20));
  list.slice(0,limit).forEach(append);
- if(limit<list.length){var more=cineButton('Meer afleveringen','cineSecondary',function(){list.slice(limit,limit+30).forEach(append);limit+=30;if(limit>=list.length)more.hidden=true;});shelf.appendChild(more);}
+ if(limit<list.length){var more=cineButton('Meer afleveringen','cineSecondary',function(){list.slice(limit,limit+30).forEach(append);limit+=30;if(limit>=list.length)more.hidden=true;cineLazySchedule();});shelf.appendChild(more);}
+ var active=shelf.querySelector('[data-cine-episode="'+selected+'"]');if(active){setTimeout(function(){if(!document.documentElement.contains(active))return;var a=active.getBoundingClientRect(),r=rail.getBoundingClientRect();if(a.right>r.right||a.left<r.left)rail.scrollLeft+=a.left-r.left-8;cineLazySchedule();},0);}
 }
 function cineRefreshPage(){
  if(!cineReady)return;
@@ -3826,8 +3861,10 @@ function cineRefreshPage(){
 function cineApplyMode(){
  var mode=cinePrefs.mode==='cinema'?'cinema':'classic';document.documentElement.setAttribute('data-mode',mode);document.body.setAttribute('data-mode',mode);
  var b=el('modeDoor');b.setAttribute('aria-pressed',mode==='cinema'?'true':'false');b.setAttribute('aria-label',mode==='cinema'?'Wissel naar klassieke weergave':'Wissel naar grafische weergave');
- el('query').placeholder=mode==='cinema'?'Zoek films, series of acteurs…':'';
- cinePageKey='';cineDetailSignature='';cineEpisodeSignature='';cineRefreshPage();cineDecorateResults();
+ el('query').placeholder=mode==='cinema'?'Zoek films of series…':'';
+ cinePageKey='';cineDetailSignature='';cineEpisodeSignature='';
+ if(mode==='classic'){Array.prototype.forEach.call(el('results').querySelectorAll('.cineResultArt'),function(art){art.parentNode.removeChild(art);});}
+ cineRefreshPage();cineDecorateResults();cineLazySchedule();
 }
 function cineTurn(){
  if(cineTurning)return;cineTurning=true;var surface=el('siteSurface'),b=el('modeDoor'),target=cineEnabled()?'classic':'cinema';
@@ -3860,9 +3897,9 @@ function cineInit(){
  el('cineHeroPrev').onclick=function(){cineHeroMove(-1);};el('cineHeroNext').onclick=function(){cineHeroMove(1);};
  el('cineMoreShelves').onclick=function(){cineAddShelves(6,cineEpoch);};el('cineGridMore').onclick=function(){cineGridLoad(cineEpoch);};
  el('cineDetailBack').onclick=function(){cineGo(cinePrefs.tab==='list'?'list':'home');};
- for(var y=cineYearMax();y>=1920;y--)option(el('cineYear'),y,y);
  el('cineGenre').onchange=cineGridChange;el('cineOrder').onchange=cineGridChange;el('cineYear').onchange=cineGridChange;
  document.addEventListener('keydown',cineKeyNav);
+ document.addEventListener('scroll',cineLazySchedule,true);window.addEventListener('resize',cineLazySchedule);
  cineApplyMode();
 }
 
