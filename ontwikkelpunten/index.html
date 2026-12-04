@@ -117,7 +117,7 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
-<p class="build">v1.4.0 · 04-12-2026 15:43 CET</p>
+<p class="build">v1.4.1 · 04-12-2026 16:11 CET</p>
 </main>
 <main id="app" hidden>
 <header><div><h1>Ontwikkelpunten</h1><p class="muted">Eén gezamenlijke lijst. Sleep de punten in de gewenste volgorde.</p></div><button id="logout" type="button">Lijst sluiten</button></header>
@@ -145,7 +145,7 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 <div id="draft-recovery" hidden></div>
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Versleep via het handvat, of gebruik ↑ / ↓. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
-<p class="build">v1.4.0 · 04-12-2026 15:43 CET</p>
+<p class="build">v1.4.1 · 04-12-2026 16:11 CET</p>
 </main>
 <dialog id="team-dialog">
 <h2>Collega's beheren</h2>
@@ -173,13 +173,15 @@ const list=el('items'), input=el('new-item');
 let token=null,state=null,busy=false,drag=null,editing=null,addDraft=null,filter=null;
 const drafts=new Map();
 let bulk=null,openAssignment=null,preview=null,pendingCreateCode=null;
-function status(text,kind=''){el('status').textContent=text;el('status').dataset.kind=kind;}
+let polling=false,operationEpoch=0;
+function status(text,kind=''){const node=el('status');if(node.textContent!==text)node.textContent=text;if(node.dataset.kind!==kind)node.dataset.kind=kind;}
 function notice(text='',kind='error'){const n=el('notice');n.textContent=text;n.dataset.kind=kind;n.hidden=!text;}
 function loginStatus(text){el('login-status').textContent=text;}
 function writable(){return !!state&&(state.apiVersion===undefined||state.apiVersion===2||state.apiVersion===3);}
 function serverVersion(){return state?.apiVersion??1;}
 function assignees(item){return Array.isArray(item.assignees)?item.assignees:item.assignee==null?[]:[item.assignee];}
 function setBusy(value){
+  if(value)operationEpoch++;
   busy=value;
   for(const id of ['unlock','logout','close-team','close-transfer','create-list','last-list','share-link'])el(id).disabled=value;
   for(const id of ['add','import','manage-team','add-person','import-text'])el(id).disabled=value||!writable()||!!bulk;
@@ -273,7 +275,7 @@ function lock(message=''){
   el('code').value='';loginStatus(message);showPreviousButton();el('code').focus();
 }
 function showState(data){
-  const changed=!state||state.revision!==data.revision||state.apiVersion!==data.apiVersion;
+  const changed=!state||state.revision!==data.revision||state.apiVersion!==data.apiVersion||state.multiList!==data.multiList;
   state=data;
   if(changed){render();renderTeam();}
   updateBulkView();
@@ -306,12 +308,34 @@ el('logout').addEventListener('click',()=>{
   drafts.clear();preview=null;bulk=null;el('bulk-text').value='';el('bulk-server').value='';notice();lock();clearListURL();
 });
 window.addEventListener('beforeunload',e=>{if(drafts.size||bulkDirty()||preview){e.preventDefault();e.returnValue='';}});
+// Background reads never disable controls or repaint an unchanged list.
+// Discard a poll if the user started an operation while its request was pending.
+function canRefresh(){
+  return !!token&&!!state&&!busy&&!drag&&!editing&&!bulk&&!preview&&!openAssignment&&
+    !el('team-dialog').open&&!el('transfer-dialog').open&&!document.hidden;
+}
+function pollStillCurrent(snapshot,code,epoch){
+  return canRefresh()&&state===snapshot&&token===code&&operationEpoch===epoch;
+}
 async function refresh(){
-  if(!token||!state||busy||drag||editing||bulk||preview||el('team-dialog').open||el('transfer-dialog').open||document.hidden)return;
-  setBusy(true);
-  try{showState(await request());}
-  catch(e){if(e.code===401)lock(e.message);else status('Offline / verbinding mislukt','error');}
-  finally{setBusy(false);}
+  if(polling||!canRefresh())return;
+  polling=true;
+  const snapshot=state,code=token,epoch=operationEpoch;
+  try{
+    const data=await request();
+    if(!pollStillCurrent(snapshot,code,epoch))return;
+    if(data.revision<snapshot.revision)return;
+    const changed=data.revision!==snapshot.revision||data.apiVersion!==snapshot.apiVersion||data.multiList!==snapshot.multiList;
+    if(changed){
+      showState(data);
+      setBusy(false);
+    }else{
+      status('Centraal opgeslagen · revisie '+data.revision,'ok');
+    }
+  }catch(e){
+    if(!pollStillCurrent(snapshot,code,epoch))return;
+    if(e.code===401)lock(e.message);else status('Offline / verbinding mislukt','error');
+  }finally{polling=false;}
 }
 // All writes use the revision of the displayed snapshot; the Worker updates it atomically.
 // Never silently retry a conflicting write with a newer revision.
