@@ -80,6 +80,19 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 #transfer-text{font:13px/1.5 ui-monospace,monospace;min-height:260px}
 #upgrade{font-size:14px;color:var(--danger);margin:12px 0}
 @media(max-width:520px){li{flex-wrap:wrap}.item-text{flex:1;min-width:110px}.assignment{width:128px;max-width:40%}#add-form{flex-wrap:wrap}}
+#bulk-panel{margin:12px 0}
+#bulk-text,#bulk-server{width:100%;min-height:55vh;resize:vertical;font:15px/1.5 system-ui,sans-serif}
+#bulk-server{min-height:150px}
+#bulk-error{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--danger);font-size:14px;margin:8px 0}
+#bulk-panel .hint{margin:0 0 8px}
+#bulk-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.assignment{position:relative;width:158px;max-width:40%;flex-shrink:0}
+.assignment summary{cursor:pointer;list-style:none;border:1px solid var(--line);border-radius:7px;padding:7px;overflow-wrap:anywhere}
+.assignment summary::-webkit-details-marker{display:none}
+.assignment summary::after{content:' ▾';color:var(--muted)}
+.assignment-options{position:absolute;z-index:5;right:0;top:100%;min-width:170px;max-width:260px;max-height:260px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;box-shadow:0 4px 12px #0002}
+.assignment-options label{display:flex;gap:8px;align-items:center;padding:5px;overflow-wrap:anywhere;cursor:pointer}
+.assignment-options input{flex:none}
 </style>
 </head>
 <body>
@@ -92,7 +105,7 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 <button id="unlock" class="primary" type="submit">Openen</button>
 <p id="login-status" role="status"></p>
 </form>
-<p class="build">v1.2.1 · 03-12-2026 16:57 CET</p>
+<p class="build">v1.3.0 · 04-12-2026 12:41 CET</p>
 </main>
 <main id="app" hidden>
 <header><div><h1>Ontwikkelpunten</h1><p class="muted">Eén gezamenlijke lijst. Sleep de punten in de gewenste volgorde.</p></div><button id="logout" type="button">Uitloggen</button></header>
@@ -100,17 +113,24 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 <input id="new-item" aria-label="Nieuw ontwikkelpunt" placeholder="Nieuw ontwikkelpunt…" maxlength="4000" required autocomplete="off">
 <button id="add" class="primary" type="submit">Toevoegen</button>
 </form>
-<div class="toolbar"><button id="manage-team" type="button">Collega's beheren</button><button id="transfer" type="button">Importeren / exporteren</button></div>
+<div class="toolbar"><button id="manage-team" type="button">Collega's beheren</button><button id="transfer" type="button">Importeren / exporteren</button><button id="bulk-toggle" type="button" aria-pressed="false">Tekstweergave</button></div>
 <nav id="filters" aria-label="Filter op collega"></nav>
 <p id="upgrade" hidden>De Cloudflare Worker moet worden bijgewerkt. Je kunt de bestaande lijst lezen en exporteren; wijzigen kan na de update.</p>
 <div class="meta"><span id="count"></span><span id="status" role="status" aria-live="polite"></span></div>
 <p id="notice" role="status" hidden></p>
+<section id="bulk-panel" hidden>
+<p class="hint">De volledige lijst, ook als je hiervoor op een collega filterde. Eén punt per regel, met een lege regel ertussen. Eindig met <code> - Naam, Naam</code> of <code> - </code> voor een niet-toegewezen punt.</p>
+<textarea id="bulk-text" aria-label="Alle ontwikkelpunten als tekst" spellcheck="false"></textarea>
+<p id="bulk-error" role="status"></p>
+<div id="bulk-conflict" hidden><p>Actuele serverlijst (alleen lezen):</p><textarea id="bulk-server" readonly aria-label="Actuele serverlijst"></textarea></div>
+<div id="bulk-actions"><button id="bulk-copy" type="button">Kopiëren</button><button id="bulk-cancel" type="button">Annuleren</button><button id="bulk-rebase" type="button" hidden>Mijn tekst bewust opslaan</button></div>
+</section>
 <ol id="items" aria-label="Ontwikkelpunten in prioriteitsvolgorde"></ol>
 <p id="empty" class="empty" hidden>Nog geen ontwikkelpunten.</p>
 <div id="draft-recovery" hidden></div>
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Versleep via het handvat, of gebruik ↑ / ↓. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
-<p class="build">v1.2.1 · 03-12-2026 16:57 CET</p>
+<p class="build">v1.3.0 · 04-12-2026 12:41 CET</p>
 </main>
 <dialog id="team-dialog">
 <h2>Collega's beheren</h2>
@@ -137,30 +157,39 @@ const el=id=>document.getElementById(id);
 const list=el('items'), input=el('new-item');
 let token=null,state=null,busy=false,drag=null,editing=null,addDraft=null,filter=null;
 const drafts=new Map();
+let bulk=null,openAssignment=null;
 function status(text,kind=''){el('status').textContent=text;el('status').dataset.kind=kind;}
 function notice(text='',kind='error'){const n=el('notice');n.textContent=text;n.dataset.kind=kind;n.hidden=!text;}
 function loginStatus(text){el('login-status').textContent=text;}
-function writable(){return state?.apiVersion===2;}
+function writable(){return state?.apiVersion===3;}
+function assignees(item){return Array.isArray(item.assignees)?item.assignees:item.assignee==null?[]:[item.assignee];}
 function setBusy(value){
   busy=value;
-  for(const id of ['unlock','logout','close-team','close-transfer','transfer'])el(id).disabled=value;
-  for(const id of ['add','import','manage-team','add-person','import-text'])el(id).disabled=value||!writable();
-  for(const button of document.querySelectorAll('#team-list button,.assignment,.handle,.remove,#draft-recovery button'))button.disabled=value||!writable();
-  for(const button of el('filters').querySelectorAll('button'))button.disabled=value||!!drag;
-  for(const field of list.querySelectorAll('.item-text'))field.readOnly=value||!writable();
+  for(const id of ['unlock','logout','close-team','close-transfer'])el(id).disabled=value;
+  for(const id of ['add','import','manage-team','add-person','import-text'])el(id).disabled=value||!writable()||!!bulk;
+  el('transfer').disabled=value||!!bulk;
+  el('bulk-toggle').disabled=value||!writable();
+  for(const id of ['bulk-cancel','bulk-rebase','bulk-copy'])el(id).disabled=value;
+  el('bulk-text').readOnly=value||!writable();
+  for(const button of document.querySelectorAll('#team-list button,.assignment input,.handle,.remove,#draft-recovery button'))button.disabled=value||!writable()||!!bulk;
+  for(const button of el('filters').querySelectorAll('button'))button.disabled=value||!!drag||!!bulk;
+  for(const field of list.querySelectorAll('.item-text'))field.readOnly=value||!writable()||!!bulk;
 }
 function validated(data){
   if(!data||!Number.isSafeInteger(data.revision)||data.revision<0||!Array.isArray(data.items)||!data.items.every(x=>x&&typeof x.id==='string'&&typeof x.text==='string')||new Set(data.items.map(x=>x.id)).size!==data.items.length)throw Error('Ongeldig antwoord van de server.');
-  if(data.apiVersion===2){
+  if(data.apiVersion===2||data.apiVersion===3){
     if(!Array.isArray(data.colleagues)||!data.colleagues.every(p=>p&&typeof p.id==='string'&&typeof p.name==='string')||new Set(data.colleagues.map(p=>p.id)).size!==data.colleagues.length)throw Error('Ongeldige collegialijst.');
   }else data.colleagues=[];
+  const people=new Set(data.colleagues.map(p=>p.id));
+  data.items=data.items.map(x=>({id:x.id,text:x.text,assignees:assignees(x)}));
+  if(data.items.some(x=>new Set(x.assignees).size!==x.assignees.length||x.assignees.some(id=>!people.has(id))))throw Error('Ongeldige toewijzingen.');
   return data;
 }
 async function request(items,colleagues){
   const writing=items!==undefined;
   const res=await fetch(API,{method:writing?'PUT':'GET',cache:'no-store',credentials:'omit',
     headers:{Authorization:'Bearer '+token,...(writing?{'Content-Type':'application/json'}:{})},
-    ...(writing?{body:JSON.stringify({apiVersion:2,revision:state.revision,items,colleagues})}:{}),
+    ...(writing?{body:JSON.stringify({apiVersion:3,revision:state.revision,items,colleagues})}:{}),
     signal:AbortSignal.timeout(12000)});
   if(res.status===401){const err=Error('Onjuiste toegangscode.');err.code=401;throw err;}
   if(res.status===409&&writing)return {...validated(await res.json()),conflict:true};
@@ -170,7 +199,7 @@ async function request(items,colleagues){
 }
 function forget(){try{localStorage.removeItem(AUTH)}catch{}}
 function lock(message=''){
-  forget();token=null;state=null;drag=null;editing=null;filter=null;
+  forget();token=null;state=null;drag=null;editing=null;filter=null;openAssignment=null;
   for(const id of ['team-dialog','transfer-dialog'])if(el(id).open)el(id).close();
   list.replaceChildren();el('draft-recovery').replaceChildren();el('draft-recovery').hidden=true;el('app').hidden=true;el('login').hidden=false;
   el('code').value='';loginStatus(message);el('code').focus();
@@ -179,6 +208,7 @@ function showState(data){
   const changed=!state||state.revision!==data.revision||state.apiVersion!==data.apiVersion;
   state=data;
   if(changed){render();renderTeam();}
+  updateBulkView();
   el('upgrade').hidden=writable();
   status('Centraal opgeslagen · revisie '+data.revision,'ok');
 }
@@ -206,12 +236,12 @@ el('gate').addEventListener('submit',e=>{
 });
 el('logout').addEventListener('click',()=>{
   if(busy||drag)return;
-  if(drafts.size&&!confirm('Er zijn niet-opgeslagen tekstwijzigingen. Toch uitloggen en deze verwerpen?'))return;
-  drafts.clear();notice();lock();
+  if((drafts.size||bulkDirty())&&!confirm('Er zijn niet-opgeslagen tekstwijzigingen. Toch uitloggen en deze verwerpen?'))return;
+  drafts.clear();bulk=null;el('bulk-text').value='';el('bulk-server').value='';notice();lock();
 });
-window.addEventListener('beforeunload',e=>{if(drafts.size){e.preventDefault();e.returnValue='';}});
+window.addEventListener('beforeunload',e=>{if(drafts.size||bulkDirty()){e.preventDefault();e.returnValue='';}});
 async function refresh(){
-  if(!token||!state||busy||drag||editing||el('team-dialog').open||el('transfer-dialog').open||document.hidden)return;
+  if(!token||!state||busy||drag||editing||bulk||el('team-dialog').open||el('transfer-dialog').open||document.hidden)return;
   setBusy(true);
   try{showState(await request());}
   catch(e){if(e.code===401)lock(e.message);else status('Offline / verbinding mislukt','error');}
@@ -246,7 +276,8 @@ function oldItems(){
   }catch{return [];}
 }
 function matchesFilter(item,selected=filter){
-  return selected===null || (item.assignee??'')===selected;
+  const ids=assignees(item);
+  return selected===null || (selected===''?ids.length===0:ids.includes(selected));
 }
 function renderFilters(){
   if(filter!==null&&filter!==''&&!state.colleagues.some(p=>p.id===filter))filter=null;
@@ -256,9 +287,9 @@ function renderFilters(){
     const button=document.createElement('button');button.type='button';
     button.textContent=p.name+' ('+state.items.filter(x=>matchesFilter(x,p.id)).length+')';
     button.setAttribute('aria-pressed',String(filter===p.id));
-    button.disabled=busy||!!drag;
+    button.disabled=busy||!!drag||!!bulk;
     button.addEventListener('click',()=>{
-      if(busy||drag||editing)return;
+      if(busy||drag||editing||bulk)return;
       filter=p.id;render();setBusy(false);
     });
     target.append(button);
@@ -309,17 +340,31 @@ function render(){
       if(!confirm('Dit ontwikkelpunt verwijderen?'))return;
       await save(state.items.filter(x=>x.id!==item.id));
     });
-    const assignment=document.createElement('select');assignment.className='assignment';assignment.setAttribute('aria-label','Toewijzing: '+item.text);
-    assignment.add(new Option('Niet toegewezen',''));
-    for(const person of state.colleagues)assignment.add(new Option(person.name,person.id));
-    assignment.value=item.assignee??'';
-    assignment.title='Toewijzen aan collega';
-    assignment.addEventListener('change',async()=>{
-      if(busy||drag||editing||!writable()){assignment.value=item.assignee??'';return;}
-      const assignee=assignment.value||null;
-      const result=await save(state.items.map(x=>x.id===item.id?{...x,assignee}:x));
-      if(!result.ok&&state)render();
+    const assignment=document.createElement('details');assignment.className='assignment';
+    const summary=document.createElement('summary');summary.title='Collega’s toewijzen';
+    const assigned=assignees(item);
+    summary.textContent=assigned.map(id=>state.colleagues.find(p=>p.id===id)?.name).filter(Boolean).join(', ')||'Niet toegewezen';
+    const options=document.createElement('div');options.className='assignment-options';
+    assignment.open=openAssignment===item.id;
+    summary.addEventListener('click',e=>{
+      if(busy||drag||bulk||!writable()){e.preventDefault();return;}
+      if(!assignment.open){for(const other of list.querySelectorAll('details.assignment[open]'))if(other!==assignment)other.open=false;openAssignment=item.id;}
+      else openAssignment=null;
     });
+    for(const person of state.colleagues){
+      const label=document.createElement('label');
+      const check=document.createElement('input');check.type='checkbox';check.checked=assigned.includes(person.id);check.disabled=busy||!writable();
+      label.append(check,document.createTextNode(person.name));options.append(label);
+      check.addEventListener('change',async()=>{
+        if(busy||drag||editing||bulk||!writable()){check.checked=assigned.includes(person.id);return;}
+        const current=state.items.find(x=>x.id===item.id);if(!current)return;
+        const ids=new Set(assignees(current));if(check.checked)ids.add(person.id);else ids.delete(person.id);
+        const result=await save(state.items.map(x=>x.id===item.id?{...x,assignees:[...ids]}:x));
+        if(!result.ok&&state){render();setBusy(false);}
+      });
+    }
+    if(!state.colleagues.length)options.textContent='Voeg eerst collega’s toe.';
+    assignment.append(summary,options);
     row.append(handle,edit,assignment,remove);list.append(row);fit(edit);
   }
   const count=list.children.length;
@@ -334,8 +379,7 @@ el('add-form').addEventListener('submit',async e=>{
   const text=input.value.trim();if(!text)return;
   if(!addDraft||addDraft.text!==text)addDraft={id:crypto.randomUUID(),text};
   if(state.items.some(x=>x.id===addDraft.id)){input.value='';addDraft=null;return;}
-  if(filter!==null&&filter!=='')addDraft.assignee=filter;
-  else addDraft.assignee=null;
+  addDraft.assignees=filter!==null&&filter!==''?[filter]:[];
   const draft=addDraft;
   const result=await save([...state.items,draft]);
   if(result.ok||state?.items.some(x=>x.id===draft.id)){
@@ -375,7 +419,7 @@ async function commitDraft(id,explicit=false){
   if(!explicit&&(!current||current.text!==d.base||d.blocked)){d.blocked=true;renderDrafts();return;}
   if(explicit&&current&&current.text!==d.base&&!confirm('De servertekst is gewijzigd. Wil je deze bewust vervangen door jouw tekst?'))return;
   if(explicit&&!current&&!confirm('Dit punt is verwijderd. Wil je de tekst als nieuw punt toevoegen?'))return;
-  const items=current?state.items.map(x=>x.id===id?{...x,text}:x):[...state.items,{id:crypto.randomUUID(),text,assignee:null}];
+  const items=current?state.items.map(x=>x.id===id?{...x,text}:x):[...state.items,{id:crypto.randomUUID(),text,assignees:[]}];
   const result=await save(items);
   if(result.ok)drafts.delete(id);
   else if(state?.items.find(x=>x.id===id)?.text===text)drafts.delete(id);
@@ -385,7 +429,7 @@ async function commitDraft(id,explicit=false){
 el('import').addEventListener('click',async()=>{
   if(busy||drag||editing||!state)return;
   const ids=new Set(state.items.map(x=>x.id)),existingText=new Set(state.items.map(x=>x.text.trim()));
-  const additions=oldItems().filter(x=>!ids.has(x.id)&&!existingText.has(x.text.trim()));
+  const additions=oldItems().filter(x=>!ids.has(x.id)&&!existingText.has(x.text.trim())).map(x=>({...x,assignees:[]}));
   if(additions.length&&!confirm(additions.length+' lokale punten toevoegen aan de gezamenlijke lijst?'))return;
   const result=additions.length?await save([...state.items,...additions]):{ok:true};
   if(result.ok){try{localStorage.setItem(MIGRATED,'1')}catch{}el('import').hidden=true;notice(additions.length+' lokale punten toegevoegd.','ok');}
@@ -462,9 +506,9 @@ function renderTeam(){
     });
     remove.addEventListener('click',async()=>{
       if(busy||!writable())return;
-      const count=state.items.filter(x=>x.assignee===p.id).length;
-      if(!confirm(p.name+' verwijderen? '+count+' toegewezen punten worden niet meer toegewezen.'))return;
-      const result=await save(state.items.map(x=>x.assignee===p.id?{...x,assignee:null}:x),state.colleagues.filter(x=>x.id!==p.id));
+      const count=state.items.filter(x=>assignees(x).includes(p.id)).length;
+      if(!confirm(p.name+' verwijderen? '+count+' punten verliezen deze collega als toewijzing.'))return;
+      const result=await save(state.items.map(x=>({...x,assignees:assignees(x).filter(id=>id!==p.id)})),state.colleagues.filter(x=>x.id!==p.id));
       teamMessage(result.ok?'':'Wijziging niet opgeslagen. Controleer de huidige lijst.');
     });
     row.append(name,rename,remove);target.append(row);
@@ -482,7 +526,7 @@ el('team-form').addEventListener('submit',async e=>{
   if(result.ok){el('team-name').value='';teamMessage('');}else teamMessage('Niet opgeslagen. Controleer de huidige lijst.');
 });
 function exportText(){
-  return JSON.stringify({format:'ontwikkelpunten-v2',colleagues:state.colleagues,items:state.items.map(({id,text,assignee})=>({id,text,assignee:assignee??null}))},null,2);
+  return JSON.stringify({format:'ontwikkelpunten-v3',colleagues:state.colleagues,items:state.items.map(x=>({id:x.id,text:x.text,assignees:assignees(x)}))},null,2);
 }
 function parseImport(value){
   const text=value.trim();
@@ -501,11 +545,11 @@ function parseImport(value){
   });
   const taskIds=new Set();
   const items=data.items.map(x=>{
-    if(typeof x==='string')x={id:crypto.randomUUID(),text:x,assignee:null};
-    if(!x||typeof x.id!=='string'||!x.id||x.id.length>128||taskIds.has(x.id)||typeof x.text!=='string'||!x.text.trim()||x.text.length>4000||x.assignee!=null&&!ids.has(x.assignee))throw Error('Ongeldig punt, dubbel ID of onbekende collega.');
-    taskIds.add(x.id);return {id:x.id,text:x.text,assignee:x.assignee??null};
+    if(typeof x==='string')x={id:crypto.randomUUID(),text:x,assignees:[]};
+    if(!x||typeof x.id!=='string'||!x.id||x.id.length>128||taskIds.has(x.id)||typeof x.text!=='string'||!x.text.trim()||x.text.length>4000||(x.assignees!==undefined&&!Array.isArray(x.assignees))||assignees(x).some(id=>!ids.has(id))||new Set(assignees(x)).size!==assignees(x).length)throw Error('Ongeldig punt, dubbel ID of onbekende collega.');
+    taskIds.add(x.id);return {id:x.id,text:x.text,assignees:assignees(x)};
   });
-  if(new TextEncoder().encode(JSON.stringify({apiVersion:2,revision:state.revision,items,colleagues})).length>512*1024)throw Error('De lijst is te groot.');
+  if(new TextEncoder().encode(JSON.stringify({apiVersion:3,revision:state.revision,items,colleagues})).length>512*1024)throw Error('De lijst is te groot.');
   return {items,colleagues};
 }
 el('transfer').addEventListener('click',()=>{
@@ -528,6 +572,106 @@ el('import-text').addEventListener('click',async()=>{
   const result=await save(data.items,data.colleagues);
   if(result.ok){el('transfer-text').value=exportText();out.textContent='Geïmporteerd en centraal opgeslagen.';}
   else out.textContent='Import niet opgeslagen. Jouw tekst blijft behouden. Controleer de actuele lijst voordat je opnieuw importeert.';
+});
+// Text mode always edits the complete list. Backslashes and embedded newlines
+// are escaped so old multiline tasks survive a round-trip without being split.
+function escapeTask(text){return text.replace(/\\/g,'\\\\').replace(/\r/g,'\\r').replace(/\n/g,'\\n');}
+function unescapeTask(text){return text.replace(/\\([\\nr])/g,(_,ch)=>ch==='n'?'\n':ch==='r'?'\r':'\\');}
+function nameKey(s){return s.trim().toLowerCase();}
+function formatBulk(items,colleagues){
+  const names=new Map(colleagues.map(p=>[p.id,p.name]));
+  return items.map(x=>escapeTask(x.text)+' - '+assignees(x).map(id=>names.get(id)||'').join(', ')).join('\n\n');
+}
+function parseBulk(value,colleagues,original){
+  const names=new Map(colleagues.map(p=>[nameKey(p.name),p.id]));
+  if(colleagues.some(p=>/[,\r\n]/.test(p.name)||p.name.includes(' - ')))throw Error('Een colleganaam bevat een komma, regeleinde of " - ". Hernoem deze collega eerst.');
+  const rows=value.split(/\r?\n/).map((text,index)=>({text,index:index+1})).filter(x=>x.text.trim());
+  if(rows.length>2000)throw Error('Maximaal 2000 ontwikkelpunten.');
+  const parsed=rows.map(({text:line,index})=>{
+    const cut=line.lastIndexOf(' - ');
+    let body=line,ids=[];
+    if(cut>=0){
+      body=line.slice(0,cut);
+      const suffix=line.slice(cut+3).trim();
+      if(suffix)for(const name of suffix.split(',')){
+        const id=names.get(nameKey(name));
+        if(!id)throw Error('Regel '+index+': onbekende collega "'+name.trim()+'".');
+        if(!ids.includes(id))ids.push(id);
+      }
+    }else if(line.endsWith(' -'))body=line.slice(0,-2);
+    const task=unescapeTask(body);
+    if(!task.trim()||task.length>4000)throw Error('Regel '+index+': leeg of te lang ontwikkelpunt.');
+    return {text:task,assignees:ids};
+  });
+  // Match exact text and assignments first; then match unchanged text.
+  // Never guess the identity of a fully rewritten task.
+  const used=new Set();
+  for(const x of parsed){
+    const same=original.find(y=>!used.has(y.id)&&y.text===x.text&&assignees(y).length===x.assignees.length&&assignees(y).every(id=>x.assignees.includes(id)));
+    if(same){x.id=same.id;used.add(same.id);}
+  }
+  for(const x of parsed)if(!x.id){
+    const same=original.find(y=>!used.has(y.id)&&y.text===x.text);
+    x.id=same?.id??crypto.randomUUID();used.add(x.id);
+  }
+  return parsed.map(({id,text,assignees})=>({id,text,assignees}));
+}
+function bulkDirty(){return !!bulk&&el('bulk-text').value!==bulk.initial;}
+function updateBulkView(){
+  el('bulk-panel').hidden=!bulk;
+  el('bulk-toggle').textContent=bulk?'Terug naar lijst':'Tekstweergave';
+  el('bulk-toggle').setAttribute('aria-pressed',String(!!bulk));
+  for(const id of ['add-form','filters','items'])el(id).hidden=!!bulk;
+  if(bulk){el('empty').hidden=true;el('import').hidden=true;}
+  else if(state){el('empty').hidden=list.children.length!==0;el('import').hidden=oldItems().length===0;}
+}
+function closeBulk(){
+  bulk=null;el('bulk-text').value='';el('bulk-server').value='';el('bulk-error').textContent='';
+  el('bulk-conflict').hidden=true;el('bulk-rebase').hidden=true;
+  render();updateBulkView();setBusy(false);refresh();
+}
+function openBulk(){
+  if(!writable()||busy||drag||editing)return;
+  if(drafts.size){notice('Sla de losse tekstwijzigingen eerst op of verwerp ze.');return;}
+  if(state.colleagues.some(p=>/[,\r\n]/.test(p.name)||p.name.includes(' - '))){notice('Hernoem collega’s met een komma, regeleinde of " - " in de naam voordat je de tekstweergave gebruikt.');return;}
+  const initial=formatBulk(state.items,state.colleagues);
+  bulk={initial,revision:state.revision,original:state.items.map(x=>({...x,assignees:[...assignees(x)]})),conflict:false};
+  el('bulk-text').value=initial;el('bulk-error').textContent='';notice();
+  updateBulkView();setBusy(false);el('bulk-text').focus();
+}
+function showBulkConflict(){
+  bulk.conflict=true;
+  el('bulk-error').textContent='Een collega heeft de lijst gewijzigd. Jouw tekst is behouden. Vergelijk met de actuele lijst hieronder voordat je opnieuw opslaat.';
+  el('bulk-server').value=formatBulk(state.items,state.colleagues);
+  el('bulk-conflict').hidden=false;el('bulk-rebase').hidden=false;
+}
+async function finishBulk(force=false){
+  if(!bulk||busy||!writable())return;
+  if(!bulkDirty()&&!force){closeBulk();return;}
+  if((bulk.conflict||state.revision!==bulk.revision)&&!force){showBulkConflict();return;}
+  let items;
+  try{
+    items=parseBulk(el('bulk-text').value,state.colleagues,force?state.items:bulk.original);
+    if(new TextEncoder().encode(JSON.stringify({apiVersion:3,revision:state.revision,items,colleagues:state.colleagues})).length>512*1024)throw Error('De lijst is te groot.');
+  }catch(e){el('bulk-error').textContent=e.message;return;}
+  if(force&&!confirm('De actuele gezamenlijke lijst vervangen door jouw tekst? Wijzigingen van collega’s die daarin ontbreken gaan verloren.'))return;
+  if(!force&&!items.length&&state.items.length&&!confirm('Alle ontwikkelpunten verwijderen?'))return;
+  const result=await save(items);
+  if(!bulk)return;
+  if(result.ok){closeBulk();return;}
+  if(result.conflict){showBulkConflict();return;}
+  el('bulk-error').textContent='Opslaan niet bevestigd. Jouw tekst blijft behouden. Probeer opnieuw.';
+}
+el('bulk-toggle').addEventListener('click',()=>{if(bulk)finishBulk();else openBulk();});
+el('bulk-rebase').addEventListener('click',()=>finishBulk(true));
+el('bulk-cancel').addEventListener('click',()=>{if(!busy&&(!bulkDirty()||confirm('Niet-opgeslagen tekstwijzigingen verwerpen?')))closeBulk();});
+el('bulk-copy').addEventListener('click',async()=>{
+  const field=el('bulk-text');
+  try{await navigator.clipboard.writeText(field.value);el('bulk-error').textContent='Gekopieerd.';}
+  catch{field.select();el('bulk-error').textContent='Gebruik Ctrl+C om de tekst te kopiëren.';}
+});
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.assignment')){openAssignment=null;for(const d of list.querySelectorAll('details.assignment[open]'))d.open=false;}
 });
 window.addEventListener('resize',()=>list.querySelectorAll('.item-text').forEach(fit));
 setInterval(refresh,5000);
