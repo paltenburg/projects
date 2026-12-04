@@ -1075,10 +1075,10 @@ body[data-layout] #providerList .providerFamilyToggle{padding-left:12px}
  <p style="font-size:13px">Gekoppelde apparaten delen geschiedenis, voorkeuren, beoordelingen, notities, layout en laatst geopende titel/aflevering. Video's worden niet op afstand gestart. Gegevens worden versleuteld opgeslagen bij MantleDB.</p>
  <div style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" id="syncShowCode">Toon koppelcode</button><button type="button" id="syncEnterCode">Voer koppelcode in</button><button type="button" id="syncNow" hidden>Nu synchroniseren</button><button type="button" id="syncDisconnect" hidden>Ontkoppel dit apparaat</button></div>
  <div id="syncPairBox" hidden style="margin:10px 0">
-  <div id="syncCodeInputBox" hidden><label>Koppelcode <input id="syncCodeInput" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:7em;text-transform:uppercase"></label> <button type="button" id="syncSubmitCode">Koppel</button></div>
+  <div id="syncCodeInputBox" hidden><label>Koppelcode <input id="syncCodeInput" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:7em;text-transform:uppercase"></label> <button type="button" id="syncSubmitCode">Koppel</button></div>
   <div id="syncCodeDisplay" style="font-size:28px;letter-spacing:5px;font-weight:bold"></div>
   <p id="syncPairStatus" role="status" aria-live="polite"></p>
-  <button type="button" id="syncApprove" hidden>Controlegetal komt overeen — bevestig</button> <button type="button" id="syncCancelPair">Annuleren</button>
+  <button type="button" id="syncCancelPair">Annuleren</button>
  </div>
  <p id="syncStatus" role="status" aria-live="polite" style="font-size:13px"></p>
  <details id="syncBackup"><summary>Backup exporteren / importeren</summary><p style="font-size:13px">Deze JSON-tekst bevat persoonlijke gegevens. Bewaar privé. Koppelsleutels worden niet geëxporteerd.</p><div style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" id="syncExport">Exporteren</button><button type="button" id="syncImport">Importeren</button></div><textarea id="syncBackupText" rows="8" style="box-sizing:border-box;width:100%;margin-top:8px;font-size:13px" aria-label="Backup van Filmpje"></textarea><p id="syncBackupStatus" role="status" style="font-size:13px"></p></details>
@@ -1112,7 +1112,7 @@ body[data-layout] #providerList .providerFamilyToggle{padding-left:12px}
 </section>
 <div id="providerNotesExportFooter"><a id="providerNotesExportLink" href="#providerNotesExportPanel" aria-expanded="false" aria-controls="providerNotesExportPanel">Dev: notities exporteren</a></div>
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="14" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 14 · Laatst gewijzigd: <time datetime="2026-12-04T19:00:41+01:00">04-12-2026 19:00</time></p>
+<p id="versionTimestamp" data-revision="15" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 15 · Laatst gewijzigd: <time datetime="2026-12-04T19:53:37+01:00">04-12-2026 19:53</time></p>
 <div id="choiceOverlay" hidden>
  <div id="choicePanel" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
   <div id="choiceHeader"><h2 id="choiceTitle"><button id="choiceTitleButton" type="button" aria-label="Kies seizoen">Kies ▾</button></h2><div id="choiceHeaderActions"><button id="choicePreviousSeason" type="button" aria-label="Vorig seizoen" title="Vorig seizoen" hidden>◀</button><button id="choiceNextSeason" type="button" aria-label="Volgend seizoen" title="Volgend seizoen" hidden>▶</button><button id="choiceClose" type="button" aria-label="Sluiten">✕</button></div></div>
@@ -3358,8 +3358,8 @@ el('cycleLayout').onclick=function(){
 };
 
 // Profile sync. All data is encrypted locally with a random AES-256-GCM key.
-// The four-letter code is only an expiring rendezvous, not an encryption key.
-// A separate matching authentication number is required to approve ECDH key transfer.
+// Six-letter, single-use, 30-second rendezvous. No manual source confirmation.
+// ECDH protects the transfer against passive observers; possession of the live code authorizes pairing.
 var mirrorBase='https://mantledb.sh',mirrorConfigKey='filmpje.sync.config.v1',mirrorMetaKey='filmpje.sync.meta.v1';
 var mirrorViewKey='filmpje.mirrorView.v1',mirrorGroupsKey='filmpje.providerGroups.v1';
 var mirrorCrypto=window.crypto&&window.crypto.subtle?window.crypto:null;
@@ -3614,7 +3614,7 @@ function mirrorTick(force){
 }
 // Pairing: public, untrusted rendezvous; no credentials or user data in plaintext.
 function mirrorCode(){
- var code='';while(code.length<4){var b=mirrorRandom(1)[0];if(b<234)code+=String.fromCharCode(65+b%26);}return code;
+ var code='';while(code.length<6){var b=mirrorRandom(1)[0];if(b<234)code+=String.fromCharCode(65+b%26);}return code;
 }
 function mirrorRoom(code){return '/v2/filmpje-pair-'+code.toLowerCase()+'/';}
 function mirrorEphemeral(){
@@ -3627,15 +3627,14 @@ function mirrorShared(ephemeral,pub,context){
   return mirrorCrypto.subtle.deriveBits({name:'ECDH',public:peer},ephemeral.keys.privateKey,256);
  }).then(function(bits){
   var material=mirrorB64(bits);
-  return Promise.all([mirrorCrypto.subtle.digest('SHA-256',mirrorUtf8('Filmpje pair AES '+context+' '+material)),mirrorCrypto.subtle.digest('SHA-256',mirrorUtf8('Filmpje pair verify '+context+' '+material))]);
- }).then(function(digests){
-  var sas=('000000'+(new DataView(digests[1]).getUint32(0)%1000000)).slice(-6);
-  return mirrorCrypto.subtle.importKey('raw',digests[0],{name:'AES-GCM'},false,['encrypt','decrypt']).then(function(key){return {key:key,sas:sas};});
+  return mirrorCrypto.subtle.digest('SHA-256',mirrorUtf8('Filmpje pair AES '+context+' '+material));
+ }).then(function(digest){
+  return mirrorCrypto.subtle.importKey('raw',digest,{name:'AES-GCM'},false,['encrypt','decrypt']).then(function(key){return {key:key};});
  });
 }
 function mirrorPairText(msg){text(el('syncPairStatus'),msg);}
 function mirrorPairOpen(input){
- el('syncPairBox').hidden=false;el('syncCodeInputBox').hidden=!input;el('syncApprove').hidden=true;
+ el('syncPairBox').hidden=false;el('syncCodeInputBox').hidden=!input;
  text(el('syncCodeDisplay'),'');mirrorPairText('');
 }
 function mirrorPairActive(p){return mirrorPair===p&&Date.now()<p.expires;}
@@ -3653,25 +3652,28 @@ function mirrorPairCleanup(p){
 function mirrorPairEnd(msg,cleanup){
  var p=mirrorPair;mirrorPair=null;if(p&&p.timer)clearInterval(p.timer);
  if(cleanup)mirrorPairCleanup(p);
- el('syncApprove').hidden=true;el('syncCodeInputBox').hidden=true;text(el('syncCodeDisplay'),'');
+ el('syncCodeInputBox').hidden=true;text(el('syncCodeDisplay'),'');
  if(msg){el('syncPairBox').hidden=false;mirrorPairText(msg);}else el('syncPairBox').hidden=true;
 }
 function mirrorPairPoll(p){
  if(mirrorPair!==p)return;
  var seconds=Math.max(0,Math.ceil((p.expires-Date.now())/1000));
- if(!seconds){mirrorPairEnd(p.approved?'Koppelcode verlopen.':'Koppelcode verlopen. Maak een nieuwe code.',true);return;}
- if(p.approved){mirrorPairText('Bevestigd. Code vervalt over '+seconds+' s.');return;}
- if(p.derived){
-  mirrorPairText('Controlegetal op beide apparaten: '+p.derived.sas+' · '+seconds+' s. '+(p.issuer?'Bevestig alleen als beide getallen gelijk zijn.':'Wacht op bevestiging op het bestaande apparaat.'));
- }else mirrorPairText('Koppelcode '+p.code+' · nog '+seconds+' s geldig.');
+ if(!seconds){mirrorPairEnd(p.approved?'Koppelcode gebruikt.':'Koppelcode verlopen. Maak een nieuwe code.',true);return;}
+ if(p.approved){mirrorPairText('Koppelsleutel verzonden. Code is gebruikt.');return;}
+ if(p.request)mirrorPairText('Automatisch koppelen… · '+seconds+' s.');
+ else mirrorPairText('Koppelcode '+p.code+' · nog '+seconds+' s geldig.');
  if(p.busy)return;p.busy=true;
  var room=mirrorRoom(p.code),job;
  if(p.issuer){
-  if(p.derived){p.busy=false;return;}
-  job=mirrorRequest('GET',room+'request-'+p.session,null,null,true).then(function(req){
+  if(p.derived)job=mirrorSendPair(p);
+  else job=mirrorRequest('GET',room+'request-'+p.session,null,null,true).then(function(req){
    if(!mirrorPairActive(p)||!req||req.session!==p.session||!/^[a-f0-9]{32}$/.test(req.request)||!req.pub)return;
+   if(p.request&&p.request!==req.request)return;
    return mirrorShared(p.ephemeral,req.pub,p.session+'|'+req.request).then(function(d){
-    if(!mirrorPairActive(p))return;p.request=req.request;p.derived=d;el('syncApprove').hidden=false;
+    if(!mirrorPairActive(p))return;
+    p.request=req.request;p.derived=d;
+    text(el('syncCodeDisplay'),'');
+    return mirrorSendPair(p);
    });
   });
  }else job=mirrorRequest('GET',room+'reply-'+p.session+'-'+p.request,null,null,true).then(function(reply){
@@ -3679,7 +3681,7 @@ function mirrorPairPoll(p){
   return mirrorDecrypt(p.derived.key,reply.envelope,'Filmpje credentials '+p.session+'|'+p.request).then(function(c){
    if(!mirrorPairActive(p))throw new Error('Koppelcode verlopen');
    // The code must be valid at acceptance; loading the profile may finish afterward.
-   p.approved=true;clearInterval(p.timer);mirrorPairText('Bevestigd; privéprofiel ophalen…');
+   p.approved=true;clearInterval(p.timer);mirrorPairText('Privéprofiel ophalen…');
    return mirrorAttach(c).then(function(){mirrorPairEnd('Apparaat gekoppeld.',true);},function(e){mirrorPairEnd('Koppeling mislukt: '+mirrorError(e),true);});
   });
  });
@@ -3699,7 +3701,7 @@ function mirrorShowCode(){
  mirrorCreateProfile().then(function(){active();return mirrorEphemeral();}).then(function(e){
   active();p.ephemeral=e;return findCode(0);
  }).then(function(){
-  active();p.expires=Date.now()+60000;
+  active();p.expires=Date.now()+30000;
   return mirrorRequest('POST',mirrorRoom(p.code)+'offer',{session:p.session,pub:p.ephemeral.pub,expires:p.expires},null);
  }).then(function(){
   active();text(el('syncCodeDisplay'),p.code);p.timer=setInterval(function(){mirrorPairPoll(p);},1000);mirrorPairPoll(p);
@@ -3708,30 +3710,40 @@ function mirrorShowCode(){
 function mirrorEnterCode(){
  if(!mirrorCrypto||!window.Promise)return;
  mirrorPairEnd('',true);mirrorPairOpen(true);el('syncCodeInput').value='';el('syncCodeInput').focus();
- mirrorPairText('Voer de code van het bestaande apparaat in. Het gedeelde profiel vervangt na bevestiging de lokale instellingen.');
+ mirrorPairText('Voer de code van het bestaande apparaat in. Na koppeling vervangt het gedeelde profiel de lokale instellingen.');
 }
 function mirrorSubmitCode(){
  var code=el('syncCodeInput').value.trim().toUpperCase();
- if(!/^[A-Z]{4}$/.test(code)){mirrorPairText('Voer precies vier letters in.');return;}
+ if(!/^[A-Z]{6}$/.test(code)){mirrorPairText('Voer precies zes letters in.');return;}
  if(mirrorConfig&&!window.confirm('Dit apparaat aan een ander profiel koppelen? Maak zo nodig eerst een backup.'))return;
  var p={issuer:false,code:code,expires:0,request:mirrorHex(16),busy:false};mirrorPair=p;el('syncCodeInputBox').hidden=true;
  mirrorPairText('Code controleren…');
  function active(){if(mirrorPair!==p)throw new Error('Koppeling geannuleerd');}
  mirrorRequest('GET',mirrorRoom(code)+'offer',null,null,true).then(function(o){
-  active();if(!o||!/^[a-f0-9]{32}$/.test(o.session)||typeof o.expires!=='number'||o.expires<=Date.now()||o.expires>Date.now()+65000||!o.pub)throw new Error('Code ongeldig of verlopen');
+  active();if(!o||!/^[a-f0-9]{32}$/.test(o.session)||typeof o.expires!=='number'||o.expires<=Date.now()||o.expires>Date.now()+35000||!o.pub)throw new Error('Code ongeldig of verlopen');
   p.session=o.session;p.expires=o.expires;p.offerPub=o.pub;return mirrorEphemeral();
  }).then(function(e){active();p.ephemeral=e;return mirrorShared(e,p.offerPub,p.session+'|'+p.request);}).then(function(d){
   active();if(!mirrorPairActive(p))throw new Error('Code verlopen');p.derived=d;
   return mirrorRequest('POST',mirrorRoom(code)+'request-'+p.session,{session:p.session,request:p.request,pub:p.ephemeral.pub},null);
  }).then(function(){active();p.timer=setInterval(function(){mirrorPairPoll(p);},1000);mirrorPairPoll(p);},function(e){if(mirrorPair===p)mirrorPairEnd('Koppeling mislukt: '+mirrorError(e),true);});
 }
-function mirrorApprove(){
- var p=mirrorPair;if(!p||!p.issuer||!p.derived||!mirrorPairActive(p)||!mirrorConfig||p.approving)return;
- p.approving=true;el('syncApprove').hidden=true;
- mirrorEncrypt(p.derived.key,mirrorConfig,'Filmpje credentials '+p.session+'|'+p.request).then(function(env){
+function mirrorSendPair(p){
+ if(!p||!p.issuer||!p.derived||!mirrorPairActive(p)||!mirrorConfig||p.approved)return Promise.resolve();
+ // Lock to one recipient, withdraw the offer, then publish only that recipient's encrypted reply.
+ var room=mirrorRoom(p.code);
+ return mirrorRequest('GET',room+'offer',null,null,true).then(function(o){
   if(!mirrorPairActive(p))throw new Error('Code verlopen');
-  return mirrorRequest('POST',mirrorRoom(p.code)+'reply-'+p.session+'-'+p.request,{session:p.session,request:p.request,envelope:env},null);
- }).then(function(){if(mirrorPair===p){p.approved=true;mirrorPairText('Koppeling bevestigd.');}},function(e){if(mirrorPairActive(p)){p.approving=false;el('syncApprove').hidden=false;mirrorPairText(mirrorError(e));}});
+  if(o&&o.session!==p.session)throw new Error('Code is gewijzigd');
+  if(o)return mirrorRequest('DELETE',room+'offer',null,null,true);
+ }).then(function(){
+  if(!mirrorPairActive(p))throw new Error('Code verlopen');
+  return mirrorEncrypt(p.derived.key,mirrorConfig,'Filmpje credentials '+p.session+'|'+p.request);
+ }).then(function(env){
+  if(!mirrorPairActive(p))throw new Error('Code verlopen');
+  return mirrorRequest('POST',room+'reply-'+p.session+'-'+p.request,{session:p.session,request:p.request,envelope:env},null);
+ }).then(function(){
+  if(mirrorPair===p){p.approved=true;mirrorPairText('Koppelsleutel verzonden. Code is gebruikt.');}
+ });
 }
 function mirrorInit(){
  var saved=mirrorParse(mirrorRead(mirrorConfigKey),null),meta=mirrorParse(mirrorRead(mirrorMetaKey),null);
@@ -3739,7 +3751,7 @@ function mirrorInit(){
  mirrorUpdateButtons();
  el('syncShowCode').onclick=mirrorShowCode;el('syncEnterCode').onclick=mirrorEnterCode;el('syncSubmitCode').onclick=mirrorSubmitCode;
  el('syncCodeInput').onkeydown=function(e){if(e.key==='Enter'||e.keyCode===13){e.preventDefault();mirrorSubmitCode();}};
- el('syncApprove').onclick=mirrorApprove;el('syncCancelPair').onclick=function(){mirrorPairEnd('',true);};
+ el('syncCancelPair').onclick=function(){mirrorPairEnd('',true);};
  el('syncNow').onclick=function(){mirrorTick(true);};
  el('syncDisconnect').onclick=function(){
   if(!window.confirm('Alleen dit apparaat ontkoppelen? Lokale gegevens blijven bewaard. Andere apparaten blijven gekoppeld.'))return;
