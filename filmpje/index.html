@@ -1070,6 +1070,19 @@ body[data-layout] #providerList .providerFamilyToggle{padding-left:12px}
 </div>
 <small>Externe spelers kunnen advertenties tonen. Gebruik alleen bronnen waarvoor je kijkrechten hebt.</small>
 </section>
+<section id="deviceSyncPanel" style="margin-top:24px;padding-top:12px;border-top:1px solid currentColor">
+ <h2>Apparaten synchroniseren</h2>
+ <p style="font-size:13px">Gekoppelde apparaten delen geschiedenis, voorkeuren, beoordelingen, notities, layout en laatst geopende titel/aflevering. Video's worden niet op afstand gestart. Gegevens worden versleuteld opgeslagen bij MantleDB.</p>
+ <div style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" id="syncShowCode">Toon koppelcode</button><button type="button" id="syncEnterCode">Voer koppelcode in</button><button type="button" id="syncNow" hidden>Nu synchroniseren</button><button type="button" id="syncDisconnect" hidden>Ontkoppel dit apparaat</button></div>
+ <div id="syncPairBox" hidden style="margin:10px 0">
+  <div id="syncCodeInputBox" hidden><label>Koppelcode <input id="syncCodeInput" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:7em;text-transform:uppercase"></label> <button type="button" id="syncSubmitCode">Koppel</button></div>
+  <div id="syncCodeDisplay" style="font-size:28px;letter-spacing:5px;font-weight:bold"></div>
+  <p id="syncPairStatus" role="status" aria-live="polite"></p>
+  <button type="button" id="syncApprove" hidden>Controlegetal komt overeen — bevestig</button> <button type="button" id="syncCancelPair">Annuleren</button>
+ </div>
+ <p id="syncStatus" role="status" aria-live="polite" style="font-size:13px"></p>
+ <details id="syncBackup"><summary>Backup exporteren / importeren</summary><p style="font-size:13px">Deze JSON-tekst bevat persoonlijke gegevens. Bewaar privé. Koppelsleutels worden niet geëxporteerd.</p><div style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" id="syncExport">Exporteren</button><button type="button" id="syncImport">Importeren</button></div><textarea id="syncBackupText" rows="8" style="box-sizing:border-box;width:100%;margin-top:8px;font-size:13px" aria-label="Backup van Filmpje"></textarea><p id="syncBackupStatus" role="status" style="font-size:13px"></p></details>
+</section>
 <footer id="layoutFooter"><button id="cycleLayout" type="button" aria-label="Volgende layout">Layout 1/20 ↻</button></footer>
 <section id="aiTestPanel" aria-labelledby="aiTestHeading" hidden>
  <h2 id="aiTestHeading">AI-resultaten · testpaneel</h2>
@@ -1099,7 +1112,7 @@ body[data-layout] #providerList .providerFamilyToggle{padding-left:12px}
 </section>
 <div id="providerNotesExportFooter"><a id="providerNotesExportLink" href="#providerNotesExportPanel" aria-expanded="false" aria-controls="providerNotesExportPanel">Dev: notities exporteren</a></div>
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="12" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 12 · Laatst gewijzigd: <time datetime="2026-12-04T18:54:09+01:00">04-12-2026 18:54</time></p>
+<p id="versionTimestamp" data-revision="13" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 13 · Laatst gewijzigd: <time datetime="2026-12-04T19:04:00+01:00">04-12-2026 19:04</time></p>
 <div id="choiceOverlay" hidden>
  <div id="choicePanel" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
   <div id="choiceHeader"><h2 id="choiceTitle"><button id="choiceTitleButton" type="button" aria-label="Kies seizoen">Kies ▾</button></h2><div id="choiceHeaderActions"><button id="choicePreviousSeason" type="button" aria-label="Vorig seizoen" title="Vorig seizoen" hidden>◀</button><button id="choiceNextSeason" type="button" aria-label="Volgend seizoen" title="Volgend seizoen" hidden>▶</button><button id="choiceClose" type="button" aria-label="Sluiten">✕</button></div></div>
@@ -1915,6 +1928,8 @@ var providerGroupOrder=[
  ['players','Spelers',true],
  ['technical','Spelers met problemen tijdens de test',false]
 ],providerGroupExpanded={},providerFamilyExpanded=Object.create(null),providerLiveStatus=Object.create(null),providerRows=Object.create(null);
+try{var storedProviderGroups=JSON.parse(localStorage.getItem('filmpje.providerGroups.v1')||'{}');Object.keys(storedProviderGroups.groups||{}).forEach(function(k){providerGroupExpanded[k]=!!storedProviderGroups.groups[k];});Object.keys(storedProviderGroups.families||{}).forEach(function(k){providerFamilyExpanded[k]=!!storedProviderGroups.families[k];});}catch(e){}
+function saveProviderGroups(){try{localStorage.setItem('filmpje.providerGroups.v1',JSON.stringify({groups:providerGroupExpanded,families:providerFamilyExpanded}));}catch(e){}}
 var providerFeedbackKey='filmpje.providerFeedback.v1',providerFeedbackRecords=[];
 try{
  var savedFeedback=JSON.parse(localStorage.getItem(providerFeedbackKey)||'[]');
@@ -2204,7 +2219,7 @@ function layoutProviderList(){
    toggle.setAttribute('aria-expanded',expanded?'true':'false');
    refreshProviderVisibility();
   }
-  toggle.onclick=function(){providerGroupExpanded[group]=!providerGroupExpanded[group];update();};
+  toggle.onclick=function(){providerGroupExpanded[group]=!providerGroupExpanded[group];saveProviderGroups();update();};
   items.forEach(function(f){
    function append(rank,isAlternative){
     var row=providerRows[rank.key];row.setAttribute('data-provider-group',group);row.setAttribute('data-provider-family',f.family);
@@ -2225,7 +2240,7 @@ function layoutProviderList(){
     familyToggle.setAttribute('aria-expanded',expanded?'true':'false');
     refreshProviderVisibility();
    }
-   familyToggle.onclick=function(){providerFamilyExpanded[f.family]=!providerFamilyExpanded[f.family];updateFamily();};
+   familyToggle.onclick=function(){providerFamilyExpanded[f.family]=!providerFamilyExpanded[f.family];saveProviderGroups();updateFamily();};
    f.alternatives.forEach(function(rank){append(rank,true);});
    updateFamily();
   });
@@ -2349,7 +2364,7 @@ function makeProviderUserNotes(key,name){
   if(!changeProviderUserNote(key,editing,input.value)){status.textContent='Vul een notitie in (maximaal 8000 tekens).';return;}
   closeEditor();refresh();persist();
  };
- refresh();providerNotePanels[key]=panel;return panel;
+ refresh();panel.refreshNotes=refresh;providerNotePanels[key]=panel;return panel;
 }
 function renderProviderList(){
  var list=el('providerList'),select=el('provider');
@@ -2699,7 +2714,9 @@ function navState(view,extra){
 }
 function writeNav(view,extra,replace){
  if(!navigationEnabled||restoringNavigation)return;
- try{window.history[replace?'replaceState':'pushState'](navState(view,extra),'');}catch(e){navigationEnabled=false;}
+ var state=navState(view,extra);
+ try{window.history[replace?'replaceState':'pushState'](state,'');}catch(e){navigationEnabled=false;}
+ rememberMirrorView(state);
 }
 function rememberResults(){
  if(!searchQuery)return;
@@ -2736,7 +2753,7 @@ function restoreNavigation(state){
   }
  }finally{restoringNavigation=false;}
 }
-window.addEventListener('popstate',function(e){restoreNavigation(e.state);});
+window.addEventListener('popstate',function(e){restoreNavigation(e.state);rememberMirrorView(e.state);});
 
 function releaseYear(item){
  var values=[item.releaseInfo,item.year,item.released,item.releaseDate,item.first_air_date];
@@ -3339,13 +3356,421 @@ el('cycleLayout').onclick=function(){
  applyLayout();
  try{localStorage.setItem('filmpje.layout.v2',String(layoutIndex+1));}catch(e){}
 };
+
+// Profile sync. All data is encrypted locally with a random AES-256-GCM key.
+// The four-letter code is only an expiring rendezvous, not an encryption key.
+// A separate matching authentication number is required to approve ECDH key transfer.
+var mirrorBase='https://mantledb.sh',mirrorConfigKey='filmpje.sync.config.v1',mirrorMetaKey='filmpje.sync.meta.v1';
+var mirrorViewKey='filmpje.mirrorView.v1',mirrorGroupsKey='filmpje.providerGroups.v1';
+var mirrorCrypto=window.crypto&&window.crypto.subtle?window.crypto:null;
+var mirrorConfig=null,mirrorMeta={base:{},seen:{}},mirrorBusy=false,mirrorLastPoll=0,mirrorPair=null,mirrorGeneration=0;
+var mirrorFields={history:historyKey,search:searchHistoryKey,lastProvider:providerLastKey,providers:providerTitleKey,feedback:providerFeedbackKey,notes:providerNotesStorageKey,subtitles:subtitleKey,layout:'filmpje.layout.v2',groups:mirrorGroupsKey,view:mirrorViewKey};
+var mirrorNames=Object.keys(mirrorFields);
+function mirrorRead(key){try{return localStorage.getItem(key);}catch(e){return null;}}
+function mirrorStore(key,value){localStorage.setItem(key,value);}
+function mirrorParse(raw,fallback){try{return JSON.parse(raw);}catch(e){return fallback;}}
+function mirrorObject(x){return !!x&&typeof x==='object'&&!Array.isArray(x);}
+function mirrorEqual(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+function mirrorError(e){return e&&e.message?e.message:String(e);}
+function mirrorStatus(msg){text(el('syncStatus'),msg);}
+function mirrorSafeView(v){
+ if(!v||v.filmpje!==true)return {filmpje:true,view:'home',q:'',sort:0,ai:false,expanded:{movie:false,series:false}};
+ var view=v.view==='detail'&&/^(movie|series)$/.test(v.type)&&/^tt\d+$/.test(v.id)&&typeof v.name==='string'?'detail':v.view==='results'?'results':'home';
+ var out={filmpje:true,view:view,q:typeof v.q==='string'?v.q.slice(0,500):'',sort:typeof v.sort==='number'&&v.sort>=0&&v.sort<=3?v.sort:0,ai:!!v.ai,expanded:{movie:!!(v.expanded&&v.expanded.movie),series:!!(v.expanded&&v.expanded.series)}};
+ if(view==='detail'){
+  out.type=v.type;out.id=v.id;out.name=v.name.slice(0,500);out.origin=!!v.origin;out.target=null;
+  if(v.type==='series'&&v.target&&Number.isInteger(v.target.season)&&Number.isInteger(v.target.episode)&&v.target.season>=0&&v.target.episode>=1)out.target={season:v.target.season,episode:v.target.episode};
+ }
+ return out;
+}
+function rememberMirrorView(state){try{mirrorStore('filmpje.mirrorView.v1',JSON.stringify(mirrorSafeView(state)));}catch(e){}}
+function mirrorDefaults(name){
+ if(name==='history'||name==='providers'||name==='notes')return '{}';
+ if(name==='search'||name==='feedback')return '[]';
+ if(name==='lastProvider')return lastChosenProvider||el('provider').value;
+ if(name==='subtitles')return el('subtitlePreference').value;
+ if(name==='layout')return String(layoutIndex+1);
+ if(name==='groups')return JSON.stringify({groups:providerGroupExpanded,families:providerFamilyExpanded});
+ if(name==='view')return JSON.stringify(mirrorSafeView(window.history.state));
+ return '';
+}
+function mirrorValue(name){var raw=mirrorRead(mirrorFields[name]);return raw===null?mirrorDefaults(name):raw;}
+function mirrorSnapshot(){var out={};mirrorNames.forEach(function(n){out[n]=mirrorValue(n);});return out;}
+function mirrorValidate(name,raw){
+ if(typeof raw!=='string'||raw.length>2000000)throw new Error('Ongeldige gegevens: '+name);
+ if(name==='lastProvider'){if(!/^[a-z0-9_]+$/.test(raw))throw new Error('Ongeldige provider');return raw;}
+ if(name==='subtitles'){if(!/^(nl,en|en,nl|nl|en|none)$/.test(raw))throw new Error('Ongeldige ondertitelvoorkeur');return raw;}
+ if(name==='layout'){if(!/^\d+$/.test(raw)||Number(raw)<1||Number(raw)>layoutNames.length)throw new Error('Ongeldige layout');return raw;}
+ var val=JSON.parse(raw);
+ if(name==='history'){
+  if(!mirrorObject(val))throw new Error('Ongeldige geschiedenis');
+  Object.keys(val).forEach(function(k){
+   var v=val[k];if(!/^tt\d+$/.test(k)||!mirrorObject(v)||!(/^(movie|series)$/.test(v.type)||!v.type))throw new Error('Ongeldige kijktitel');
+   if(v.played){if(!mirrorObject(v.played))throw new Error('Ongeldige afleveringen');Object.keys(v.played).forEach(function(p){if(!/^\d+:\d+$/.test(p))throw new Error('Ongeldige aflevering');});}
+  });
+ }else if(name==='search'){
+  if(!Array.isArray(val)||val.some(function(v){return typeof v!=='string';}))throw new Error('Ongeldige zoekgeschiedenis');
+  val=val.slice(0,50);
+ }else if(name==='providers'){
+  if(!mirrorObject(val)||Object.keys(val).some(function(k){return !/^(movie|series):tt\d+$/.test(k)||typeof val[k]!=='string'||!/^[a-z0-9_]+$/.test(val[k]);}))throw new Error('Ongeldige providervoorkeuren');
+ }else if(name==='feedback'){
+  if(!Array.isArray(val)||val.some(function(r){return !r||typeof r.key!=='string'||!/^[a-z0-9_]+$/.test(r.key)||typeof r.target!=='string'||!/^tt\d+(?::\d+:\d+)?$/.test(r.target)||(r.value!==1&&r.value!==-1)||typeof r.at!=='number'||!isFinite(r.at)||(r.device&&!/^(ps4|ps5|tv|windows|mobile|other)$/.test(r.device))||(r.reason&&!/^(good|missing|failed|subtitle)$/.test(r.reason));}))throw new Error('Ongeldige feedback');
+  val=val.slice(-500);
+ }else if(name==='notes'){
+  if(!mirrorObject(val))throw new Error('Ongeldige notities');
+  Object.keys(val).forEach(function(k){if(!/^[a-z0-9_]+$/.test(k)||!Array.isArray(val[k])||val[k].some(function(n){return !n||typeof n.id!=='string'||typeof n.text!=='string'||n.text.length>8000;}))throw new Error('Ongeldige notitie');});
+ }else if(name==='groups'){
+  if(!mirrorObject(val)||!mirrorObject(val.groups)||!mirrorObject(val.families))throw new Error('Ongeldige groepen');
+  ['groups','families'].forEach(function(group){Object.keys(val[group]).forEach(function(k){if(!/^[a-z0-9:_-]+$/.test(k)||typeof val[group][k]!=='boolean'||k==='__proto__'||k==='constructor'||k==='prototype')throw new Error('Ongeldige groep');});});
+ }else if(name==='view')val=mirrorSafeView(val);
+ else throw new Error('Onbekend gegevensveld');
+ return JSON.stringify(val);
+}
+// Three-way merge: preserve edits to distinct items; local pending edit wins a same-item conflict.
+// Deletions are represented by absence against the last synced baseline.
+function mirrorMergeMap(b,l,r,mergeItem){
+ b=b||{};l=l||{};r=r||{};var out=Object.create(null),keys=Object.create(null);
+ [b,l,r].forEach(function(m){Object.keys(m).forEach(function(k){keys[k]=true;});});
+ Object.keys(keys).forEach(function(k){
+  var bv=b[k],lv=l[k],rv=r[k],v;
+  if(mirrorEqual(lv,bv))v=rv;
+  else if(mirrorEqual(rv,bv)||mirrorEqual(lv,rv))v=lv;
+  else if(typeof lv!=='undefined'&&typeof rv!=='undefined'&&mergeItem)v=mergeItem(bv,lv,rv);
+  else v=lv;
+  if(typeof v!=='undefined')out[k]=v;
+ });return out;
+}
+function mirrorIndex(list,key){var out=Object.create(null);(list||[]).forEach(function(v){out[key(v)]=v;});return out;}
+function mirrorValues(map){return Object.keys(map).map(function(k){return map[k];});}
+function mirrorMerge(name,b,l,r){
+ if(l===b)return r;if(r===b||l===r)return l;
+ if(name==='history'||name==='providers'||name==='notes'||name==='feedback'||name==='groups'||name==='search'){
+  var base=mirrorParse(b,null),local=JSON.parse(l),remote=JSON.parse(r),out;
+  if(name==='history')out=mirrorMergeMap(base,local,remote,function(bv,lv,rv){
+   var newer=(Number(lv.at)||0)>=(Number(rv.at)||0)?lv:rv,entry={};Object.keys(newer).forEach(function(k){entry[k]=newer[k];});
+   if(lv.played||rv.played)entry.played=mirrorMergeMap(bv&&bv.played,lv.played,rv.played,function(bv2,l2,r2){return (Number(l2.at)||0)>=(Number(r2.at)||0)?l2:r2;});
+   return entry;
+  });
+  else if(name==='providers')out=mirrorMergeMap(base,local,remote);
+  else if(name==='notes')out=mirrorMergeMap(base,local,remote,function(bv,lv,rv){var id=function(n){return n.id;};return mirrorValues(mirrorMergeMap(mirrorIndex(bv,id),mirrorIndex(lv,id),mirrorIndex(rv,id)));});
+  else if(name==='feedback'){var id=function(v){return v.key+'|'+v.target+'|'+(v.device||'legacy');};out=mirrorValues(mirrorMergeMap(mirrorIndex(base,id),mirrorIndex(local,id),mirrorIndex(remote,id),function(bv,lv,rv){return lv.at>=rv.at?lv:rv;})).sort(function(a,b){return a.at-b.at;}).slice(-500);}
+  else if(name==='groups')out={groups:mirrorMergeMap(base&&base.groups,local.groups,remote.groups),families:mirrorMergeMap(base&&base.families,local.families,remote.families)};
+  else {var seen=Object.create(null);out=local.concat(remote).filter(function(q){var key=q.toLowerCase();if(seen[key])return false;seen[key]=true;return true;}).slice(0,50);}
+  return mirrorValidate(name,JSON.stringify(out));
+ }
+ return l;
+}
+function mirrorRefresh(changes){
+ if(changes.history){history=mirrorParse(mirrorValue('history'),{});renderHistory();if(current&&current.type==='series'&&!el('play').disabled){fillEpisodes(Number(el('episode').value));updateHistoryStatus();}}
+ if(changes.search){searchHistory=mirrorParse(mirrorValue('search'),[]);renderSearchHistory();}
+ if(changes.lastProvider)lastChosenProvider=mirrorValue('lastProvider');
+ if(changes.providers)providerByTitle=parseProviderPreferences(mirrorValue('providers'));
+ if(changes.lastProvider||changes.providers){
+  var nextProvider=preferredProvider(current);if(el('provider').value!==nextProvider){stop();el('provider').value=nextProvider;}
+ }
+ if(changes.feedback)providerFeedbackRecords=mirrorParse(mirrorValue('feedback'),[]);
+ if(changes.notes){
+  providerUserNotes=parseProviderUserNotes(mirrorValue('notes'));
+  Object.keys(providerNotePanels).forEach(function(k){if(providerNotePanels[k].refreshNotes)providerNotePanels[k].refreshNotes();});
+  refreshProviderNotesExport();
+ }
+ if(changes.subtitles)el('subtitlePreference').value=mirrorValue('subtitles');
+ if(changes.layout){layoutIndex=Number(mirrorValue('layout'))-1;applyLayout();}
+ if(changes.groups){
+  var groups=JSON.parse(mirrorValue('groups'));providerGroupExpanded=Object.create(null);providerFamilyExpanded=Object.create(null);
+  Object.keys(groups.groups).forEach(function(k){providerGroupExpanded[k]=groups.groups[k];});
+  Object.keys(groups.families).forEach(function(k){providerFamilyExpanded[k]=groups.families[k];});
+ }
+ if(changes.view){
+  var state=mirrorSafeView(JSON.parse(mirrorValue('view')));
+  if(!mirrorEqual(state,mirrorSafeView(window.history.state))){
+   try{window.history.replaceState(state,'');}catch(e){}
+   restoreNavigation(state);
+  }
+ }
+ if(changes.lastProvider||changes.providers||changes.feedback||changes.groups||changes.subtitles){syncProviderList();updateSubtitleSupport();}
+}
+function mirrorApply(data){
+ var changes={},before={};
+ Object.keys(data).forEach(function(n){if(mirrorNames.indexOf(n)<0)throw new Error('Onbekend veld');data[n]=mirrorValidate(n,data[n]);});
+ try{
+  Object.keys(data).forEach(function(n){
+   if(mirrorValue(n)===data[n])return;
+   before[n]=mirrorRead(mirrorFields[n]);mirrorStore(mirrorFields[n],data[n]);changes[n]=true;
+  });
+ }catch(e){Object.keys(before).forEach(function(n){try{if(before[n]===null)localStorage.removeItem(mirrorFields[n]);else mirrorStore(mirrorFields[n],before[n]);}catch(ignore){}});throw e;}
+ mirrorRefresh(changes);
+}
+function mirrorB64(buf){var bytes=new Uint8Array(buf),str='';for(var i=0;i<bytes.length;i++)str+=String.fromCharCode(bytes[i]);return btoa(str);}
+function mirrorUnb64(str){var b=atob(str),out=new Uint8Array(b.length);for(var i=0;i<b.length;i++)out[i]=b.charCodeAt(i);return out;}
+function mirrorUtf8(str){var b=unescape(encodeURIComponent(str)),out=new Uint8Array(b.length);for(var i=0;i<b.length;i++)out[i]=b.charCodeAt(i);return out;}
+function mirrorDecode(buf){var b=new Uint8Array(buf),s='';for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return decodeURIComponent(escape(s));}
+function mirrorRandom(n){var a=new Uint8Array(n);mirrorCrypto.getRandomValues(a);return a;}
+function mirrorHex(n){return Array.prototype.map.call(mirrorRandom(n),function(b){return ('0'+b.toString(16)).slice(-2);}).join('');}
+function mirrorImportKey(secret){return mirrorCrypto.subtle.importKey('raw',mirrorUnb64(secret),{name:'AES-GCM'},false,['encrypt','decrypt']);}
+function mirrorEncrypt(key,value,context){
+ var iv=mirrorRandom(12),data=mirrorUtf8(JSON.stringify(value));
+ return mirrorCrypto.subtle.encrypt({name:'AES-GCM',iv:iv,additionalData:mirrorUtf8(context),tagLength:128},key,data).then(function(buf){return {iv:mirrorB64(iv),data:mirrorB64(buf)};});
+}
+function mirrorDecrypt(key,envelope,context){
+ if(!envelope||typeof envelope.iv!=='string'||typeof envelope.data!=='string')return Promise.reject(new Error('Versleutelde gegevens ontbreken'));
+ return Promise.resolve().then(function(){
+  var iv=mirrorUnb64(envelope.iv);if(iv.length!==12)throw new Error('Ongeldige versleuteling');
+  return mirrorCrypto.subtle.decrypt({name:'AES-GCM',iv:iv,additionalData:mirrorUtf8(context),tagLength:128},key,mirrorUnb64(envelope.data));
+ }).then(function(buf){return JSON.parse(mirrorDecode(buf));});
+}
+function mirrorRequest(method,path,body,key,optional){
+ return new Promise(function(resolve,reject){
+  var xhr=new XMLHttpRequest(),done=false;
+  function end(err,val){if(done)return;done=true;if(err)reject(err);else resolve(val);}
+  try{
+   var url=mirrorBase+path;if(method==='GET')url+=(url.indexOf('?')<0?'?':'&')+'_='+Date.now();
+   xhr.open(method,url,true);xhr.timeout=10000;
+   if(key)xhr.setRequestHeader('X-Mantle-Key',key);
+   if(body!==null&&typeof body!=='undefined')xhr.setRequestHeader('Content-Type','application/json');
+   xhr.onload=function(){
+    if(optional&&xhr.status===404){end(null,null);return;}
+    if(xhr.status<200||xhr.status>=300){end(new Error('Opslagdienst HTTP '+xhr.status));return;}
+    try{end(null,xhr.responseText?JSON.parse(xhr.responseText):{});}catch(e){end(new Error('Ongeldig antwoord opslagdienst'));}
+   };
+   xhr.onerror=xhr.ontimeout=xhr.onabort=function(){end(new Error('Opslagdienst niet bereikbaar'));};
+   xhr.send(body===null||typeof body==='undefined'?null:JSON.stringify(body));
+  }catch(e){end(e);}
+ });
+}
+function mirrorValidConfig(c){
+ return c&&/^filmpje-sync-[a-f0-9]{32}$/.test(c.ns)&&typeof c.key==='string'&&c.key.length>=20&&c.key.length<=500&&typeof c.secret==='string'&&/^[A-Za-z0-9+/]{43}=$/.test(c.secret);
+}
+function mirrorProfilePath(c,name){return '/v2/'+c.ns+'/profile/'+name;}
+function mirrorWriteField(c,key,name,value){
+ return mirrorEncrypt(key,mirrorValidate(name,value),c.ns+'/'+name).then(function(envelope){
+  if(JSON.stringify(envelope).length>63000)throw new Error('Opslaglimiet bereikt voor '+name+'; lokale gegevens blijven behouden.');
+  return mirrorRequest('POST',mirrorProfilePath(c,name),envelope,c.key);
+ });
+}
+function mirrorReadField(c,key,name){return mirrorRequest('GET',mirrorProfilePath(c,name),null,c.key).then(function(env){return mirrorDecrypt(key,env,c.ns+'/'+name);}).then(function(raw){return mirrorValidate(name,raw);});}
+function mirrorSaveMeta(){try{mirrorStore(mirrorMetaKey,JSON.stringify(mirrorMeta));}catch(e){mirrorStatus('Synchronisatiegegevens konden niet lokaal worden bewaard.');}}
+function mirrorUpdateButtons(){
+ el('syncNow').hidden=!mirrorConfig;el('syncDisconnect').hidden=!mirrorConfig;
+ el('syncShowCode').disabled=!mirrorCrypto||!window.Promise;el('syncEnterCode').disabled=!mirrorCrypto||!window.Promise;
+}
+function mirrorSetConfig(c,base){
+ mirrorStore(mirrorConfigKey,JSON.stringify(c));mirrorConfig=c;mirrorGeneration++;
+ mirrorMeta={base:base,seen:{}};mirrorSaveMeta();mirrorUpdateButtons();mirrorLastPoll=0;
+}
+function mirrorCreateProfile(){
+ if(mirrorConfig)return Promise.resolve(mirrorConfig);
+ var c={ns:'filmpje-sync-'+mirrorHex(16),secret:mirrorB64(mirrorRandom(32)),key:''};
+ var snap=mirrorSnapshot();
+ return mirrorRequest('GET','/v2/claim/'+c.ns,null,null).then(function(response){
+  if(!response||response.success!==true||typeof response.key!=='string')throw new Error('Privéopslag aanmaken mislukt');
+  c.key=response.key;if(!mirrorValidConfig(c))throw new Error('Ongeldige opslagsleutel');
+  return mirrorImportKey(c.secret);
+ }).then(function(key){
+  return Promise.all(mirrorNames.map(function(n){return mirrorWriteField(c,key,n,snap[n]);}));
+ }).then(function(){mirrorSetConfig(c,snap);mirrorStatus('Privéprofiel aangemaakt.');return c;});
+}
+function mirrorAttach(c){
+ if(!mirrorValidConfig(c))return Promise.reject(new Error('Ongeldige koppeling'));
+ var data={};
+ return mirrorImportKey(c.secret).then(function(key){
+  return Promise.all(mirrorNames.map(function(n){return mirrorReadField(c,key,n).then(function(raw){data[n]=raw;});}));
+ }).then(function(){
+  mirrorApply(data);mirrorSetConfig(c,data);mirrorStatus('Gekoppeld · profiel overgenomen.');return c;
+ });
+}
+function mirrorDirty(){
+ if(!mirrorConfig)return false;
+ return mirrorNames.some(function(n){return mirrorValue(n)!==mirrorMeta.base[n];});
+}
+function mirrorTick(force){
+ if(!mirrorConfig||mirrorBusy||!mirrorCrypto||(!force&&document.hidden))return;
+ var now=Date.now();if(!force&&!mirrorDirty()&&now-mirrorLastPoll<30000)return;
+ if(!force&&now-mirrorLastPoll<2000)return;
+ mirrorLastPoll=now;mirrorBusy=true;
+ var c=mirrorConfig,generation=mirrorGeneration,stamps={},changes=0;
+ function active(){if(generation!==mirrorGeneration||mirrorConfig!==c)throw new Error('Koppeling gewijzigd');}
+ mirrorImportKey(c.secret).then(function(key){
+  return mirrorRequest('GET','/v2/list/'+c.ns,null,c.key).then(function(list){
+   active();if(!list||!Array.isArray(list.entries))throw new Error('Opslaglijst ontbreekt');
+   list.entries.forEach(function(e){if(e&&typeof e.path==='string'&&/^profile\/[a-zA-Z]+$/.test(e.path))stamps[e.path.slice(8)]=String(e.updated_at);});
+   var chain=Promise.resolve();
+   mirrorNames.forEach(function(n){chain=chain.then(function(){
+    active();if(!stamps[n])throw new Error('Profielveld ontbreekt: '+n);
+    var baseline=mirrorMeta.base[n],seen=mirrorMeta.seen[n],read=seen!==stamps[n]||typeof baseline!=='string';
+    var p=read?mirrorReadField(c,key,n):Promise.resolve(baseline);
+    return p.then(function(remote){
+     active();var local=mirrorValidate(n,mirrorValue(n)),base=typeof baseline==='string'?mirrorValidate(n,baseline):remote,merged=mirrorMerge(n,base,local,remote);
+     if(merged!==local){var update={};update[n]=merged;mirrorApply(update);changes++;}
+     if(merged===remote){mirrorMeta.base[n]=merged;mirrorMeta.seen[n]=stamps[n];return;}
+     return mirrorWriteField(c,key,n,merged).then(function(){active();mirrorMeta.base[n]=merged;delete mirrorMeta.seen[n];changes++;});
+    });
+   });});return chain;
+  });
+ }).then(function(){active();mirrorSaveMeta();mirrorStatus('Gekoppeld · gesynchroniseerd '+new Date().toLocaleTimeString()+ (changes?' · '+changes+' velden bijgewerkt':'')+'.');},function(e){if(generation===mirrorGeneration){mirrorSaveMeta();mirrorStatus('Synchronisatie onderbroken: '+mirrorError(e)+' Lokale wijzigingen blijven bewaard.');}}).then(function(){mirrorBusy=false;},function(){mirrorBusy=false;});
+}
+// Pairing: public, untrusted rendezvous; no credentials or user data in plaintext.
+function mirrorCode(){
+ var code='';while(code.length<4){var b=mirrorRandom(1)[0];if(b<234)code+=String.fromCharCode(65+b%26);}return code;
+}
+function mirrorRoom(code){return '/v2/filmpje-pair-'+code.toLowerCase()+'/';}
+function mirrorEphemeral(){
+ return mirrorCrypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']).then(function(keys){
+  return mirrorCrypto.subtle.exportKey('jwk',keys.publicKey).then(function(pub){return {keys:keys,pub:pub};});
+ });
+}
+function mirrorShared(ephemeral,pub,context){
+ return mirrorCrypto.subtle.importKey('jwk',pub,{name:'ECDH',namedCurve:'P-256'},false,[]).then(function(peer){
+  return mirrorCrypto.subtle.deriveBits({name:'ECDH',public:peer},ephemeral.keys.privateKey,256);
+ }).then(function(bits){
+  var material=mirrorB64(bits);
+  return Promise.all([mirrorCrypto.subtle.digest('SHA-256',mirrorUtf8('Filmpje pair AES '+context+' '+material)),mirrorCrypto.subtle.digest('SHA-256',mirrorUtf8('Filmpje pair verify '+context+' '+material))]);
+ }).then(function(digests){
+  var sas=('000000'+(new DataView(digests[1]).getUint32(0)%1000000)).slice(-6);
+  return mirrorCrypto.subtle.importKey('raw',digests[0],{name:'AES-GCM'},false,['encrypt','decrypt']).then(function(key){return {key:key,sas:sas};});
+ });
+}
+function mirrorPairText(msg){text(el('syncPairStatus'),msg);}
+function mirrorPairOpen(input){
+ el('syncPairBox').hidden=false;el('syncCodeInputBox').hidden=!input;el('syncApprove').hidden=true;
+ text(el('syncCodeDisplay'),'');mirrorPairText('');
+}
+function mirrorPairActive(p){return mirrorPair===p&&Date.now()<p.expires;}
+function mirrorPairCleanup(p){
+ if(!p||!p.code||!p.session)return;
+ var room=mirrorRoom(p.code);
+ if(p.issuer)mirrorRequest('GET',room+'offer',null,null,true).then(function(o){
+  if(o&&o.session===p.session)return mirrorRequest('DELETE',room+'offer',null,null,true);
+ }).catch(function(){});
+ if(p.request){
+  mirrorRequest('DELETE',room+'reply-'+p.session+'-'+p.request,null,null,true).catch(function(){});
+  if(p.issuer)mirrorRequest('DELETE',room+'request-'+p.session,null,null,true).catch(function(){});
+ }
+}
+function mirrorPairEnd(msg,cleanup){
+ var p=mirrorPair;mirrorPair=null;if(p&&p.timer)clearInterval(p.timer);
+ if(cleanup)mirrorPairCleanup(p);
+ el('syncApprove').hidden=true;el('syncCodeInputBox').hidden=true;text(el('syncCodeDisplay'),'');
+ if(msg){el('syncPairBox').hidden=false;mirrorPairText(msg);}else el('syncPairBox').hidden=true;
+}
+function mirrorPairPoll(p){
+ if(mirrorPair!==p)return;
+ var seconds=Math.max(0,Math.ceil((p.expires-Date.now())/1000));
+ if(!seconds){mirrorPairEnd(p.approved?'Koppelcode verlopen.':'Koppelcode verlopen. Maak een nieuwe code.',true);return;}
+ if(p.approved){mirrorPairText('Bevestigd. Code vervalt over '+seconds+' s.');return;}
+ if(p.derived){
+  mirrorPairText('Controlegetal op beide apparaten: '+p.derived.sas+' · '+seconds+' s. '+(p.issuer?'Bevestig alleen als beide getallen gelijk zijn.':'Wacht op bevestiging op het bestaande apparaat.'));
+ }else mirrorPairText('Koppelcode '+p.code+' · nog '+seconds+' s geldig.');
+ if(p.busy)return;p.busy=true;
+ var room=mirrorRoom(p.code),job;
+ if(p.issuer){
+  if(p.derived){p.busy=false;return;}
+  job=mirrorRequest('GET',room+'request-'+p.session,null,null,true).then(function(req){
+   if(!mirrorPairActive(p)||!req||req.session!==p.session||!/^[a-f0-9]{32}$/.test(req.request)||!req.pub)return;
+   return mirrorShared(p.ephemeral,req.pub,p.session+'|'+req.request).then(function(d){
+    if(!mirrorPairActive(p))return;p.request=req.request;p.derived=d;el('syncApprove').hidden=false;
+   });
+  });
+ }else job=mirrorRequest('GET',room+'reply-'+p.session+'-'+p.request,null,null,true).then(function(reply){
+  if(!mirrorPairActive(p)||!reply||reply.session!==p.session||reply.request!==p.request)return;
+  return mirrorDecrypt(p.derived.key,reply.envelope,'Filmpje credentials '+p.session+'|'+p.request).then(function(c){
+   if(!mirrorPairActive(p))throw new Error('Koppelcode verlopen');
+   // The code must be valid at acceptance; loading the profile may finish afterward.
+   p.approved=true;clearInterval(p.timer);mirrorPairText('Bevestigd; privéprofiel ophalen…');
+   return mirrorAttach(c).then(function(){mirrorPairEnd('Apparaat gekoppeld.',true);},function(e){mirrorPairEnd('Koppeling mislukt: '+mirrorError(e),true);});
+  });
+ });
+ job.then(function(){p.busy=false;},function(e){p.busy=false;if(mirrorPairActive(p))mirrorPairText('Koppeling: '+mirrorError(e)+' · '+seconds+' s.');});
+}
+function mirrorShowCode(){
+ if(!mirrorCrypto||!window.Promise)return;
+ mirrorPairEnd('',true);mirrorPairOpen(false);mirrorPairText('Privéprofiel en koppelcode voorbereiden…');
+ el('syncShowCode').disabled=true;el('syncEnterCode').disabled=true;
+ var p={issuer:true,code:'',expires:0,session:mirrorHex(16),busy:false};mirrorPair=p;
+ function active(){if(mirrorPair!==p)throw new Error('Koppeling geannuleerd');}
+ function findCode(attempt){
+  if(attempt>5)return Promise.reject(new Error('Geen vrije koppelcode gevonden'));
+  active();p.code=mirrorCode();
+  return mirrorRequest('GET',mirrorRoom(p.code)+'offer',null,null,true).then(function(o){return o&&typeof o.expires==='number'&&o.expires>Date.now()?findCode(attempt+1):null;});
+ }
+ mirrorCreateProfile().then(function(){active();return mirrorEphemeral();}).then(function(e){
+  active();p.ephemeral=e;return findCode(0);
+ }).then(function(){
+  active();p.expires=Date.now()+60000;
+  return mirrorRequest('POST',mirrorRoom(p.code)+'offer',{session:p.session,pub:p.ephemeral.pub,expires:p.expires},null);
+ }).then(function(){
+  active();text(el('syncCodeDisplay'),p.code);p.timer=setInterval(function(){mirrorPairPoll(p);},1000);mirrorPairPoll(p);
+ },function(e){if(mirrorPair===p)mirrorPairEnd('Koppeling mislukt: '+mirrorError(e),true);}).then(function(){mirrorUpdateButtons();});
+}
+function mirrorEnterCode(){
+ if(!mirrorCrypto||!window.Promise)return;
+ mirrorPairEnd('',true);mirrorPairOpen(true);el('syncCodeInput').value='';el('syncCodeInput').focus();
+ mirrorPairText('Voer de code van het bestaande apparaat in. Het gedeelde profiel vervangt na bevestiging de lokale instellingen.');
+}
+function mirrorSubmitCode(){
+ var code=el('syncCodeInput').value.trim().toUpperCase();
+ if(!/^[A-Z]{4}$/.test(code)){mirrorPairText('Voer precies vier letters in.');return;}
+ if(mirrorConfig&&!window.confirm('Dit apparaat aan een ander profiel koppelen? Maak zo nodig eerst een backup.'))return;
+ var p={issuer:false,code:code,expires:0,request:mirrorHex(16),busy:false};mirrorPair=p;el('syncCodeInputBox').hidden=true;
+ mirrorPairText('Code controleren…');
+ function active(){if(mirrorPair!==p)throw new Error('Koppeling geannuleerd');}
+ mirrorRequest('GET',mirrorRoom(code)+'offer',null,null,true).then(function(o){
+  active();if(!o||!/^[a-f0-9]{32}$/.test(o.session)||typeof o.expires!=='number'||o.expires<=Date.now()||o.expires>Date.now()+65000||!o.pub)throw new Error('Code ongeldig of verlopen');
+  p.session=o.session;p.expires=o.expires;p.offerPub=o.pub;return mirrorEphemeral();
+ }).then(function(e){active();p.ephemeral=e;return mirrorShared(e,p.offerPub,p.session+'|'+p.request);}).then(function(d){
+  active();if(!mirrorPairActive(p))throw new Error('Code verlopen');p.derived=d;
+  return mirrorRequest('POST',mirrorRoom(code)+'request-'+p.session,{session:p.session,request:p.request,pub:p.ephemeral.pub},null);
+ }).then(function(){active();p.timer=setInterval(function(){mirrorPairPoll(p);},1000);mirrorPairPoll(p);},function(e){if(mirrorPair===p)mirrorPairEnd('Koppeling mislukt: '+mirrorError(e),true);});
+}
+function mirrorApprove(){
+ var p=mirrorPair;if(!p||!p.issuer||!p.derived||!mirrorPairActive(p)||!mirrorConfig||p.approving)return;
+ p.approving=true;el('syncApprove').hidden=true;
+ mirrorEncrypt(p.derived.key,mirrorConfig,'Filmpje credentials '+p.session+'|'+p.request).then(function(env){
+  if(!mirrorPairActive(p))throw new Error('Code verlopen');
+  return mirrorRequest('POST',mirrorRoom(p.code)+'reply-'+p.session+'-'+p.request,{session:p.session,request:p.request,envelope:env},null);
+ }).then(function(){if(mirrorPair===p){p.approved=true;mirrorPairText('Koppeling bevestigd.');}},function(e){if(mirrorPairActive(p)){p.approving=false;el('syncApprove').hidden=false;mirrorPairText(mirrorError(e));}});
+}
+function mirrorInit(){
+ var saved=mirrorParse(mirrorRead(mirrorConfigKey),null),meta=mirrorParse(mirrorRead(mirrorMetaKey),null);
+ if(mirrorValidConfig(saved)){mirrorConfig=saved;if(meta&&mirrorObject(meta.base)&&mirrorObject(meta.seen))mirrorMeta=meta;}
+ mirrorUpdateButtons();
+ el('syncShowCode').onclick=mirrorShowCode;el('syncEnterCode').onclick=mirrorEnterCode;el('syncSubmitCode').onclick=mirrorSubmitCode;
+ el('syncCodeInput').onkeydown=function(e){if(e.key==='Enter'||e.keyCode===13){e.preventDefault();mirrorSubmitCode();}};
+ el('syncApprove').onclick=mirrorApprove;el('syncCancelPair').onclick=function(){mirrorPairEnd('',true);};
+ el('syncNow').onclick=function(){mirrorTick(true);};
+ el('syncDisconnect').onclick=function(){
+  if(!window.confirm('Alleen dit apparaat ontkoppelen? Lokale gegevens blijven bewaard. Andere apparaten blijven gekoppeld.'))return;
+  try{localStorage.removeItem(mirrorConfigKey);localStorage.removeItem(mirrorMetaKey);}catch(e){mirrorStatus('Ontkoppelen mislukt.');return;}
+  mirrorConfig=null;mirrorGeneration++;mirrorMeta={base:{},seen:{}};mirrorPairEnd('',true);mirrorUpdateButtons();mirrorStatus('Niet gekoppeld.');
+ };
+ el('syncExport').onclick=function(){try{el('syncBackupText').value=JSON.stringify({format:'filmpje-profile-v1',data:mirrorSnapshot()},null,2);text(el('syncBackupStatus'),'Backup klaar. Kopieer en bewaar de tekst privé.');}catch(e){text(el('syncBackupStatus'),mirrorError(e));}};
+ el('syncImport').onclick=function(){
+  try{
+   var backup=JSON.parse(el('syncBackupText').value);
+   if(!backup||backup.format!=='filmpje-profile-v1'||!mirrorObject(backup.data)||mirrorNames.some(function(n){return typeof backup.data[n]!=='string';}))throw new Error('Ongeldige of onvolledige backup');
+   var data={};mirrorNames.forEach(function(n){data[n]=mirrorValidate(n,backup.data[n]);});
+   if(!window.confirm('De huidige gegevens vervangen door deze backup? Bij gekoppelde apparaten wordt dit ook gesynchroniseerd.'))return;
+   mirrorApply(data);text(el('syncBackupStatus'),'Backup geïmporteerd.');mirrorTick(true);
+  }catch(e){text(el('syncBackupStatus'),'Import mislukt: '+mirrorError(e));}
+ };
+ if(!mirrorCrypto||!window.Promise){mirrorStatus('Deze browser ondersteunt geen veilige koppeling. Gebruik backup export/import.');return;}
+ mirrorStatus(mirrorConfig?'Gekoppeld · synchronisatie starten…':'Niet gekoppeld.');
+ if(mirrorConfig)mirrorTick(true);
+ setInterval(function(){mirrorTick(false);},2000);
+ window.addEventListener('focus',function(){mirrorTick(true);});
+ document.addEventListener('visibilitychange',function(){if(!document.hidden)mirrorTick(true);});
+}
+
 applyLayout();
 renderProviderList();updateSubtitleSupport();renderHistory();renderSearchHistory();hydrateHistory();
 if(navigationEnabled){
  var initial=window.history.state;
- if(initial&&initial.filmpje)restoreNavigation(initial);
+ var linked=mirrorValidConfig(mirrorParse(mirrorRead(mirrorConfigKey),null));
+ if(linked){var mirrored=mirrorParse(mirrorRead(mirrorViewKey),null);if(mirrored&&mirrored.filmpje)initial=mirrorSafeView(mirrored);}
+ if(initial&&initial.filmpje){try{window.history.replaceState(initial,'');}catch(e){}restoreNavigation(initial);}
  else writeNav('home',null,true);
 }
+mirrorInit();
 })();
 </script>
 <script>
