@@ -40,7 +40,15 @@ header button{font-size:13px}
 ol{list-style:none;padding:0;margin:0;counter-reset:item}
 li{counter-increment:item;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px;margin-bottom:7px;min-height:54px}
 li::before{content:attr(data-rank);color:var(--muted);font-size:13px;min-width:1.7em;text-align:right;font-variant-numeric:tabular-nums}
-li.dragging{border:2px solid var(--accent);background:var(--hover);box-shadow:0 4px 12px #0002}
+li.dragging{border:1px dashed var(--accent);background:var(--hover);box-shadow:inset 0 0 0 1px var(--accent);cursor:grabbing}
+li.dragging>*{visibility:hidden}
+li.dragging::before{visibility:hidden}
+li.dragging::after{content:'Hier neerzetten';position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px;pointer-events:none}
+li.dragging{position:relative}
+li.drag-ghost{position:fixed;left:0;top:0;z-index:10000;margin:0;pointer-events:none;user-select:none;border:1px solid var(--accent);background:var(--panel);box-shadow:0 14px 36px #0005,0 3px 8px #0002;transform-origin:20% 50%;will-change:transform;opacity:.97}
+li.drag-ghost .handle{color:var(--accent)}
+body.is-dragging,body.is-dragging *{cursor:grabbing!important;user-select:none!important}
+@media(prefers-reduced-motion:reduce){li.drag-ghost{box-shadow:0 6px 16px #0004}}
 .handle,.remove{flex:none;width:36px;height:36px;display:grid;place-items:center;color:var(--muted);border:0;background:transparent;padding:0}
 .handle{cursor:grab;touch-action:none;user-select:none;font-size:23px}
 .dragging .handle{cursor:grabbing}
@@ -105,7 +113,7 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 <button id="unlock" class="primary" type="submit">Openen</button>
 <p id="login-status" role="status"></p>
 </form>
-<p class="build">v1.3.2 · 04-12-2026 14:36 CET</p>
+<p class="build">v1.3.3 · 04-12-2026 14:37 CET</p>
 </main>
 <main id="app" hidden>
 <header><div><h1>Ontwikkelpunten</h1><p class="muted">Eén gezamenlijke lijst. Sleep de punten in de gewenste volgorde.</p></div><button id="logout" type="button">Uitloggen</button></header>
@@ -133,7 +141,7 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 <div id="draft-recovery" hidden></div>
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Versleep via het handvat, of gebruik ↑ / ↓. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
-<p class="build">v1.3.2 · 04-12-2026 14:36 CET</p>
+<p class="build">v1.3.3 · 04-12-2026 14:37 CET</p>
 </main>
 <dialog id="team-dialog">
 <h2>Collega's beheren</h2>
@@ -511,34 +519,85 @@ function keyboardMove(e,row){
   const id=row.dataset.id;
   saveOrder().then(()=>Array.from(list.children).find(x=>x.dataset.id===id)?.querySelector('.handle')?.focus());
 }
+function moveGhost(d){
+  const angle=d.reducedMotion?0:3;
+  d.ghost.style.transform='translate3d('+(d.x-d.offsetX)+'px,'+(d.y-d.offsetY)+'px,0) rotate('+angle+'deg) scale(1.015)';
+}
 function startDrag(e,row){
-  if(busy||drag||!writable()||!e.isPrimary||e.button!==0)return;
-  if(editing){editing.field.blur();if(busy)return;}
-  e.preventDefault();drag={row,id:e.pointerId,before:row.nextElementSibling,y:e.clientY,frame:0};
-  list.setPointerCapture(e.pointerId);row.classList.add('dragging');drag.frame=requestAnimationFrame(autoScroll);
+  if(busy||drag||bulk||!writable()||!e.isPrimary||e.button!==0)return;
+  if(editing){editing.field.blur();if(busy||!row.isConnected)return;}
+  e.preventDefault();
+  const rect=row.getBoundingClientRect();
+  const ghost=row.cloneNode(true);
+  ghost.classList.add('drag-ghost');
+  ghost.setAttribute('aria-hidden','true');
+  ghost.inert=true;
+  ghost.style.width=rect.width+'px';
+  ghost.style.height=rect.height+'px';
+  for(const [i,field] of [...ghost.querySelectorAll('textarea,input,select')].entries()){
+    const source=row.querySelectorAll('textarea,input,select')[i];
+    if(source){field.value=source.value;if(field.type==='checkbox')field.checked=source.checked;}
+  }
+  for(const details of ghost.querySelectorAll('details'))details.open=false;
+  openAssignment=null;
+  for(const details of list.querySelectorAll('details.assignment[open]'))details.open=false;
+  document.body.append(ghost);
+  drag={row,ghost,id:e.pointerId,before:row.nextElementSibling,x:e.clientX,y:e.clientY,
+    offsetX:e.clientX-rect.left,offsetY:e.clientY-rect.top,height:rect.height,frame:0,
+    reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches};
+  row.style.minHeight=rect.height+'px';
+  row.classList.add('dragging');
+  document.body.classList.add('is-dragging');
+  moveGhost(drag);
+  try{list.setPointerCapture(e.pointerId);}catch{finishDrag(true);return;}
+  drag.frame=requestAnimationFrame(autoScroll);
 }
 function place(y){
   if(!drag)return;
-  const target=Array.from(list.children).find(row=>{if(row===drag.row)return false;const rect=row.getBoundingClientRect();return y<rect.top+rect.height/2;});
+  const target=Array.from(list.children).find(row=>{
+    if(row===drag.row)return false;
+    const rect=row.getBoundingClientRect();
+    return y<rect.top+rect.height/2;
+  });
   if(drag.row.nextElementSibling!==(target||null))list.insertBefore(drag.row,target||null);
 }
 function autoScroll(){
   if(!drag)return;
   const y=drag.y,delta=y<70?-Math.ceil((70-y)/5):y>innerHeight-70?Math.ceil((y-innerHeight+70)/5):0;
-  if(delta){window.scrollBy(0,Math.max(-25,Math.min(25,delta)));place(y);}
+  if(delta){
+    window.scrollBy(0,Math.max(-25,Math.min(25,delta)));
+    place(y-drag.offsetY+drag.height/2);
+  }
   drag.frame=requestAnimationFrame(autoScroll);
 }
-list.addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){drag.y=e.clientY;place(e.clientY);}});
+list.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  drag.x=e.clientX;drag.y=e.clientY;
+  moveGhost(drag);
+  place(e.clientY-drag.offsetY+drag.height/2);
+});
+function finishDrag(cancel){
+  if(!drag)return;
+  const current=drag;drag=null;
+  cancelAnimationFrame(current.frame);
+  current.ghost.remove();
+  current.row.classList.remove('dragging');
+  current.row.style.removeProperty('min-height');
+  document.body.classList.remove('is-dragging');
+  if(cancel)list.insertBefore(current.row,current.before);
+  if(list.hasPointerCapture(current.id))list.releasePointerCapture(current.id);
+  if(!cancel)saveOrder();
+}
 function endDrag(e,cancel){
   if(!drag||e.pointerId!==drag.id)return;
-  const current=drag;drag=null;cancelAnimationFrame(current.frame);current.row.classList.remove('dragging');
-  if(cancel)list.insertBefore(current.row,current.before);
-  if(list.hasPointerCapture(e.pointerId))list.releasePointerCapture(e.pointerId);
-  if(!cancel)saveOrder();
+  if(!cancel)place(e.clientY-drag.offsetY+drag.height/2);
+  finishDrag(cancel);
 }
 list.addEventListener('pointerup',e=>endDrag(e,false));
 list.addEventListener('pointercancel',e=>endDrag(e,true));
 list.addEventListener('lostpointercapture',e=>endDrag(e,true));
+document.addEventListener('keydown',e=>{if(drag&&e.key==='Escape'){e.preventDefault();finishDrag(true);}});
+window.addEventListener('blur',()=>{if(drag)finishDrag(true);});
 function teamMessage(text){el('team-status').textContent=text;}
 function renderTeam(){
   const target=el('team-list');target.replaceChildren();
