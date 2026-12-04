@@ -113,7 +113,7 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 <button id="unlock" class="primary" type="submit">Openen</button>
 <p id="login-status" role="status"></p>
 </form>
-<p class="build">v1.3.4 · 04-12-2026 14:40 CET</p>
+<p class="build">v1.3.5 · 04-12-2026</p>
 </main>
 <main id="app" hidden>
 <header><div><h1>Ontwikkelpunten</h1><p class="muted">Eén gezamenlijke lijst. Sleep de punten in de gewenste volgorde.</p></div><button id="logout" type="button">Uitloggen</button></header>
@@ -141,7 +141,7 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 <div id="draft-recovery" hidden></div>
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Versleep via het handvat, of gebruik ↑ / ↓. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
-<p class="build">v1.3.4 · 04-12-2026 14:40 CET</p>
+<p class="build">v1.3.5 · 04-12-2026</p>
 </main>
 <dialog id="team-dialog">
 <h2>Collega's beheren</h2>
@@ -520,8 +520,7 @@ function keyboardMove(e,row){
   saveOrder().then(()=>Array.from(list.children).find(x=>x.dataset.id===id)?.querySelector('.handle')?.focus());
 }
 function moveGhost(d){
-  const angle=d.reducedMotion?0:0.75;
-  d.ghost.style.transform='translate3d('+(d.x-d.offsetX)+'px,'+(d.y-d.offsetY)+'px,0) rotate('+angle+'deg) scale(1.015)';
+  d.ghost.style.transform='translate3d('+(d.x-d.offsetX)+'px,'+(d.y-d.offsetY)+'px,0) scale(1.015)';
 }
 function startDrag(e,row){
   if(busy||drag||bulk||!writable()||!e.isPrimary||e.button!==0)return;
