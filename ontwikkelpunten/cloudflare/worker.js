@@ -20,12 +20,12 @@ async function authorized(request,env) {
   let diff=0; for(let i=0;i<a.length;i++) diff |= a[i]^b[i];
   return diff===0;
 }
-// v2 stores colleagues and tasks together in the existing JSON column.
+// v3 supports multiple assignees; v1/v2 data is migrated on read.
 function decode(row) {
   const stored=JSON.parse(row.items);
-  const items=Array.isArray(stored)?stored:stored.items;
+  const items=(Array.isArray(stored)?stored:stored.items).map(({id,text,assignee,assignees})=>({id,text,assignees:Array.isArray(assignees)?assignees:assignee==null?[]:[assignee]}));
   const colleagues=Array.isArray(stored)?[]:stored.colleagues;
-  return {apiVersion:2,revision:row.revision,updated_at:row.updated_at,items,colleagues};
+  return {apiVersion:3,revision:row.revision,updated_at:row.updated_at,items,colleagues};
 }
 async function state(db) {
   const row=await db.prepare('SELECT revision, items, updated_at FROM backlog WHERE id=1').first();
@@ -48,7 +48,7 @@ function valid(items,colleagues) {
   const ids=new Set(), people=new Set(colleagues.map(p=>p.id));
   for(const item of items) {
     if(!item||typeof item.id!=='string'||item.id.length<1||item.id.length>128||ids.has(item.id)||typeof item.text!=='string'||!item.text.trim()||item.text.length>4000) return false;
-    if(item.assignee!=null&&(typeof item.assignee!=='string'||!people.has(item.assignee))) return false;
+    if(!Array.isArray(item.assignees)||new Set(item.assignees).size!==item.assignees.length||item.assignees.some(id=>typeof id!=='string'||!people.has(id))) return false;
     ids.add(item.id);
   }
   return true;
@@ -81,9 +81,9 @@ export default {
       }
       raw+=decoder.decode();
       let data;try{data=JSON.parse(raw)}catch{return response({error:'Invalid JSON'},400)}
-      if(data?.apiVersion!==2) return response({error:'Refresh the website to use the current version'},426);
+      if(data?.apiVersion!==3) return response({error:'Refresh the website to use the current version'},426);
       if(!Number.isSafeInteger(data.revision)||data.revision<0||!validColleagues(data.colleagues)||!valid(data.items,data.colleagues)) return response({error:'Invalid list'},400);
-      const items=JSON.stringify({items:data.items.map(({id,text,assignee})=>({id,text,assignee:assignee??null})),colleagues:data.colleagues.map(({id,name})=>({id,name:name.trim()}))});
+      const items=JSON.stringify({items:data.items.map(({id,text,assignees})=>({id,text,assignees})),colleagues:data.colleagues.map(({id,name})=>({id,name:name.trim()}))});
       const row=await env.DB.prepare("UPDATE backlog SET items=?,revision=revision+1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=1 AND revision=? RETURNING revision,items,updated_at").bind(items,data.revision).first();
       if(!row) return response({conflict:true,...await state(env.DB)},409);
       return response(decode(row));
