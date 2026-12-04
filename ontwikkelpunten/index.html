@@ -101,27 +101,31 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 .assignment-options{position:absolute;z-index:5;right:0;top:100%;min-width:170px;max-width:260px;max-height:260px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;box-shadow:0 4px 12px #0002}
 .assignment-options label{display:flex;gap:8px;align-items:center;padding:5px;overflow-wrap:anywhere;cursor:pointer}
 .assignment-options input{flex:none}
+#new-list{display:inline-flex;align-items:center;font-size:14px;color:inherit;text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 12px}
+#new-list:hover{background:var(--hover)}
+#login .toolbar button{font-size:14px}
 </style>
 </head>
 <body>
 <main id="login">
 <h1>Ontwikkelpunten</h1>
-<p class="muted">Voer de gezamenlijke toegangscode in.</p>
+<p class="muted">Maak een nieuwe lijst of open een bestaande lijst met de toegangscode.</p>
 <form id="gate">
 <label for="code">Toegangscode</label>
 <input id="code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
 <button id="unlock" class="primary" type="submit">Openen</button>
 <p id="login-status" role="status"></p>
 </form>
-<p class="build">v1.3.7 · 04-12-2026 14:57 CET</p>
+<div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
+<p class="build">v1.4.0 · 04-12-2026 15:43 CET</p>
 </main>
 <main id="app" hidden>
-<header><div><h1>Ontwikkelpunten</h1><p class="muted">Eén gezamenlijke lijst. Sleep de punten in de gewenste volgorde.</p></div><button id="logout" type="button">Uitloggen</button></header>
+<header><div><h1>Ontwikkelpunten</h1><p class="muted">Eén gezamenlijke lijst. Sleep de punten in de gewenste volgorde.</p></div><button id="logout" type="button">Lijst sluiten</button></header>
 <form id="add-form">
 <input id="new-item" aria-label="Nieuw ontwikkelpunt" placeholder="Nieuw ontwikkelpunt…" maxlength="4000" required autocomplete="off">
 <button id="add" class="primary" type="submit">Toevoegen</button>
 </form>
-<div class="toolbar"><button id="manage-team" type="button">Collega's beheren</button><button id="transfer" type="button">Importeren / exporteren</button><button id="bulk-toggle" type="button" aria-pressed="false">Tekstweergave</button></div>
+<div class="toolbar"><button id="share-link" type="button">Deellink kopiëren</button><a id="new-list" href="./" target="_blank" rel="noopener noreferrer">Nieuwe lijst</a><button id="manage-team" type="button">Collega's beheren</button><button id="transfer" type="button">Importeren / exporteren</button><button id="bulk-toggle" type="button" aria-pressed="false">Tekstweergave</button></div>
 <nav id="filters" aria-label="Filter op collega"></nav>
 <p id="upgrade" hidden></p>
 <div id="preview-banner" hidden style="border:1px solid var(--line);border-radius:8px;padding:12px;margin:12px 0">
@@ -141,7 +145,7 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 <div id="draft-recovery" hidden></div>
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Versleep via het handvat, of gebruik ↑ / ↓. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
-<p class="build">v1.3.7 · 04-12-2026 14:57 CET</p>
+<p class="build">v1.4.0 · 04-12-2026 15:43 CET</p>
 </main>
 <dialog id="team-dialog">
 <h2>Collega's beheren</h2>
@@ -168,7 +172,7 @@ const el=id=>document.getElementById(id);
 const list=el('items'), input=el('new-item');
 let token=null,state=null,busy=false,drag=null,editing=null,addDraft=null,filter=null;
 const drafts=new Map();
-let bulk=null,openAssignment=null,preview=null;
+let bulk=null,openAssignment=null,preview=null,pendingCreateCode=null;
 function status(text,kind=''){el('status').textContent=text;el('status').dataset.kind=kind;}
 function notice(text='',kind='error'){const n=el('notice');n.textContent=text;n.dataset.kind=kind;n.hidden=!text;}
 function loginStatus(text){el('login-status').textContent=text;}
@@ -177,7 +181,7 @@ function serverVersion(){return state?.apiVersion??1;}
 function assignees(item){return Array.isArray(item.assignees)?item.assignees:item.assignee==null?[]:[item.assignee];}
 function setBusy(value){
   busy=value;
-  for(const id of ['unlock','logout','close-team','close-transfer'])el(id).disabled=value;
+  for(const id of ['unlock','logout','close-team','close-transfer','create-list','last-list','share-link'])el(id).disabled=value;
   for(const id of ['add','import','manage-team','add-person','import-text'])el(id).disabled=value||!writable()||!!bulk;
   el('transfer').disabled=value||!!bulk;
   el('bulk-toggle').disabled=value||!writable();
@@ -224,12 +228,49 @@ async function request(items,colleagues){
   if(!res.ok)throw Error('Serverfout ('+res.status+').');
   return validated(await res.json());
 }
-function forget(){try{localStorage.removeItem(AUTH)}catch{}}
+function forget(){try{if(localStorage.getItem(AUTH)===token)localStorage.removeItem(AUTH)}catch{}}
+function rememberedCode(){try{const code=localStorage.getItem(AUTH);return /^[0-9a-f]{64}$/i.test(code??'')?code:null;}catch{return null;}}
+function showPreviousButton(){el('last-list').hidden=!rememberedCode();}
+function shareURL(value){const url=new URL(location.href);url.searchParams.delete('code');url.hash='code='+value;return url.toString();}
+function setListURL(value){try{history.replaceState(history.state,'',shareURL(value));}catch{}}
+function clearListURL(){const url=new URL(location.href);url.searchParams.delete('code');url.hash='';try{history.replaceState(history.state,'',url.pathname+url.search);}catch{}}
+function showApp(data,remember=true){
+  if(remember){try{localStorage.setItem(AUTH,token)}catch{}}
+  setListURL(token);
+  el('code').value='';el('login').hidden=true;el('app').hidden=false;
+  state=null;showState(data);notice();
+}
+async function createList(){
+  if(busy)return;
+  if(!pendingCreateCode)pendingCreateCode=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
+  setBusy(true);loginStatus('Nieuwe lijst aanmaken…');
+  try{
+    const res=await fetch(API.replace(/\/items$/,'/lists'),{method:'POST',cache:'no-store',credentials:'omit',
+      headers:{Authorization:'Bearer '+pendingCreateCode},signal:AbortSignal.timeout(12000)});
+    if(res.status===404||res.status===405)throw Error('Werk de Cloudflare Worker bij om nieuwe lijsten te maken. Een bestaande lijst kan nog via de oude code worden geopend.');
+    if(res.status===429)throw Error('De server heeft het maximumaantal lijsten bereikt.');
+    if(!res.ok)throw Error('Aanmaken mislukt ('+res.status+').');
+    const data=validated(await res.json());
+    if(data.multiList!==true)throw Error('De Worker ondersteunt nog geen afzonderlijke lijsten.');
+    token=pendingCreateCode;pendingCreateCode=null;
+    // Keep an earlier remembered list accessible when creating a fresh list.
+    showApp(data,!rememberedCode());
+  }catch(e){loginStatus(e.message);showPreviousButton();}
+  finally{setBusy(false);}
+}
+el('create-list').addEventListener('click',createList);
+el('last-list').addEventListener('click',()=>{const previous=rememberedCode();if(previous)unlock(previous,true);});
+el('share-link').addEventListener('click',async()=>{
+  if(!token||!state)return;
+  const url=shareURL(token);
+  try{await navigator.clipboard.writeText(url);notice(preview?'Deellink van de centrale lijst gekopieerd (zonder testwijzigingen).':'Deellink gekopieerd.','ok');}
+  catch{prompt('Kopieer deze deellink:',url);}
+});
 function lock(message=''){
   forget();token=null;state=null;drag=null;editing=null;filter=null;openAssignment=null;
   for(const id of ['team-dialog','transfer-dialog'])if(el(id).open)el(id).close();
   list.replaceChildren();el('draft-recovery').replaceChildren();el('draft-recovery').hidden=true;el('app').hidden=true;el('login').hidden=false;
-  el('code').value='';loginStatus(message);el('code').focus();
+  el('code').value='';loginStatus(message);showPreviousButton();el('code').focus();
 }
 function showState(data){
   const changed=!state||state.revision!==data.revision||state.apiVersion!==data.apiVersion;
@@ -246,13 +287,10 @@ async function unlock(value,automatic=false){
   setBusy(true);loginStatus('Verbinding maken…');
   try{
     const data=await request();
-    let remembered=true;
-    try{localStorage.setItem(AUTH,token)}catch{remembered=false;}
-    el('code').value='';el('login').hidden=true;el('app').hidden=false;
-    state=null;showState(data);notice(remembered?'':'Toegang kan niet worden onthouden in deze browser.');
+    showApp(data);
   }catch(e){
-    token=null;
     if(e.code===401)forget();
+    token=null;showPreviousButton();
     loginStatus(e.code===401?(automatic?'Opgeslagen toegang is niet meer geldig.':e.message):'Geen verbinding met de centrale opslag. '+e.message);
   }finally{setBusy(false);}
 }
@@ -265,7 +303,7 @@ el('gate').addEventListener('submit',e=>{
 el('logout').addEventListener('click',()=>{
   if(busy||drag)return;
   if((drafts.size||bulkDirty()||preview)&&!confirm('Er zijn niet-opgeslagen tekstwijzigingen. Toch uitloggen en deze verwerpen?'))return;
-  drafts.clear();preview=null;bulk=null;el('bulk-text').value='';el('bulk-server').value='';notice();lock();
+  drafts.clear();preview=null;bulk=null;el('bulk-text').value='';el('bulk-server').value='';notice();lock();clearListURL();
 });
 window.addEventListener('beforeunload',e=>{if(drafts.size||bulkDirty()||preview){e.preventDefault();e.returnValue='';}});
 async function refresh(){
@@ -279,8 +317,9 @@ async function refresh(){
 // Never silently retry a conflicting write with a newer revision.
 function updateCompatibility(){
   const upgrade=el('upgrade'),v=serverVersion();
-  upgrade.hidden=!!preview||v===3;
-  upgrade.textContent=!writable()?'Onbekende Worker-versie. Wijzigen niet mogelijk.':v===1?'Oude Worker: tekst en volgorde worden centraal opgeslagen. Collega’s zijn alleen beschikbaar in de tijdelijke testmodus.':'Huidige Worker: tekst, volgorde en één collega per punt worden centraal opgeslagen. Meerdere collega’s per punt kun je tijdelijk testen.';
+  el('new-list').hidden=state?.multiList!==true;
+  upgrade.hidden=!!preview||(v===3&&state?.multiList===true);
+  upgrade.textContent=!writable()?'Onbekende Worker-versie. Wijzigen niet mogelijk.':v===1?'Oude Worker: tekst en volgorde worden centraal opgeslagen. Collega’s zijn alleen beschikbaar in de tijdelijke testmodus.':v===2?'Huidige Worker: tekst, volgorde en één collega per punt worden centraal opgeslagen. Meerdere collega’s per punt kun je tijdelijk testen.':'Werk de Worker bij om meerdere afzonderlijke lijsten te maken.';
   el('preview-banner').hidden=!preview;
 }
 function needsPreview(version,items,colleagues){
@@ -788,8 +827,8 @@ document.addEventListener('click',e=>{
 window.addEventListener('resize',()=>list.querySelectorAll('.item-text').forEach(fit));
 setInterval(refresh,5000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
-// Prefer a fragment parameter: fragments never travel in HTTP requests.
-// Also accept ?code= for compatibility, but strip both before authenticating.
+// Keep the list code in the URL fragment so refresh and sharing open the same list.
+// Accept old ?code= links and move the credential to the fragment.
 function extractLinkCode(href){
   const url=new URL(href);
   const fragment=new URLSearchParams(url.hash.slice(1));
@@ -803,19 +842,18 @@ function extractLinkCode(href){
   return {supplied,code,clean:url.pathname+url.search+url.hash};
 }
 function startup(){
+  showPreviousButton();
   const link=extractLinkCode(location.href);
   if(link.supplied){
-    try{history.replaceState(history.state,'',link.clean);}catch{}
     const value=(link.code??'').trim();
-    if(!/^[0-9a-f]{64}$/i.test(value)){loginStatus('Ongeldige toegangscode in de link.');return;}
-    el('code').value=value;
-    unlock(value);
-    return;
+    if(!/^[0-9a-f]{64}$/i.test(value)){
+      clearListURL();loginStatus('Ongeldige toegangscode in de link.');return;
+    }
+    setListURL(value);
+    el('code').value=value;unlock(value);return;
   }
-  try{
-    const remembered=localStorage.getItem(AUTH);
-    if(remembered&&/^[0-9a-f]{64}$/i.test(remembered))unlock(remembered,true);
-  }catch{}
+  // No code always means a new list, not the previously opened list.
+  createList();
 }
 startup();
 </script>
