@@ -105,7 +105,7 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 <button id="unlock" class="primary" type="submit">Openen</button>
 <p id="login-status" role="status"></p>
 </form>
-<p class="build">v1.3.0 · 04-12-2026 12:41 CET</p>
+<p class="build">v1.3.1 · 04-12-2026 14:34 CET</p>
 </main>
 <main id="app" hidden>
 <header><div><h1>Ontwikkelpunten</h1><p class="muted">Eén gezamenlijke lijst. Sleep de punten in de gewenste volgorde.</p></div><button id="logout" type="button">Uitloggen</button></header>
@@ -115,7 +115,10 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 </form>
 <div class="toolbar"><button id="manage-team" type="button">Collega's beheren</button><button id="transfer" type="button">Importeren / exporteren</button><button id="bulk-toggle" type="button" aria-pressed="false">Tekstweergave</button></div>
 <nav id="filters" aria-label="Filter op collega"></nav>
-<p id="upgrade" hidden>De Cloudflare Worker moet worden bijgewerkt. Je kunt de bestaande lijst lezen en exporteren; wijzigen kan na de update.</p>
+<p id="upgrade" hidden></p>
+<div id="preview-banner" hidden style="border:1px solid var(--line);border-radius:8px;padding:12px;margin:12px 0">
+<p><strong>Lokale testmodus — niet centraal opgeslagen.</strong></p><p class="muted">Je werkt in een tijdelijke kopie. Ook meerdere collega's kunnen worden getest. Kopieer de tekst of maak een export om deze te bewaren.</p>
+<button id="exit-preview" type="button" style="margin-top:8px">Testmodus verlaten</button></div>
 <div class="meta"><span id="count"></span><span id="status" role="status" aria-live="polite"></span></div>
 <p id="notice" role="status" hidden></p>
 <section id="bulk-panel" hidden>
@@ -130,7 +133,7 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 <div id="draft-recovery" hidden></div>
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Versleep via het handvat, of gebruik ↑ / ↓. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
-<p class="build">v1.3.0 · 04-12-2026 12:41 CET</p>
+<p class="build">v1.3.1 · 04-12-2026 14:34 CET</p>
 </main>
 <dialog id="team-dialog">
 <h2>Collega's beheren</h2>
@@ -157,11 +160,12 @@ const el=id=>document.getElementById(id);
 const list=el('items'), input=el('new-item');
 let token=null,state=null,busy=false,drag=null,editing=null,addDraft=null,filter=null;
 const drafts=new Map();
-let bulk=null,openAssignment=null;
+let bulk=null,openAssignment=null,preview=null;
 function status(text,kind=''){el('status').textContent=text;el('status').dataset.kind=kind;}
 function notice(text='',kind='error'){const n=el('notice');n.textContent=text;n.dataset.kind=kind;n.hidden=!text;}
 function loginStatus(text){el('login-status').textContent=text;}
-function writable(){return state?.apiVersion===3;}
+function writable(){return !!state&&(state.apiVersion===undefined||state.apiVersion===2||state.apiVersion===3);}
+function serverVersion(){return state?.apiVersion??1;}
 function assignees(item){return Array.isArray(item.assignees)?item.assignees:item.assignee==null?[]:[item.assignee];}
 function setBusy(value){
   busy=value;
@@ -171,6 +175,7 @@ function setBusy(value){
   el('bulk-toggle').disabled=value||!writable();
   for(const id of ['bulk-cancel','bulk-rebase','bulk-copy'])el(id).disabled=value;
   el('bulk-text').readOnly=value||!writable();
+  el('exit-preview').disabled=value;
   for(const button of document.querySelectorAll('#team-list button,.assignment input,.handle,.remove,#draft-recovery button'))button.disabled=value||!writable()||!!bulk;
   for(const button of el('filters').querySelectorAll('button'))button.disabled=value||!!drag||!!bulk;
   for(const field of list.querySelectorAll('.item-text'))field.readOnly=value||!writable()||!!bulk;
@@ -185,11 +190,25 @@ function validated(data){
   if(data.items.some(x=>new Set(x.assignees).size!==x.assignees.length||x.assignees.some(id=>!people.has(id))))throw Error('Ongeldige toewijzingen.');
   return data;
 }
+function encodeWrite(version,revision,items,colleagues){
+  if(version===3)return {apiVersion:3,revision,items:items.map(x=>({id:x.id,text:x.text,assignees:assignees(x)})),colleagues};
+  if(version===2){
+    if(items.some(x=>assignees(x).length>1))throw Error('Meerdere toewijzingen vereisen API v3.');
+    return {apiVersion:2,revision,items:items.map(x=>({id:x.id,text:x.text,assignee:assignees(x)[0]??null})),colleagues};
+  }
+  if(version===1){
+    if(colleagues.length||items.some(x=>assignees(x).length))throw Error('Collega’s vereisen een nieuwe Worker.');
+    return {revision,items:items.map(x=>({id:x.id,text:x.text}))};
+  }
+  throw Error('Onbekende API-versie');
+}
 async function request(items,colleagues){
   const writing=items!==undefined;
+  if(preview)throw Error('Geen serververkeer in testmodus.');
+  const payload=writing?encodeWrite(serverVersion(),state.revision,items,colleagues):null;
   const res=await fetch(API,{method:writing?'PUT':'GET',cache:'no-store',credentials:'omit',
     headers:{Authorization:'Bearer '+token,...(writing?{'Content-Type':'application/json'}:{})},
-    ...(writing?{body:JSON.stringify({apiVersion:3,revision:state.revision,items,colleagues})}:{}),
+    ...(writing?{body:JSON.stringify(payload)}:{}),
     signal:AbortSignal.timeout(12000)});
   if(res.status===401){const err=Error('Onjuiste toegangscode.');err.code=401;throw err;}
   if(res.status===409&&writing)return {...validated(await res.json()),conflict:true};
@@ -209,8 +228,9 @@ function showState(data){
   state=data;
   if(changed){render();renderTeam();}
   updateBulkView();
-  el('upgrade').hidden=writable();
-  status('Centraal opgeslagen · revisie '+data.revision,'ok');
+  updateCompatibility();
+  if(preview)status('Testmodus · niet centraal opgeslagen','error');
+  else status('Centraal opgeslagen · revisie '+data.revision,'ok');
 }
 async function unlock(value,automatic=false){
   if(busy)return;
@@ -236,12 +256,12 @@ el('gate').addEventListener('submit',e=>{
 });
 el('logout').addEventListener('click',()=>{
   if(busy||drag)return;
-  if((drafts.size||bulkDirty())&&!confirm('Er zijn niet-opgeslagen tekstwijzigingen. Toch uitloggen en deze verwerpen?'))return;
-  drafts.clear();bulk=null;el('bulk-text').value='';el('bulk-server').value='';notice();lock();
+  if((drafts.size||bulkDirty()||preview)&&!confirm('Er zijn niet-opgeslagen tekstwijzigingen. Toch uitloggen en deze verwerpen?'))return;
+  drafts.clear();preview=null;bulk=null;el('bulk-text').value='';el('bulk-server').value='';notice();lock();
 });
-window.addEventListener('beforeunload',e=>{if(drafts.size||bulkDirty()){e.preventDefault();e.returnValue='';}});
+window.addEventListener('beforeunload',e=>{if(drafts.size||bulkDirty()||preview){e.preventDefault();e.returnValue='';}});
 async function refresh(){
-  if(!token||!state||busy||drag||editing||bulk||el('team-dialog').open||el('transfer-dialog').open||document.hidden)return;
+  if(!token||!state||busy||drag||editing||bulk||preview||el('team-dialog').open||el('transfer-dialog').open||document.hidden)return;
   setBusy(true);
   try{showState(await request());}
   catch(e){if(e.code===401)lock(e.message);else status('Offline / verbinding mislukt','error');}
@@ -249,8 +269,40 @@ async function refresh(){
 }
 // All writes use the revision of the displayed snapshot; the Worker updates it atomically.
 // Never silently retry a conflicting write with a newer revision.
+function updateCompatibility(){
+  const upgrade=el('upgrade'),v=serverVersion();
+  upgrade.hidden=!!preview||v===3;
+  upgrade.textContent=!writable()?'Onbekende Worker-versie. Wijzigen niet mogelijk.':v===1?'Oude Worker: tekst en volgorde worden centraal opgeslagen. Collega’s zijn alleen beschikbaar in de tijdelijke testmodus.':'Huidige Worker: tekst, volgorde en één collega per punt worden centraal opgeslagen. Meerdere collega’s per punt kun je tijdelijk testen.';
+  el('preview-banner').hidden=!preview;
+}
+function needsPreview(version,items,colleagues){
+  return version===2?items.some(x=>assignees(x).length>1):version===1&&(colleagues.length>0||items.some(x=>assignees(x).length>0));
+}
+function savePreview(items,colleagues){
+  if(!preview)preview={server:state};
+  // This state is deliberately never sent to the server.
+  showState({...state,apiVersion:3,revision:state.revision+1,items:items.map(x=>({...x,assignees:[...assignees(x)]})),colleagues:colleagues.map(p=>({...p}))});
+  notice('Wijzigingen uitsluitend in de tijdelijke testkopie.','error');
+  setBusy(false);
+  return {ok:true,preview:true};
+}
+el('exit-preview').addEventListener('click',()=>{
+  if(!preview||busy||drag||editing)return;
+  if(!confirm('Testkopie en niet-opgeslagen wijzigingen verwerpen? De centrale lijst wordt niet gewijzigd.'))return;
+  const original=preview.server;
+  preview=null;bulk=null;drafts.clear();openAssignment=null;
+  el('bulk-text').value='';el('bulk-server').value='';el('bulk-error').textContent='';
+  el('bulk-conflict').hidden=true;el('bulk-rebase').hidden=true;
+  for(const id of ['team-dialog','transfer-dialog'])if(el(id).open)el(id).close();
+  state=null;notice();showState(original);setBusy(false);refresh();
+});
 async function save(items,colleagues=state?.colleagues){
   if(busy||!writable())return {ok:false};
+  if(preview)return savePreview(items,colleagues);
+  if(needsPreview(serverVersion(),items,colleagues)){
+    if(!confirm('De huidige Worker ondersteunt deze toewijzing nog niet. Verder testen in een tijdelijke lokale kopie? Er wordt dan niets centraal opgeslagen.'))return {ok:false,cancelled:true};
+    return savePreview(items,colleagues);
+  }
   setBusy(true);status('Opslaan…');notice();
   try{
     const result=await request(items,colleagues);
@@ -570,7 +622,7 @@ el('import-text').addEventListener('click',async()=>{
   let data;try{data=parseImport(el('transfer-text').value);}catch(e){out.textContent=e.message;return;}
   if(!confirm('De volledige gezamenlijke lijst vervangen door '+data.items.length+' punten en '+data.colleagues.length+' collega’s? Maak eerst een export als back-up.'))return;
   const result=await save(data.items,data.colleagues);
-  if(result.ok){el('transfer-text').value=exportText();out.textContent='Geïmporteerd en centraal opgeslagen.';}
+  if(result.ok){el('transfer-text').value=exportText();out.textContent=result.preview?'Geïmporteerd in de testkopie (niet centraal opgeslagen).':'Geïmporteerd en centraal opgeslagen.';}
   else out.textContent='Import niet opgeslagen. Jouw tekst blijft behouden. Controleer de actuele lijst voordat je opnieuw importeert.';
 });
 // Text mode always edits the complete list. Backslashes and embedded newlines
@@ -659,6 +711,7 @@ async function finishBulk(force=false){
   const result=await save(items);
   if(!bulk)return;
   if(result.ok){closeBulk();return;}
+  if(result.cancelled){el('bulk-error').textContent='Niet opgeslagen. Verwijder extra toewijzingen of kies de tijdelijke testmodus.';return;}
   if(result.conflict){showBulkConflict();return;}
   el('bulk-error').textContent='Opslaan niet bevestigd. Jouw tekst blijft behouden. Probeer opnieuw.';
 }
