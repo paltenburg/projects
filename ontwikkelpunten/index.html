@@ -105,7 +105,7 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 <button id="unlock" class="primary" type="submit">Openen</button>
 <p id="login-status" role="status"></p>
 </form>
-<p class="build">v1.3.1 · 04-12-2026 14:34 CET</p>
+<p class="build">v1.3.2 · 04-12-2026 14:36 CET</p>
 </main>
 <main id="app" hidden>
 <header><div><h1>Ontwikkelpunten</h1><p class="muted">Eén gezamenlijke lijst. Sleep de punten in de gewenste volgorde.</p></div><button id="logout" type="button">Uitloggen</button></header>
@@ -133,7 +133,7 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 <div id="draft-recovery" hidden></div>
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Versleep via het handvat, of gebruik ↑ / ↓. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
-<p class="build">v1.3.1 · 04-12-2026 14:34 CET</p>
+<p class="build">v1.3.2 · 04-12-2026 14:36 CET</p>
 </main>
 <dialog id="team-dialog">
 <h2>Collega's beheren</h2>
@@ -729,7 +729,36 @@ document.addEventListener('click',e=>{
 window.addEventListener('resize',()=>list.querySelectorAll('.item-text').forEach(fit));
 setInterval(refresh,5000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
-try{const remembered=localStorage.getItem(AUTH);if(remembered&&/^[0-9a-f]{64}$/i.test(remembered))unlock(remembered,true);}catch{}
+// Prefer a fragment parameter: fragments never travel in HTTP requests.
+// Also accept ?code= for compatibility, but strip both before authenticating.
+function extractLinkCode(href){
+  const url=new URL(href);
+  const fragment=new URLSearchParams(url.hash.slice(1));
+  const supplied=fragment.has('code')||url.searchParams.has('code');
+  const code=fragment.get('code')??url.searchParams.get('code');
+  if(fragment.has('code')){
+    fragment.delete('code');
+    url.hash=fragment.toString();
+  }
+  url.searchParams.delete('code');
+  return {supplied,code,clean:url.pathname+url.search+url.hash};
+}
+function startup(){
+  const link=extractLinkCode(location.href);
+  if(link.supplied){
+    try{history.replaceState(history.state,'',link.clean);}catch{}
+    const value=(link.code??'').trim();
+    if(!/^[0-9a-f]{64}$/i.test(value)){loginStatus('Ongeldige toegangscode in de link.');return;}
+    el('code').value=value;
+    unlock(value);
+    return;
+  }
+  try{
+    const remembered=localStorage.getItem(AUTH);
+    if(remembered&&/^[0-9a-f]{64}$/i.test(remembered))unlock(remembered,true);
+  }catch{}
+}
+startup();
 </script>
 </body>
 </html>
