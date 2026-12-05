@@ -1481,6 +1481,140 @@ body[data-layout="3"]:not([data-mode="cinema"]) #results section h2,
 body[data-layout="3"]:not([data-mode="cinema"]) #historySection h2,
 body[data-layout="3"]:not([data-mode="cinema"]) #searchHistorySection h2,
 body[data-layout="3"]:not([data-mode="cinema"]) #providerHeading{border:0}
+/* Cinema visual refresh: presentation only; shared behaviour and classic layouts untouched. */
+html[data-mode="cinema"]{background:#101014}
+body[data-mode="cinema"][data-layout]{--cine-surface:#1a1a21;--cine-raised:#24242e;--cine-ink:#f7f5f8;--cine-muted:#aaa8b5;--cine-accent:#f080b6;--cine-action:#bc3479;--cine-line:rgba(255,255,255,.09);background:radial-gradient(ellipse at 82% 0%,rgba(145,66,119,.085),transparent 38%),#101014;color:var(--cine-ink);padding:24px 4% 48px;letter-spacing:.01em}
+body[data-mode="cinema"][data-cine-theme="warm"]{--cine-surface:#241e20;--cine-raised:#32272a;--cine-muted:#c1b2b5;--cine-accent:#f2a28f}
+body[data-mode="cinema"][data-cine-theme="midnight"]{--cine-surface:#172132;--cine-raised:#233149;--cine-muted:#aab8cf;--cine-accent:#b9a2ff}
+body[data-mode="cinema"][data-layout] #siteHeader{border:0;margin:0 0 15px;padding:0;letter-spacing:-.055em;font-weight:720;font-size:42px}
+body[data-mode="cinema"][data-layout] #siteHeader a{color:var(--cine-ink)}
+body[data-mode="cinema"][data-layout] #siteHeader a:after{width:9px;height:9px;background:var(--cine-accent);margin-left:5px;box-shadow:0 0 16px rgba(240,128,182,.3)}
+body[data-mode="cinema"][data-layout] #siteHeader #modeDoor{border:0;background:var(--cine-surface);color:var(--cine-accent);border-radius:50%}
+body[data-mode="cinema"][data-layout] #cineNav{gap:4px;padding:5px;margin:0 0 15px;border-radius:17px;background:var(--cine-surface)}
+body[data-mode="cinema"][data-layout] #cineNav button{border:0;border-radius:12px;padding:9px 16px;color:var(--cine-muted);font-weight:550}
+body[data-mode="cinema"][data-layout] #cineNav button[aria-pressed="true"]{background:var(--cine-raised);color:var(--cine-ink);box-shadow:inset 0 -2px var(--cine-accent)}
+body[data-mode="cinema"][data-layout] button,body[data-mode="cinema"][data-layout] input,body[data-mode="cinema"][data-layout] select,body[data-mode="cinema"][data-layout] textarea{border-radius:12px;background:var(--cine-surface);border-color:var(--cine-line)}
+body[data-mode="cinema"][data-layout] button:hover{background:var(--cine-raised)}
+body[data-mode="cinema"][data-layout] #search{gap:6px;margin-bottom:24px}
+body[data-mode="cinema"][data-layout] #query{min-height:51px;border:0;background:var(--cine-surface);border-radius:15px;padding:12px 18px;font-size:17px}
+body[data-mode="cinema"][data-layout] #search>button{background:#f4f1f5;color:#19151c;border-radius:14px;min-width:94px}
+body[data-mode="cinema"][data-layout] #search>button:hover{background:#ead2e6}
+body[data-mode="cinema"][data-layout] #searchSuggestions{background:var(--cine-surface);border:0;border-radius:15px;padding:7px;box-shadow:0 16px 48px #0009}
+body[data-mode="cinema"][data-layout] #search #searchSuggestions button{border:0;border-radius:8px;background:transparent}
+body[data-mode="cinema"][data-layout] #search #searchSuggestions button:hover{background:var(--cine-raised)}
+body[data-mode="cinema"][data-layout] #cineHero{min-height:480px;border:0;border-radius:24px;margin-bottom:38px;box-shadow:0 14px 40px rgba(0,0,0,.24);background:radial-gradient(ellipse at 90% 15%,#4a304d,#20202b 50%,#15151b 85%)}
+body[data-mode="cinema"] #cineHero .cineHeroShade{background:linear-gradient(90deg,rgba(13,13,17,.97),rgba(13,13,17,.73) 30%,rgba(13,13,17,.10) 75%),linear-gradient(0deg,rgba(13,13,17,.93),transparent 70%)}
+body[data-mode="cinema"] #cineHero .cineHeroContent{padding:48px 5% 42px;width:70%}
+body[data-mode="cinema"][data-layout] #cineHeroTitle{font-size:clamp(34px,5.4vw,76px);letter-spacing:-.045em;line-height:1.04;font-weight:780;margin-bottom:15px}
+body[data-mode="cinema"] .cineKicker{color:var(--cine-accent);font-size:11px;letter-spacing:.18em}
+body[data-mode="cinema"] #cineHeroFacts{font-size:15px;color:#e5e0e9}
+body[data-mode="cinema"] #cineHeroDescription{font-size:16px;line-height:1.6;color:#e2dee7;max-width:42em}
+body[data-mode="cinema"][data-layout] .cinePrimary{border:0;background:var(--cine-action);color:#fff;border-radius:13px;font-weight:700;min-height:48px;padding:11px 22px;box-shadow:0 5px 16px #0003}
+body[data-mode="cinema"][data-layout] .cinePrimary:hover{background:#a82d6d;color:#fff}
+body[data-mode="cinema"][data-layout] .cineSecondary{background:var(--cine-raised);color:var(--cine-ink);border:0;border-radius:12px}
+body[data-mode="cinema"][data-layout] .cineSecondary:hover{background:#39333e}
+body[data-mode="cinema"] #cineHeroControls{bottom:24px;right:4%}
+body[data-mode="cinema"][data-layout] #cineHeroControls button,body[data-mode="cinema"][data-layout] .cineShelfArrows button{border:0;border-radius:50%;background:#27252fe8;color:#f5f2f7}
+body[data-mode="cinema"] .cineShelf{margin-bottom:36px}
+body[data-mode="cinema"] .cineSectionHead{margin-bottom:14px;gap:12px}
+body[data-mode="cinema"][data-layout] .cineSectionHead h2,body[data-mode="cinema"][data-layout] #cineGridTitle,body[data-mode="cinema"][data-layout] #results section h2{font-size:25px;letter-spacing:-.035em;font-weight:720;color:var(--cine-ink)}
+body[data-mode="cinema"] .cineSectionHead .cineSectionMeta{color:var(--cine-muted);font-size:13px}
+body[data-mode="cinema"] .cineLinkButton{color:var(--cine-accent)}
+body[data-mode="cinema"] .cineRail{padding:7px 3px 14px;scrollbar-color:#55515d transparent}
+body[data-mode="cinema"] .cineRail>.cineCard{margin-right:16px}
+body[data-mode="cinema"] .cineRail>.cineCard:last-child{margin-right:0}
+body[data-mode="cinema"] .cinePoster,body[data-mode="cinema"] .cineResultArt{border:0;border-radius:14px;background:linear-gradient(145deg,#33283e,#19191f 70%);box-shadow:0 5px 13px #0003}
+body[data-mode="cinema"] .cinePoster img,body[data-mode="cinema"] .cineResultArt img{transition:opacity .22s ease,transform .28s ease}
+body[data-mode="cinema"] .cineCardLabel{padding:10px 3px 4px;color:var(--cine-ink);font-weight:650;font-size:15px;letter-spacing:-.015em}
+body[data-mode="cinema"] .cineCardSub{padding-left:3px;color:var(--cine-muted);font-size:12px}
+body[data-mode="cinema"][data-layout] .cineCardButton,body[data-mode="cinema"][data-layout] #results .result{border-radius:14px;background:transparent}
+body[data-mode="cinema"][data-layout] .cineCardButton:hover,body[data-mode="cinema"][data-layout] #results .result:hover{background:transparent}
+body[data-mode="cinema"] .cinePosterBadge,body[data-mode="cinema"] .cinePersonalBadge{border:0;border-radius:7px;background:#151219e8;color:#f4dd9e;padding:4px 7px;font-size:11px}
+body[data-mode="cinema"] .cinePersonalBadge[data-state="like"]{color:#c6e8c9}
+body[data-mode="cinema"] .cinePersonalBadge[data-state="hidden"]{color:#e6b7b1}
+body[data-mode="cinema"][data-layout] .cineCardSave,body[data-mode="cinema"][data-layout] .cineCardInfo,body[data-mode="cinema"][data-layout] #results .cineResultSave,body[data-mode="cinema"][data-layout] #results .cineResultInfo{border:0;border-radius:50%;background:#17151de8;color:#fff;box-shadow:0 2px 8px #0004}
+body[data-mode="cinema"][data-layout] .cineCardSave[aria-pressed="true"],body[data-mode="cinema"][data-layout] #results .cineResultSave[aria-pressed="true"]{color:#fff;background:#9c306b}
+body[data-mode="cinema"][data-layout] .cineCardInfo:hover,body[data-mode="cinema"][data-layout] #results .cineResultInfo:hover{background:#4b3b50}
+body[data-mode="cinema"][data-layout] .cineGenreTile{min-height:80px;flex-basis:145px;border:0;border-radius:13px;background:linear-gradient(140deg,#493044,#2b2432);color:#f6edf6;font-size:16px}
+body[data-mode="cinema"][data-layout] .cineGenreTile:nth-child(4n+2){background:linear-gradient(140deg,#514134,#332821)}
+body[data-mode="cinema"][data-layout] .cineGenreTile:nth-child(4n+3){background:linear-gradient(140deg,#354838,#252e29)}
+body[data-mode="cinema"][data-layout] .cineGenreTile:nth-child(4n){background:linear-gradient(140deg,#433657,#2c243a)}
+body[data-mode="cinema"][data-layout] .cineGenreTile:hover{filter:brightness(1.16)}
+body[data-mode="cinema"] #cineGridList,body[data-mode="cinema"][data-layout] #movies,body[data-mode="cinema"][data-layout] #series,body[data-mode="cinema"][data-layout] #aiResultList{gap:22px 16px}
+body[data-mode="cinema"][data-layout] #results .result[data-availability="unconfirmed"]{color:#efa59c}
+body[data-mode="cinema"][data-layout] #results .result[data-availability="unconfirmed"] .cineResultArt{opacity:.64}
+body[data-mode="cinema"][data-layout] #results .result[data-availability="pending"]{color:var(--cine-muted)}
+body[data-mode="cinema"][data-layout] #results li.cineMoreResult>button{background:var(--cine-surface);color:var(--cine-muted);border:0;border-radius:12px}
+body[data-mode="cinema"] #cineDetailArt{min-height:330px;border:0;border-radius:22px;margin-bottom:24px}
+body[data-mode="cinema"] #cineDetailArt .cineDetailContent{padding:28px 4%;gap:25px}
+body[data-mode="cinema"] #cineDetailPoster{flex-basis:156px;width:156px}
+body[data-mode="cinema"] #cineDetailArt .cineHeroShade{background:linear-gradient(90deg,rgba(13,13,17,.92),rgba(13,13,17,.14)),linear-gradient(0deg,rgba(13,13,17,.92),transparent 75%)}
+body[data-mode="cinema"][data-layout] #titleRow h2{font-size:clamp(29px,4.2vw,52px);letter-spacing:-.045em;font-weight:750}
+body[data-mode="cinema"][data-layout] #titleInfo,body[data-mode="cinema"][data-layout] #providerArea,body[data-mode="cinema"][data-layout] #subtitleArea,body[data-mode="cinema"][data-layout] #cineAppearance,body[data-mode="cinema"][data-layout] #cineLocalFilters,body[data-mode="cinema"][data-layout] #cineRelated{background:var(--cine-surface);border:0;border-radius:18px;padding:20px;box-shadow:none}
+body[data-mode="cinema"][data-layout] #titleInfo strong,body[data-mode="cinema"][data-layout] #titleInfo .metaFacts{color:#dfcfeb}
+body[data-mode="cinema"][data-layout] #playControls #play{background:var(--cine-action);border:0;color:white;border-radius:13px}
+body[data-mode="cinema"][data-layout] #playControls #play:hover{background:#a82d6d}
+body[data-mode="cinema"][data-layout] #providerList li[data-provider-row]{background:var(--cine-raised);border:0;border-radius:13px;margin:0 0 7px;padding:4px 3px 7px}
+body[data-mode="cinema"][data-layout] #providerList li[data-provider-row][data-provider-group="selected"]{background:#352938}
+body[data-mode="cinema"][data-layout] #providerList li[data-provider-row] .providerSelect,body[data-mode="cinema"][data-layout] #providerList li[data-provider-row] .providerPlay{border:0;background:transparent;box-shadow:none;border-radius:10px}
+body[data-mode="cinema"][data-layout] #providerList li[data-provider-row] .providerSelect:hover,body[data-mode="cinema"][data-layout] #providerList li[data-provider-row] .providerPlay:hover{background:rgba(255,255,255,.055)}
+body[data-mode="cinema"][data-layout] #providerList .providerMark{color:#b6d790}
+body[data-mode="cinema"][data-layout] #providerList .providerPlay{color:var(--cine-accent)}
+body[data-mode="cinema"][data-layout] #providerList .providerAvailability[data-state="available"]{color:#b6d790}
+body[data-mode="cinema"][data-layout] #providerList .providerAvailability[data-state="missing"]{color:#efa59c}
+body[data-mode="cinema"][data-layout] #aiSearch{color:#d7b4ff}
+body[data-mode="cinema"][data-layout] #choicePanel,body[data-mode="cinema"][data-layout] #cineQuickPanel{border:1px solid var(--cine-line);background:var(--cine-surface);border-radius:22px;box-shadow:0 20px 70px #0008}
+body[data-mode="cinema"][data-layout] #choiceHeader{border:0}
+body[data-mode="cinema"][data-layout] #choiceList button{background:var(--cine-raised);border:0;border-radius:12px}
+body[data-mode="cinema"][data-layout] #choiceList button[aria-pressed="true"]{background:#3a2a3c;box-shadow:inset 3px 0 var(--cine-accent)}
+body[data-mode="cinema"][data-layout] #choiceList button[data-availability="unconfirmed"]{color:#efa59c}
+body[data-mode="cinema"][data-layout] #choiceList button[data-availability="pending"]{color:var(--cine-muted)}
+body[data-mode="cinema"] #cineQuickShade{background:linear-gradient(0deg,var(--cine-surface),rgba(16,16,20,.04) 90%)}
+body[data-mode="cinema"] #cineQuickFacts{color:#dfcfeb}
+body[data-mode="cinema"] #cineQuickContent #cineQuickTitle{letter-spacing:-.035em}
+body[data-mode="cinema"] .cineCalendarRow{border:0;background:var(--cine-surface);border-radius:13px;padding:10px 12px}
+body[data-mode="cinema"] #cineRecentSearches button{border:0;border-radius:20px;background:var(--cine-surface)}
+body[data-mode="cinema"] .cineOpinion[aria-pressed="true"]{color:var(--cine-accent);border-color:var(--cine-accent);background:#342837}
+@media(min-width:1200px){
+ body[data-mode="cinema"][data-layout] #cineHero{min-height:560px}
+ body[data-mode="cinema"][data-layout] .cineRail>.cineCard{flex-basis:184px;width:184px}
+ body[data-mode="cinema"][data-layout] #cineEpisodeShelf .cineCard{flex-basis:226px;width:226px}
+ body[data-mode="cinema"][data-layout] #cineGridList{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+}
+@media(max-width:700px){
+ body[data-mode="cinema"][data-layout]{padding:15px 13px 28px}
+ body[data-mode="cinema"][data-layout] #siteHeader{font-size:34px;margin-bottom:12px}
+ body[data-mode="cinema"][data-layout] #cineNav{border-radius:14px;padding:4px;margin-bottom:12px}
+ body[data-mode="cinema"][data-layout] #cineNav button{padding:7px 10px!important;font-size:13px!important}
+ body[data-mode="cinema"][data-layout] #query{font-size:16px;min-height:46px;padding:9px 12px}
+ body[data-mode="cinema"][data-layout] #search>button{min-width:70px}
+ body[data-mode="cinema"][data-layout] #cineHero{min-height:365px;border-radius:18px;margin-bottom:29px}
+ body[data-mode="cinema"] #cineHero .cineHeroContent{width:100%;padding:118px 18px 56px}
+ body[data-mode="cinema"] #cineHero .cineHeroShade{background:linear-gradient(0deg,#101014 0%,rgba(16,16,20,.88) 35%,rgba(16,16,20,.15) 86%)}
+ body[data-mode="cinema"][data-layout] #cineHeroTitle{font-size:36px;line-height:1.05}
+ body[data-mode="cinema"] #cineHeroDescription{font-size:14px;line-height:1.5;margin-bottom:13px}
+ body[data-mode="cinema"] #cineHeroControls{bottom:10px;right:12px}
+ body[data-mode="cinema"] .cineRail>.cineCard{margin-right:11px}
+ body[data-mode="cinema"] .cineRail>.cineCard:last-child{margin-right:0}
+ body[data-mode="cinema"] .cineShelf{margin-bottom:26px}
+ body[data-mode="cinema"] .cinePoster,body[data-mode="cinema"] .cineResultArt{border-radius:11px}
+ body[data-mode="cinema"] .cineCardLabel{font-size:13px}
+ body[data-mode="cinema"] .cineCardSub{font-size:11px}
+ body[data-mode="cinema"] #cineGridList,body[data-mode="cinema"][data-layout] #movies,body[data-mode="cinema"][data-layout] #series,body[data-mode="cinema"][data-layout] #aiResultList{gap:15px 10px}
+ body[data-mode="cinema"][data-layout] .cineSectionHead h2,body[data-mode="cinema"][data-layout] #results section h2{font-size:21px!important}
+ body[data-mode="cinema"] #cineDetailArt{min-height:220px;border-radius:17px}
+ body[data-mode="cinema"] #cineDetailArt .cineDetailContent{padding:15px 12px;gap:12px}
+ body[data-mode="cinema"] #cineDetailPoster{flex-basis:86px;width:86px}
+ body[data-mode="cinema"][data-layout] #titleInfo,body[data-mode="cinema"][data-layout] #providerArea,body[data-mode="cinema"][data-layout] #subtitleArea{padding:13px;border-radius:14px}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ body[data-mode="cinema"] .cineCardButton,body[data-mode="cinema"] #results .result{transition:transform .19s ease}
+ body[data-mode="cinema"] .cineCardButton:hover,body[data-mode="cinema"] #results .result:hover{transform:translateY(-3px)}
+ body[data-mode="cinema"] .cineCardButton:hover img,body[data-mode="cinema"] #results .result:hover img{transform:scale(1.045)}
+}
+@media(prefers-reduced-motion:reduce){
+ body[data-mode="cinema"] .cinePoster img,body[data-mode="cinema"] .cineResultArt img{transition:none}
+}
 /* No focus rings, including on legacy console browsers. Only intentional keyboard navigation gets a fill indicator. */
 html *:focus{outline:none!important}
 html{-webkit-tap-highlight-color:transparent}
@@ -1640,7 +1774,7 @@ html[data-keyboard-focus] body[data-mode="cinema"] #choiceList button[data-avail
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="47" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 47 · Laatst gewijzigd: <time datetime="2026-12-05T18:34:41+01:00">05-12-2026 18:34</time></p>
+<p id="versionTimestamp" data-revision="48" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 48 · Laatst gewijzigd: <time datetime="2026-12-05T19:17:05+01:00">05-12-2026 19:17</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
