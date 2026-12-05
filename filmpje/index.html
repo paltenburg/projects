@@ -1415,11 +1415,11 @@ body[data-layout="18"]:not([data-mode="cinema"]) #playControls #play{background:
 body[data-layout="18"]:not([data-mode="cinema"]) #search button:hover:not(:disabled),
 body[data-layout="18"]:not([data-mode="cinema"]) #playControls #play:hover:not(:disabled){background:#363636;color:#fff}
 body[data-layout="18"]:not([data-mode="cinema"]) #playControls #play:active:not(:disabled){background:#303030;color:#fff}
-body[data-layout="18"]:not([data-mode="cinema"]) #playControls #play{background:#8a6028}
+body[data-layout="18"]:not([data-mode="cinema"]) #playControls #play{background:#bc3479}
 body[data-layout="18"]:not([data-mode="cinema"]) #playControls #play:hover:not(:disabled),
-body[data-layout="18"]:not([data-mode="cinema"]) #playControls #play:active:not(:disabled){background:#704b1e;color:#fff}
-body[data-layout="18"]:not([data-mode="cinema"]) #providerList .providerMark{color:#765424}
-body[data-layout="18"]:not([data-mode="cinema"]) #aiSearch{color:#765424}
+body[data-layout="18"]:not([data-mode="cinema"]) #playControls #play:active:not(:disabled){background:#9b2864;color:#fff}
+body[data-layout="18"]:not([data-mode="cinema"]) #providerList .providerMark{color:#b52e75}
+body[data-layout="18"]:not([data-mode="cinema"]) #aiSearch{color:#b52e75}
 @supports selector(:focus-visible){
 body[data-layout="18"]:not([data-mode="cinema"]) button:focus:not(:focus-visible),
 body[data-layout="18"]:not([data-mode="cinema"]) a:focus:not(:focus-visible),
@@ -1587,7 +1587,7 @@ html[data-keyboard-focus] body[data-mode="cinema"] #choiceList button[data-avail
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="43" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 43 · Laatst gewijzigd: <time datetime="2026-12-05T18:18:37+01:00">05-12-2026 18:18</time></p>
+<p id="versionTimestamp" data-revision="44" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 44 · Laatst gewijzigd: <time datetime="2026-12-05T18:24:17+01:00">05-12-2026 18:24</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
@@ -2276,7 +2276,7 @@ function showPlayerLoading(tab,provider,title,episodeLabel,error){
  function line(tag,content,css){var n=d.createElement(tag);n.textContent=content;n.style.cssText=css;panel.appendChild(n);}
  if(!error){
   var spinner=d.createElement('div');spinner.className='filmpjeSpinner';
-  spinner.style.cssText='width:44px;height:44px;border:4px solid #d5d5d5;border-top-color:#8a6028;border-radius:50%;margin:0 auto 24px;animation:filmpjeSpin 1s linear infinite;-webkit-animation:filmpjeSpin 1s linear infinite';
+  spinner.style.cssText='width:44px;height:44px;border:4px solid #d5d5d5;border-top-color:#bc3479;border-radius:50%;margin:0 auto 24px;animation:filmpjeSpin 1s linear infinite;-webkit-animation:filmpjeSpin 1s linear infinite';
   spinner.setAttribute('aria-hidden','true');panel.appendChild(spinner);
  }
  line('h1',error?'Speler openen mislukt':'Speler openen…','font-size:30px;line-height:1.2;margin:0 0 16px;color:'+(error?'#a12727':'#333333')+'');
