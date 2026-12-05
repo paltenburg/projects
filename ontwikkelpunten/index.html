@@ -216,6 +216,19 @@ header .heading{flex:1;min-width:0}
   #document-add #new-item{font-size:15px}
   #document-add #add{grid-column:3;grid-row:2;justify-self:start}
 }
+/* Primary view switch is always visible; card mode remains in the list menu. */
+#list-controls{flex-wrap:wrap;column-gap:8px;row-gap:6px}
+#list-controls #view-switch{display:inline-flex;flex:none;margin:0;padding:2px;gap:2px;border-radius:6px}
+#list-controls #view-switch button{font-size:12px;padding:5px 9px;border-radius:4px;white-space:nowrap}
+#list-controls #filters{flex:0 1 auto}
+#list-controls .meta{flex:1 1 120px}
+#menu-panel .menu-actions{border-top:0;padding-top:0}
+#cards-toggle[aria-pressed=true]{background:var(--hover);font-weight:600}
+@media(max-width:520px){
+  #list-controls #view-switch button{font-size:11px;padding:5px 7px}
+  #colleague-filter{max-width:45vw}
+  #list-controls .meta{flex-basis:100%}
+}
 </style>
 </head>
 <body>
@@ -229,26 +242,23 @@ header .heading{flex:1;min-width:0}
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
-<p class="build">v1.5.5 · 05-12-2026 14:10 CET</p>
+<p class="build">v1.5.6 · 05-12-2026 14:14 CET</p>
 </main>
 <main id="app" hidden>
 <header><div class="heading"><h1><button id="title-button" type="button" title="Lijsttitel wijzigen">Ontwikkelpunten</button><input id="title-input" aria-label="Lijsttitel" maxlength="120" autocomplete="off" hidden></h1></div>
 <details id="list-menu"><summary title="Lijstopties" aria-label="Lijstopties">⋯</summary>
 <div id="menu-panel">
-<p class="menu-label">Weergave</p>
-<nav id="view-switch" aria-label="Weergave">
-  <button id="cards-toggle" type="button" aria-pressed="false">Kaarten</button>
-  <button id="document-toggle" type="button" aria-pressed="true">Document</button>
-  <button id="bulk-toggle" type="button" aria-pressed="false">Tekst</button>
-</nav>
-<div class="menu-actions"><button id="share-link" type="button">Deellink kopiëren</button><a id="new-list" href="./" target="_blank" rel="noopener noreferrer">Nieuwe lijst</a><button id="manage-team" type="button">Collega's beheren</button><button id="transfer" type="button">Importeren / exporteren</button><button id="logout" type="button">Lijst sluiten</button></div>
+<div class="menu-actions"><button id="cards-toggle" type="button" aria-pressed="false">Kaartenweergave</button><button id="share-link" type="button">Deellink kopiëren</button><a id="new-list" href="./" target="_blank" rel="noopener noreferrer">Nieuwe lijst</a><button id="manage-team" type="button">Collega's beheren</button><button id="transfer" type="button">Importeren / exporteren</button><button id="logout" type="button">Lijst sluiten</button></div>
 </div></details></header>
 <div id="add-form-home"><form id="add-form">
 <input id="new-item" aria-label="Nieuw ontwikkelpunt" placeholder="Nieuw ontwikkelpunt…" maxlength="4000" required autocomplete="off">
 <button id="add" class="primary" type="submit">Toevoegen</button>
 </form></div>
 
-<div id="list-controls"><nav id="filters" aria-label="Filter op collega"></nav><div class="meta"><span id="count" hidden></span><span id="presence" hidden role="status" aria-live="polite"></span><span id="status" role="status" aria-live="polite"></span></div></div>
+<div id="list-controls"><nav id="view-switch" aria-label="Weergave">
+  <button id="document-toggle" type="button" aria-pressed="true">Document</button>
+  <button id="bulk-toggle" type="button" aria-pressed="false">Tekst</button>
+</nav><nav id="filters" aria-label="Filter op collega"></nav><div class="meta"><span id="count" hidden></span><span id="presence" hidden role="status" aria-live="polite"></span><span id="status" role="status" aria-live="polite"></span></div></div>
 <p id="upgrade" hidden></p>
 <div id="preview-banner" hidden style="border:1px solid var(--line);border-radius:8px;padding:12px;margin:12px 0">
 <p><strong>Lokale testmodus — niet centraal opgeslagen.</strong></p><p class="muted">Je werkt in een tijdelijke kopie. Ook meerdere collega's kunnen worden getest. Kopieer de tekst of maak een export om deze te bewaren.</p>
@@ -268,7 +278,7 @@ header .heading{flex:1;min-width:0}
 <div id="draft-recovery" hidden></div>
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Versleep via het handvat, of gebruik ↑ / ↓. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
-<p class="build">v1.5.5 · 05-12-2026 14:10 CET</p>
+<p class="build">v1.5.6 · 05-12-2026 14:14 CET</p>
 </main>
 <dialog id="team-dialog">
 <h2>Collega's beheren</h2>
@@ -1244,7 +1254,7 @@ async function chooseStructuredView(asDocument){
 }
 el('cards-toggle').addEventListener('click',()=>chooseStructuredView(false));
 el('document-toggle').addEventListener('click',()=>chooseStructuredView(true));
-el('bulk-toggle').addEventListener('click',()=>{if(bulk)finishBulk();else openBulk();});
+el('bulk-toggle').addEventListener('click',()=>{if(!bulk)openBulk();});
 el('bulk-save').addEventListener('click',()=>finishBulk());
 el('bulk-rebase').addEventListener('click',()=>finishBulk(true));
 el('bulk-cancel').addEventListener('click',()=>{if(!busy&&(!bulkDirty()||confirm('Niet-opgeslagen tekstwijzigingen verwerpen?')))closeBulk();});
