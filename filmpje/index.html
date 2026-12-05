@@ -1573,7 +1573,7 @@ html[data-keyboard-focus] body[data-mode="cinema"] #choiceList button[data-avail
 <div id="aiTestFooter"><a id="aiTestLink" href="#aiTestPanel" aria-controls="aiTestPanel" aria-expanded="false">AI-testpaneel</a></div>
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="39" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 39 · Laatst gewijzigd: <time datetime="2026-12-05T13:02:48+01:00">05-12-2026 13:02</time></p>
+<p id="versionTimestamp" data-revision="40" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 40 · Laatst gewijzigd: <time datetime="2026-12-05T17:10:00+01:00">05-12-2026 17:10</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
@@ -3686,10 +3686,11 @@ function displayActiveSearch(q){
 function submitSearch(q){
  if(!q)return;
  cancelLiveTimer();rememberSearch(q);
+ var hasAiCache=!!aiSearchCache[q];
  if(!current&&q===searchQuery&&!el('results').hidden){
-  showSearch(q,false,sortMode,{});writeNav('results',null,true);
+  showSearch(q,false,sortMode,{},hasAiCache);writeNav('results',null,true);
  }else{
-  showSearch(q,false,sortMode,{});writeNav('results');
+  showSearch(q,false,sortMode,{},hasAiCache);writeNav('results');
  }
 }
 
@@ -3820,7 +3821,11 @@ function resolveAiTitle(item,active,done){
 }
 function startAiSearch(){
  var draft=el('query').value.replace(/^\s+|\s+$/g,'');
- if(draft&&draft!==searchQuery)submitSearch(draft);else finishLiveSearch();
+ if(draft&&draft!==searchQuery){
+  submitSearch(draft);
+  // A cache hit already displays AI results; do not request more on this first click.
+  if(aiMode&&aiSearchCache[draft])return;
+ }else finishLiveSearch();
  if(!searchQuery||current||aiRun)return;
  var q=searchQuery,previous=aiSearchCache[q],run={q:q,token:generation,requests:[],errors:[],logs:[],pending:0,backup:false};
  if(!aiMode){
