@@ -27,8 +27,8 @@ footer{text-align:center;margin-top:27px;color:var(--muted);font-size:12px}detai
 <div class="resume" id="resume" hidden><div><small>Je laatste avontuur</small><strong id="resumeTitle"></strong></div><button id="resumeBtn" class="primary">Verder spelen ›</button></div>
 <div class="section-head"><h2>De avonturen</h2><span id="count"></span></div>
 <div id="message" role="status"></div><div class="library" id="library"></div>
-<details><summary>Hoe werkt het?</summary><p>Voeg per avontuur een eigen Nintendo DS-spelbestand (.nds) toe. Het wordt alleen in deze browser opgeslagen, niet op een server. Je kunt daarna direct verder spelen zonder het bestand opnieuw te kiezen.</p><p>Gebruik het onderste DS-scherm met je vinger of muis. Sla op in het spel zelf; in het emulatormenu kun je ook save states maken en spelopslag exporteren of importeren. Maak regelmatig een back-up: browsergegevens wissen kan de voortgang verwijderen.</p><p>De vier Nintendo DS-avonturen worden ondersteund; de latere Nintendo 3DS-spellen niet. De taal is afhankelijk van je eigen spelbestand.</p></details>
-<footer>Onafhankelijke browserlauncher · Geen officiële Level-5-website · EmulatorJS / DeSmuME</footer>
+<details><summary>Hoe werkt het?</summary><p>Voeg per avontuur een eigen Nintendo DS-spelbestand (.nds of .zip met één .nds-bestand) toe. Het wordt alleen in deze browser opgeslagen, niet op een server. Je kunt daarna direct verder spelen zonder het bestand opnieuw te kiezen.</p><p>Gebruik het onderste DS-scherm met je vinger of muis. Sla op in het spel zelf; in het emulatormenu kun je ook save states maken en spelopslag exporteren of importeren. Maak regelmatig een back-up: browsergegevens wissen kan de voortgang verwijderen.</p><p>ZIP-bestanden worden automatisch uitgepakt in de browser. Versleutelde ZIP-bestanden worden niet ondersteund.</p><p>De vier Nintendo DS-avonturen worden ondersteund; de latere Nintendo 3DS-spellen niet. De taal is afhankelijk van je eigen spelbestand.</p></details>
+<footer>Onafhankelijke browserlauncher · Geen officiële Level-5-website · EmulatorJS / DeSmuME · v1.2</footer>
 </section>
 <section id="playView"><div class="playhead"><button id="back" class="secondary">‹ Avonturen</button><h2 id="playingTitle"></h2><button id="fullscreen" class="secondary">Volledig scherm</button></div><div id="stage"><div id="game"></div></div><p class="playnote" id="playnote" role="status">Emulator laden…</p></section>
 <input id="picker" type="file"  hidden>
@@ -41,7 +41,7 @@ const games=[
 {id:4,title:"De melodie van het spook",year:"2011",color:"#495a76",symbol:"✧"}
 ];
 const $=id=>document.getElementById(id);
-let db,selected,active=false,objectUrl,loadingTimer;
+let db,selected,active=false,objectUrl,loadingTimer,importing=false,zipLoader;
 const files=new Map();
 function dbOpen(){return new Promise((resolve,reject)=>{const r=indexedDB.open("layton-puzzlekabinet-v1",1);r.onupgradeneeded=()=>r.result.createObjectStore("games",{keyPath:"id"});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
 function tx(mode,fn){return new Promise((resolve,reject)=>{const t=db.transaction("games",mode);let req=fn(t.objectStore("games"));t.oncomplete=()=>resolve(req.result);t.onerror=()=>reject(t.error||req.error);t.onabort=()=>reject(t.error||new Error("Opslag afgebroken"));});}
@@ -49,11 +49,56 @@ function safeLast(){try{return Number(localStorage.getItem("layton-last-v1"));}c
 function announce(s){$("message").textContent=s;}
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;}
 function btn(text,cls,fn){let b=el("button",cls,text);b.type="button";b.onclick=fn;return b;}
-function render(){const lib=$("library");lib.replaceChildren();let n=0;for(const g of games){const item=files.get(g.id);if(item)n++;const card=el("article","game");const cover=el("div","cover");cover.style.setProperty("--cover",g.color);cover.append(el("span","symbol",g.symbol));let caption=el("div");caption.append(el("div","number","Avontuur 0"+g.id+" · "+g.year),el("strong","",g.title));cover.append(caption);const info=el("div","info");info.append(el("p","",item?item.name:"Nog geen spelbestand toegevoegd"));const row=el("div","actions");if(item){row.append(btn("Spelen ›","primary",()=>play(g)),btn("Vervangen","secondary",()=>choose(g)),btn("Wissen","remove",async()=>{if(!confirm("Alleen het lokale spelbestand verwijderen? Je opgeslagen voortgang wordt hiermee niet gewist."))return;try{if(db)await tx("readwrite",s=>s.delete(g.id));files.delete(g.id);render();}catch(e){announce("Verwijderen mislukt: "+e.message);}}));}else row.append(btn("+ Spel toevoegen","secondary",()=>choose(g)));info.append(row);card.append(cover,info);lib.append(card);}
+function render(){const lib=$("library");lib.replaceChildren();let n=0;for(const g of games){const item=files.get(g.id);if(item)n++;const card=el("article","game");const cover=el("div","cover");cover.style.setProperty("--cover",g.color);cover.append(el("span","symbol",g.symbol));let caption=el("div");caption.append(el("div","number","Avontuur 0"+g.id+" · "+g.year),el("strong","",g.title));cover.append(caption);const info=el("div","info");info.append(el("p","",item?item.name:"Nog geen spelbestand toegevoegd"));const row=el("div","actions");if(item){row.append(btn("Spelen ›","primary",()=>play(g)),btn("Vervangen","secondary",()=>choose(g)),btn("Wissen","remove",async()=>{if(!confirm("Alleen het lokale spelbestand verwijderen? Je opgeslagen voortgang wordt hiermee niet gewist."))return;try{if(db)await tx("readwrite",s=>s.delete(g.id));files.delete(g.id);render();}catch(e){announce("Verwijderen mislukt: "+e.message);}}));}else row.append(btn("+ NDS of ZIP toevoegen","secondary",()=>choose(g)));info.append(row);card.append(cover,info);lib.append(card);}
 $("count").textContent=n+" van 4 toegevoegd";let last=games.find(g=>g.id===safeLast()&&files.has(g.id));$("resume").hidden=!last;if(last){$("resumeTitle").textContent=last.title;$("resumeBtn").onclick=()=>play(last);}}
-function choose(g){selected=g;$("picker").value="";$("picker").click();}
-$("picker").addEventListener("change",async()=>{let file=$("picker").files[0],g=selected;if(!file||!g)return;if(!/\.nds$/i.test(file.name)||file.size<512){announce("Kies een geldig .nds-spelbestand.");return;}try{let header=new Uint8Array(await file.slice(0,512).arrayBuffer());let gameCode=String.fromCharCode(...header.slice(12,16));if(!/^[A-Z0-9]{4}$/.test(gameCode)){announce("Dit bestand heeft geen herkenbare Nintendo DS-header.");return;}let hash=2166136261;for(let b of header){hash=Math.imul(hash^b,16777619);}hash=Math.imul(hash^file.size,16777619);const item={id:g.id,name:file.name,file,gameID:(hash>>>0)||g.id};files.set(g.id,item);render();if(db){try{await tx("readwrite",s=>s.put(item));announce("Spel toegevoegd. Je kunt beginnen.");if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});}catch(e){announce("Spel is beschikbaar voor deze sessie, maar lokale opslag is mislukt.");}}else announce("Spel is beschikbaar voor deze sessie; lokale opslag is niet beschikbaar.");}catch(e){announce("Bestand lezen mislukt: "+e.message);}});
-function play(g){if(active)return;let item=files.get(g.id);if(!item)return;active=true;try{localStorage.setItem("layton-last-v1",String(g.id));}catch{}document.body.classList.add("playing");$("playingTitle").textContent=g.title;window.scrollTo(0,0);objectUrl=URL.createObjectURL(item.file);Object.assign(window,{EJS_player:"#game",EJS_core:"desmume",EJS_gameUrl:item.file,EJS_gameName:"Layton-"+item.gameID,EJS_gameID:item.gameID,EJS_pathtodata:"https://cdn.emulatorjs.org/4.2.3/data/",EJS_startOnLoaded:true,EJS_threads:false,EJS_color:"#79362d",EJS_backgroundColor:"#171411",EJS_volume:0.7,EJS_fixedSaveInterval:7000,EJS_ready:()=>{$("playnote").textContent="Emulator gereed. Start het spel indien nodig.";},EJS_onGameStart:()=>{clearTimeout(loadingTimer);$("playnote").textContent="Gebruik het onderste scherm om puzzels op te lossen. Sla regelmatig op in het spel.";}});let script=document.createElement("script");script.src=window.EJS_pathtodata+"loader.js";script.onerror=()=>{clearTimeout(loadingTimer);$("playnote").textContent="Emulator laden mislukt. Controleer je internetverbinding en ga terug om opnieuw te proberen.";};loadingTimer=setTimeout(()=>{$("playnote").textContent="Het laden duurt langer dan verwacht. Controleer je verbinding; probeer opnieuw als het scherm leeg blijft.";},45000);document.body.append(script);}
+function choose(g){if(importing)return;selected=g;$("picker").value="";$("picker").click();}
+function loadZip(){
+ if(window.JSZip)return Promise.resolve(window.JSZip);
+ if(!zipLoader)zipLoader=new Promise((resolve,reject)=>{
+  const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
+  s.onload=()=>window.JSZip?resolve(window.JSZip):reject(new Error("ZIP-module niet beschikbaar"));
+  s.onerror=()=>reject(new Error("ZIP-module laden mislukt. Controleer je internetverbinding."));
+  document.head.append(s);
+ }).catch(e=>{zipLoader=null;throw e;});
+ return zipLoader;
+}
+async function unpack(file){
+ if(!/\.zip$/i.test(file.name))return file;
+ if(file.size>536870912)throw new Error("ZIP-bestand is groter dan 512 MiB.");
+ const JSZip=await loadZip();
+ const zip=await JSZip.loadAsync(file);
+ const entries=Object.values(zip.files).filter(e=>!e.dir&&/\.nds$/i.test(e.name)&&!e.name.startsWith("__MACOSX/")&&!e.name.split("/").pop().startsWith("._"));
+ if(!entries.length)throw new Error("Geen .nds-bestand gevonden in de ZIP.");
+ if(entries.length!==1)throw new Error("Meerdere .nds-bestanden gevonden. Kies een ZIP met één spel.");
+ const entry=entries[0];
+ if(entry._data?.uncompressedSize>536870912)throw new Error("Het uitgepakte spel is groter dan 512 MiB.");
+ const blob=await entry.async("blob",meta=>announce("ZIP uitpakken: "+Math.round(meta.percent)+"%"));
+ return new File([blob],entry.name.split("/").pop(),{type:"application/octet-stream"});
+}
+$("picker").addEventListener("change",async()=>{
+ const original=$("picker").files[0],g=selected;if(!original||!g||importing)return;
+ if(!/\.(nds|zip)$/i.test(original.name)){announce("Kies een .nds- of .zip-bestand. Geselecteerd: "+original.name);$("message").scrollIntoView({block:"center"});return;}
+ importing=true;
+ announce("Bestand lezen: "+original.name);$("message").scrollIntoView({block:"center",behavior:"smooth"});
+ try{
+  const file=await unpack(original);
+  if(file.size<512||file.size>536870912)throw new Error("Ongeldige grootte van het Nintendo DS-bestand.");
+  const header=new Uint8Array(await file.slice(0,512).arrayBuffer());
+  const gameCode=String.fromCharCode(...header.slice(12,16));
+  if(!/^[A-Z0-9]{4}$/.test(gameCode))throw new Error("Dit bestand heeft geen herkenbare Nintendo DS-header.");
+  let hash=2166136261;for(const b of header)hash=Math.imul(hash^b,16777619);
+  hash=Math.imul(hash^file.size,16777619);
+  const item={id:g.id,name:file.name,file,gameID:(hash>>>0)||g.id};
+  files.set(g.id,item);render();
+  announce("Spel herkend. Lokaal opslaan…");
+  if(db){
+   try{await tx("readwrite",s=>s.put(item));announce("Spel toegevoegd. Druk op Spelen.");if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});}
+   catch(e){announce("Spelen kan nu wel, maar permanent opslaan is mislukt ("+(e.name||e.message||"onbekende fout")+"). Maak opslagruimte vrij. Na herladen moet je het bestand opnieuw kiezen.");}
+  }else announce("Spelen kan nu wel, maar lokale opslag is niet beschikbaar. Na herladen moet je het bestand opnieuw kiezen.");
+ }catch(e){announce("Import mislukt: "+(e.message||e.name||String(e)));}
+ finally{importing=false;$("picker").value="";}
+});
+function play(g){if(active||importing)return;let item=files.get(g.id);if(!item)return;active=true;try{localStorage.setItem("layton-last-v1",String(g.id));}catch{}document.body.classList.add("playing");$("playingTitle").textContent=g.title;window.scrollTo(0,0);objectUrl=URL.createObjectURL(item.file);Object.assign(window,{EJS_player:"#game",EJS_core:"desmume",EJS_gameUrl:item.file,EJS_gameName:"Layton-"+item.gameID,EJS_gameID:item.gameID,EJS_pathtodata:"https://cdn.emulatorjs.org/4.2.3/data/",EJS_startOnLoaded:true,EJS_threads:false,EJS_color:"#79362d",EJS_backgroundColor:"#171411",EJS_volume:0.7,EJS_fixedSaveInterval:7000,EJS_ready:()=>{$("playnote").textContent="Emulator gereed. Start het spel indien nodig.";},EJS_onGameStart:()=>{clearTimeout(loadingTimer);$("playnote").textContent="Gebruik het onderste scherm om puzzels op te lossen. Sla regelmatig op in het spel.";}});let script=document.createElement("script");script.src=window.EJS_pathtodata+"loader.js";script.onerror=()=>{clearTimeout(loadingTimer);$("playnote").textContent="Emulator laden mislukt. Controleer je internetverbinding en ga terug om opnieuw te proberen.";};loadingTimer=setTimeout(()=>{$("playnote").textContent="Het laden duurt langer dan verwacht. Controleer je verbinding; probeer opnieuw als het scherm leeg blijft.";},45000);document.body.append(script);}
 $("back").onclick=()=>{if(confirm("Heb je je voortgang in het spel opgeslagen? Terug naar de avonturen?"))location.reload();};
 $("fullscreen").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($("stage").requestFullscreen)await $("stage").requestFullscreen();else $("playnote").textContent="Volledig scherm wordt niet ondersteund door deze browser.";}catch{$("playnote").textContent="Volledig scherm is niet beschikbaar in deze browser.";}};window.addEventListener("pagehide",e=>{if(!e.persisted&&objectUrl)URL.revokeObjectURL(objectUrl);});
 render();(async()=>{try{db=await dbOpen();const rows=await tx("readonly",s=>s.getAll());for(const row of rows)files.set(row.id,row);render();}catch{announce("Lokale opslag is niet beschikbaar. Je kunt wel spelen, maar moet het spelbestand opnieuw kiezen.");}})();
