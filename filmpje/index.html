@@ -1959,7 +1959,7 @@ body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #siteHeader{justif
 body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #siteHeader #modeDoor{position:absolute;right:0}
 body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineNav{background:#20170f;border-radius:0;border:3px double #b58a45;justify-content:center}
 body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineNav button{font-family:Georgia,serif;flex:0 1 auto;letter-spacing:.035em}
-body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineHero{border:6px double #b58a45;border-radius:90px 90px 8px 8px;min-height:530px;justify-content:center;text-align:center}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineHero{border:6px double #b58a45;border-radius:8px;min-height:530px;justify-content:center;text-align:center}
 body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineHero .cineHeroContent{width:88%;padding:60px 4% 62px}
 body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineHeroTitle{font:400 clamp(35px,5.6vw,75px)/1.02 Georgia,serif;letter-spacing:.025em;text-transform:uppercase}
 body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineHero .cineHeroShade{background:linear-gradient(0deg,#181109 0%,rgba(24,17,9,.88) 38%,transparent 88%)}
@@ -2235,7 +2235,7 @@ body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #playControls #pl
 body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"]{background-image:var(--cine-wall-art),radial-gradient(ellipse at 50% 15%,#403383,#100b2c 60%,#080719);background-size:1400px 900px,100% 1400px}
 body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #siteHeader{font-weight:300;letter-spacing:.045em;font-size:43px}
 body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineNav{background:#1b184799;border:1px solid #d5c7ff55;border-radius:60px}
-body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineHero{border-radius:50% 50% 24px 24px;border:1px solid #d9c7ff77;min-height:590px;text-align:center;justify-content:center;box-shadow:0 0 75px #957bff40}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineHero{border-radius:16px;border:1px solid #d9c7ff77;min-height:590px;text-align:center;justify-content:center;box-shadow:0 0 75px #957bff40}
 body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineHero .cineHeroShade{background:linear-gradient(0deg,#100b2c,rgba(16,11,44,.9) 34%,transparent 88%)}
 body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineHero .cineHeroContent{width:88%;padding:70px 5% 62px}
 body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineHeroTitle{font-weight:300;font-size:clamp(40px,6vw,80px);letter-spacing:-.025em}
@@ -2258,7 +2258,7 @@ body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineGridTitle,
 body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #providerHeading{font-weight:350;letter-spacing:.025em}
 body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] .cineShelf .cineSectionHead h2:before{width:11px;height:11px;border-radius:50%;box-shadow:0 0 20px #b6a4ff}
 body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] .cinePoster,
-body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] .cineResultArt{border-radius:40px 40px 10px 10px;border:1px solid #d4b8ff60}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] .cineResultArt{border-radius:10px;border:1px solid #d4b8ff60}
 body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] .cineGenreTile{border-radius:50%;min-height:110px;flex-basis:110px;text-align:center}
 body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineDecades button{border-radius:50%}
 body[data-mode="cinema"][data-layout][data-cine-theme="chrome"]{font-family:Arial,sans-serif;background-image:repeating-linear-gradient(0deg,#ffffff06 0 1px,transparent 1px 3px),linear-gradient(120deg,#585b69,#20212a 35%,#555865 65%,#1d202a);background-size:100% 100%}
@@ -3163,10 +3163,10 @@ body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineGridFilters{m
 body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] #cineHero{min-height:420px}
 }
 @media (max-width:700px){
-body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineHero{border-radius:80px 80px 16px 16px}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineHero{border-radius:16px}
 }
 @media (max-width:700px){
-body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineHero{border-radius:45px 45px 4px 4px}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineHero{border-radius:8px}
 }
 @media (max-width:700px){
 body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] .cineRail>.cineCard{width:220px;flex-basis:220px}
@@ -3360,7 +3360,7 @@ html[data-keyboard-focus] body[data-mode="cinema"] #choiceList button[data-avail
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="53" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 53 · Laatst gewijzigd: <time datetime="2026-12-05T20:08:33+01:00">05-12-2026 20:08</time></p>
+<p id="versionTimestamp" data-revision="54" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 54 · Laatst gewijzigd: <time datetime="2026-12-05T20:17:40+01:00">05-12-2026 20:17</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
