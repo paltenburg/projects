@@ -3189,6 +3189,18 @@ body[data-mode="cinema"][data-layout][data-cine-theme="indigo"][data-cine-densit
 html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .result[data-availability="unconfirmed"]:focus,html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #choiceList button[data-availability="unconfirmed"]:focus{color:#a12727!important}
 html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .result[data-availability="unconfirmed"]:focus,html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #choiceList button[data-availability="unconfirmed"]:focus{color:#a12727!important}
 html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .result[data-availability="unconfirmed"]:focus,html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #choiceList button[data-availability="unconfirmed"]:focus{color:#a12727!important}
+/* Navigation: single horizontal scroll strip at every width, except the dedicated desktop sidebar. */
+body[data-mode="cinema"][data-layout][data-cine-theme] #cineNav{display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:flex-start;align-items:center;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:thin;box-sizing:border-box;scrollbar-color:var(--cine-panel-edge) transparent}
+body[data-mode="cinema"][data-layout][data-cine-theme] #cineNav button{flex:1 0 auto;min-width:0;white-space:nowrap;margin:0;text-align:center}
+body[data-mode="cinema"][data-layout][data-cine-theme] #cineNav::-webkit-scrollbar,body[data-mode="cinema"][data-layout][data-cine-theme] #cineTools::-webkit-scrollbar{height:4px}
+body[data-mode="cinema"][data-layout][data-cine-theme] #cineNav::-webkit-scrollbar-thumb,body[data-mode="cinema"][data-layout][data-cine-theme] #cineTools::-webkit-scrollbar-thumb{background:var(--cine-panel-edge);border-radius:8px}
+body[data-mode="cinema"][data-layout][data-cine-theme] #cineTools{display:flex;flex-wrap:nowrap;justify-content:flex-start;align-items:center;gap:6px;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding-bottom:5px;box-sizing:border-box;scrollbar-color:var(--cine-panel-edge) transparent}
+body[data-mode="cinema"][data-layout][data-cine-theme] #cineTools button{flex:0 0 auto;max-width:none;white-space:nowrap;margin:0}
+body[data-mode="cinema"][data-layout][data-cine-theme] #cineTools #cineToolsStatus{flex:0 0 auto;white-space:nowrap}
+@media(min-width:900px){
+ body[data-mode="cinema"][data-layout][data-cine-theme][data-cine-theme="midnight"] #cineNav{flex-direction:column;align-items:stretch;overflow-x:hidden;overflow-y:auto;max-height:calc(100vh - 24px)}
+ body[data-mode="cinema"][data-layout][data-cine-theme][data-cine-theme="midnight"] #cineNav button{flex:0 0 auto;text-align:left}
+}
 /* No focus rings, including on legacy console browsers. Only intentional keyboard navigation gets a fill indicator. */
 html *:focus{outline:none!important}
 html{-webkit-tap-highlight-color:transparent}
@@ -3348,7 +3360,7 @@ html[data-keyboard-focus] body[data-mode="cinema"] #choiceList button[data-avail
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="52" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 52 · Laatst gewijzigd: <time datetime="2026-12-05T19:50:31+01:00">05-12-2026 19:50</time></p>
+<p id="versionTimestamp" data-revision="53" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 53 · Laatst gewijzigd: <time datetime="2026-12-05T20:08:33+01:00">05-12-2026 20:08</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
