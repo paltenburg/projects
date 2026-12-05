@@ -1,0 +1,81 @@
+name: Filmpje feedback snapshot
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/filmpje-feedback.yml'
+permissions:
+  contents: write
+concurrency:
+  group: filmpje-feedback-snapshot
+  cancel-in-progress: false
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Fetch and validate public feedback
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re, urllib.request, urllib.error
+          from datetime import datetime, timezone
+          base = 'https://mantledb.sh/v2/paltenburg-filmpje-feedback-20261204/'
+          def read(path):
+              try:
+                  with urllib.request.urlopen(base+path, timeout=15) as response:
+                      data = json.loads(response.read(131073))
+              except urllib.error.HTTPError as error:
+                  if error.code == 404:
+                      return {}
+                  raise
+              if not isinstance(data, dict):
+                  raise ValueError('Invalid feedback response')
+              return data
+          source = pathlib.Path('filmpje/index.html').read_text()
+          keys = set(re.findall(r'<option value="([a-z0-9_]+)"', source))
+          rows = source.split('var auditedPlayerRows=',1)[1].split('];',1)[0]
+          keys.update('audit_'+x for x in re.findall(r'\["([a-z0-9_]+)",', rows))
+          platforms = 'ps4 ps5 webos tizen androidtv tv xbox android ios windows mac linux chromeos mobile other'.split()
+          votes = {}
+          for field, value in read('votes').items():
+              m = re.fullmatch(r'([a-z0-9_]+)__(c1[012]{19}|[a-z0-9_]+)__(good|bad|missing|failed|subtitle)',field)
+              if m and m[1] in keys and (m[2] in platforms or re.fullmatch(r'c1[012]{19}',m[2])) and type(value) is int and 0 <= value <= 9007199254740991:
+                  votes[field] = value
+          notes = []
+          for i in range(16):
+              for ident, note in read('notes-'+format(i,'x')).items():
+                  if not re.fullmatch(r'[a-z0-9-]{1,100}',ident) or not isinstance(note,dict):
+                      continue
+                  key, body = note.get('provider'), note.get('text')
+                  if key in keys and isinstance(body,str) and 0 < len(body) <= 8000:
+                      notes.append({'id':ident,'provider':key,'text':body})
+          notes.sort(key=lambda x:(x['provider'],x['id']))
+          path = pathlib.Path('filmpje/feedback-snapshot.json')
+          payload = {'votes':votes,'notes':notes}
+          if path.exists():
+              previous = json.loads(path.read_text())
+              if all(previous.get(k)==v for k,v in payload.items()):
+                  raise SystemExit(0)
+              for field, count in previous.get('votes',{}).items():
+                  if votes.get(field,0) < count:
+                      raise ValueError('Counter reset or incomplete response; retain prior snapshot')
+          payload['updated_at'] = datetime.now(timezone.utc).isoformat()
+          path.write_text(json.dumps(payload,ensure_ascii=False,indent=2,sort_keys=True)+'\n')
+          PY
+      - name: Commit changed snapshot
+        shell: bash
+        run: |
+          git add filmpje/feedback-snapshot.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update Filmpje public feedback snapshot"
+          git pull --rebase origin main
+          git push origin HEAD:main
