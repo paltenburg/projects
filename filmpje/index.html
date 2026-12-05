@@ -1548,7 +1548,7 @@ body[data-layout="18"]:not([data-mode="cinema"]) #choiceList button[aria-pressed
 </section>
 <div id="providerNotesExportFooter"><a id="providerNotesExportLink" href="#providerNotesExportPanel" aria-expanded="false" aria-controls="providerNotesExportPanel">Dev: notities exporteren</a></div>
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="29" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 29 · Laatst gewijzigd: <time datetime="2026-12-05T10:20:50+01:00">05-12-2026 10:20</time></p>
+<p id="versionTimestamp" data-revision="30" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 30 · Laatst gewijzigd: <time datetime="2026-12-05T10:31:54+01:00">05-12-2026 10:31</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
@@ -2203,6 +2203,33 @@ function resolvePlayerTmdb(type,imdb,done){
   finish(null,values[0]);
  });}catch(e){finish('TMDB-ID ophalen mislukt');}
 }
+// Keep the synchronously opened tab visible while the asynchronous ID lookup runs.
+function showPlayerLoading(tab,provider,title,episodeLabel,error){
+ var d=tab.document;
+ d.title=error?'Filmpje — speler niet geopend':'Filmpje — speler openen';
+ d.documentElement.style.cssText='height:100%;background:#eef1f6';
+ d.body.style.cssText='margin:0;min-height:100%;font:18px/1.5 Arial,sans-serif;color:#242b36;text-align:center';
+ var style=d.createElement('style');
+ style.textContent='@keyframes filmpjeSpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.filmpjeSpinner{animation:none!important}}';
+ d.head.appendChild(style);
+ d.body.textContent='';
+ var panel=d.createElement('div');
+ panel.style.cssText='box-sizing:border-box;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:90%;max-width:560px;padding:24px';
+ panel.setAttribute('role',error?'alert':'status');
+ panel.setAttribute('aria-live',error?'assertive':'polite');
+ function line(tag,content,css){var n=d.createElement(tag);n.textContent=content;n.style.cssText=css;panel.appendChild(n);}
+ if(!error){
+  var spinner=d.createElement('div');spinner.className='filmpjeSpinner';
+  spinner.style.cssText='width:44px;height:44px;border:4px solid #d5deed;border-top-color:#3e5485;border-radius:50%;margin:0 auto 24px;animation:filmpjeSpin 1s linear infinite;-webkit-animation:filmpjeSpin 1s linear infinite';
+  spinner.setAttribute('aria-hidden','true');panel.appendChild(spinner);
+ }
+ line('h1',error?'Speler openen mislukt':'Speler openen…','font-size:30px;line-height:1.2;margin:0 0 16px;color:#3e5485');
+ line('p',title+episodeLabel,'font-size:21px;font-weight:bold;margin:0 0 8px;overflow-wrap:break-word');
+ line('p',provider,'margin:0 0 20px;color:#52617a');
+ line('p',error||'Het benodigde ID wordt opgezocht.','margin:0 0 8px');
+ line('p',error?'Ga terug naar Filmpje en probeer opnieuw.':'Dit kan enkele seconden duren. De speler opent automatisch.','font-size:16px;color:#52617a;margin:0');
+ d.body.appendChild(panel);
+}
 function playAudited(provider,type,season,episode){
  var p=auditedPlayers[provider],imdb=current.id,token;
  stop();token=playerResolveToken;
@@ -2222,13 +2249,13 @@ function playAudited(provider,type,season,episode){
  var tab=null;
  try{
   tab=window.open('about:blank','_blank');
-  if(tab){tab.opener=null;tab.document.title='Filmpje';tab.document.body.textContent='TMDB-ID ophalen…';}
+  if(tab){tab.opener=null;try{showPlayerLoading(tab,p.name,current.name,type==='tv'?' · S'+season+'E'+episode:'');}catch(e){try{tab.document.body.textContent='Speler openen… Het benodigde ID wordt opgezocht. De speler opent automatisch.';}catch(ignore){}}}
  }catch(e){if(tab){try{tab.close();}catch(ignore){}}tab=null;}
  pendingPlayerWindow=tab;
  resolvePlayerTmdb(type,imdb,function(err,id){
   if(token!==playerResolveToken)return;
   pendingPlayerWindow=null;
-  if(err){if(tab){try{tab.close();}catch(e){}}text(el('providerPlayStatus'),p.name+' · '+err);return;}
+  if(err){if(tab){try{showPlayerLoading(tab,p.name,current.name,type==='tv'?' · S'+season+'E'+episode:'',err);}catch(e){try{tab.close();}catch(ignore){}}}text(el('providerPlayStatus'),p.name+' · '+err);return;}
   if(!tab){text(el('providerPlayStatus'),'TMDB-ID gevonden. Klik opnieuw op afspelen.');return;}
   launch(id,tab);
  });
