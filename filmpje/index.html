@@ -1548,7 +1548,7 @@ body[data-layout="18"]:not([data-mode="cinema"]) #choiceList button[aria-pressed
 </section>
 <div id="providerNotesExportFooter"><a id="providerNotesExportLink" href="#providerNotesExportPanel" aria-expanded="false" aria-controls="providerNotesExportPanel">Dev: notities exporteren</a></div>
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="30" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 30 · Laatst gewijzigd: <time datetime="2026-12-05T10:31:54+01:00">05-12-2026 10:31</time></p>
+<p id="versionTimestamp" data-revision="31" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 31 · Laatst gewijzigd: <time datetime="2026-12-05T10:39:31+01:00">05-12-2026 10:39</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
@@ -2206,15 +2206,19 @@ function resolvePlayerTmdb(type,imdb,done){
 // Keep the synchronously opened tab visible while the asynchronous ID lookup runs.
 function showPlayerLoading(tab,provider,title,episodeLabel,error){
  var d=tab.document;
+ // A real standards-mode document with a mobile viewport prevents about:blank scaling.
+ d.open();
+ d.write('<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Filmpje</title></head><body></body></html>');
+ d.close();
  d.title=error?'Filmpje — speler niet geopend':'Filmpje — speler openen';
- d.documentElement.style.cssText='height:100%;background:#eef1f6';
- d.body.style.cssText='margin:0;min-height:100%;font:18px/1.5 Arial,sans-serif;color:#242b36;text-align:center';
+ d.documentElement.style.cssText='height:100%;width:100%;background:#eef1f6';
+ d.body.style.cssText='margin:0;min-height:100%;width:100%;font:18px/1.5 Arial,sans-serif;color:#242b36;text-align:center;-webkit-text-size-adjust:100%;text-size-adjust:100%';
  var style=d.createElement('style');
  style.textContent='@keyframes filmpjeSpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.filmpjeSpinner{animation:none!important}}';
  d.head.appendChild(style);
  d.body.textContent='';
  var panel=d.createElement('div');
- panel.style.cssText='box-sizing:border-box;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:90%;max-width:560px;padding:24px';
+ panel.style.cssText='box-sizing:border-box;position:fixed;top:50%;left:50%;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%);width:90%;max-width:560px;max-height:100%;overflow:auto;padding:24px';
  panel.setAttribute('role',error?'alert':'status');
  panel.setAttribute('aria-live',error?'assertive':'polite');
  function line(tag,content,css){var n=d.createElement(tag);n.textContent=content;n.style.cssText=css;panel.appendChild(n);}
