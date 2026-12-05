@@ -53,5 +53,21 @@ var pathToSupport="support/";
 </div></div><div class="layoutLineDiv lineDiv9751d94f3777c875"><div class="pageArea7e8a4fd09aa3be28"><div class="pageAreaContent23963da290312ee3">
 </div>
 </div></div>
+<!-- site-version: increment on each release, including changes to external assets -->
+<div id="site-build-version" style="position:relative;clear:both;text-align:center;padding:12px 8px;font:11px/1.5 system-ui,sans-serif;opacity:.65;color:inherit" aria-label="Versienummer">v1.0.0 · 05-12-2026</div>
+<script id="site-build-script">
+(function(){
+  var label=document.getElementById('site-build-version');
+  if(!label)return;
+  var nodes=document.querySelectorAll('script:not(#site-build-script),style,link[rel="stylesheet"]');
+  var h=2166136261;
+  for(var i=0;i<nodes.length;i++){
+    var s=nodes[i].getAttribute('src')||nodes[i].getAttribute('href')||nodes[i].textContent||'';
+    for(var j=0;j<s.length;j++){h^=s.charCodeAt(j);h=Math.imul(h,16777619);}
+  }
+  label.textContent+=' · build '+('00000000'+(h>>>0).toString(16)).slice(-8);
+  label.title='Versie van de geladen pagina; buildcode berekend uit de inline code en verwijzingen.';
+})();
+</script>
 </body>
 </html>
