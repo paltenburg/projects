@@ -1314,6 +1314,11 @@ body[data-layout="18"]:not([data-mode="cinema"]) .result:hover,
 body[data-layout="18"]:not([data-mode="cinema"]) .historyTitleRow:hover{background:#e2e8f2}
 body[data-layout="18"]:not([data-mode="cinema"]) .historyTitleRow .result:hover,
 body[data-layout="18"]:not([data-mode="cinema"]) .historyTitleRow .historyExpand:hover{background:#e0e7f2}
+/* Preserve semantic availability colors over the generic Bento button palette. */
+body[data-layout="18"]:not([data-mode="cinema"]) .result[data-availability="unconfirmed"],
+body[data-layout="18"]:not([data-mode="cinema"]) #choiceList button[data-availability="unconfirmed"]{color:#a12727}
+body[data-layout="18"]:not([data-mode="cinema"]) .result[data-availability="pending"],
+body[data-layout="18"]:not([data-mode="cinema"]) #choiceList button[data-availability="pending"]{color:#76776e}
 body[data-layout="18"]:not([data-mode="cinema"]) .historyEpisodes{border:0;background:#f4f6fa;border-radius:10px;padding:8px 10px}
 body[data-layout="18"]:not([data-mode="cinema"]) #results li>button:not(.result),
 body[data-layout="18"]:not([data-mode="cinema"]) #historyList>li>button:not(.result),
@@ -1543,7 +1548,7 @@ body[data-layout="18"]:not([data-mode="cinema"]) #choiceList button[aria-pressed
 </section>
 <div id="providerNotesExportFooter"><a id="providerNotesExportLink" href="#providerNotesExportPanel" aria-expanded="false" aria-controls="providerNotesExportPanel">Dev: notities exporteren</a></div>
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="28" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 28 · Laatst gewijzigd: <time datetime="2026-12-05T10:04:49+01:00">05-12-2026 10:04</time></p>
+<p id="versionTimestamp" data-revision="29" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 29 · Laatst gewijzigd: <time datetime="2026-12-05T10:20:50+01:00">05-12-2026 10:20</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
