@@ -133,7 +133,14 @@ select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 #view-switch button{font-size:13px;border:0;border-radius:6px;padding:6px 12px;background:transparent;color:var(--muted)}
 #view-switch button[aria-pressed=true]{background:var(--panel);color:var(--text);font-weight:600;box-shadow:0 1px 3px #0001}
 #view-switch button:hover:not([aria-pressed=true]){background:var(--hover);color:var(--text)}
-#items.document-view{background:var(--panel);border-radius:6px;padding:22px 18px 26px;min-height:150px}
+#document-sheet.document-view{background:var(--panel);border-radius:6px;padding:22px 18px 26px;min-height:150px}
+#items.document-view{background:transparent;padding:0;min-height:0}
+#document-add #add-form{display:grid;grid-template-columns:24px 24px minmax(0,1fr) minmax(0,132px) 25px;align-items:center;gap:6px;margin:0 0 5px;padding:2px 0}
+#document-add #add-form::before{content:'+';grid-column:1;grid-row:1;text-align:center;color:var(--muted);font-size:20px;line-height:36px}
+#document-add #new-item{grid-column:3;grid-row:1;width:100%;min-width:0;border:0;border-radius:3px;background:transparent;padding:5px 3px;line-height:1.55;min-height:36px}
+#document-add #new-item:focus{background:var(--hover)}
+#document-add #add{grid-column:4 / 6;grid-row:1;justify-self:end;font-size:12px;padding:5px 9px;border-radius:5px;background:var(--hover);color:var(--accent);font-weight:600}
+#document-add #add:hover{color:var(--text);background:var(--line)}
 li.document-row{display:grid;grid-template-columns:24px 24px minmax(0,1fr) minmax(0,132px) 25px;grid-template-rows:auto;align-items:start;gap:6px;border:0;border-radius:3px;background:transparent;min-height:34px;padding:2px 0;margin:0 0 5px}
 li.document-row::before{grid-column:2;grid-row:1;align-self:start;line-height:36px;font-size:12px;min-width:0;text-align:right}
 li.document-row .handle{grid-column:1;grid-row:1;width:24px;height:36px;font-size:19px;color:var(--muted);opacity:.55}
@@ -150,7 +157,10 @@ li.document-row.drag-ghost{background:var(--panel);border:1px solid var(--line);
 @media(max-width:520px){
   #view-switch{margin-bottom:10px}
   #view-switch button{font-size:12px;padding:6px 10px}
-  #items.document-view{padding:12px 5px 16px}
+  #document-sheet.document-view{padding:12px 5px 16px}
+  #document-add #add-form{grid-template-columns:24px 18px minmax(0,1fr) 25px;column-gap:4px;row-gap:0;margin-bottom:4px}
+  #document-add #new-item{grid-column:3;grid-row:1;font-size:15px;line-height:1.45}
+  #document-add #add{grid-column:3;grid-row:2;justify-self:start;font-size:11px;padding:2px 6px;margin-bottom:2px}
   li.document-row{grid-template-columns:24px 18px minmax(0,1fr) 25px;grid-template-rows:auto auto;column-gap:4px;row-gap:0;margin-bottom:4px}
   li.document-row .assignment{grid-column:3;grid-row:2;justify-self:start;margin:0;font-size:11px}
   li.document-row .assignment summary{padding:1px 3px}
@@ -171,14 +181,14 @@ li.document-row.drag-ghost{background:var(--panel);border:1px solid var(--line);
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
-<p class="build">v1.5.0 · 05-12-2026 13:44 CET</p>
+<p class="build">v1.5.1 · 05-12-2026 13:53 CET</p>
 </main>
 <main id="app" hidden>
 <header><div><h1>Ontwikkelpunten</h1><p class="muted">Eén gezamenlijke lijst. Sleep de punten in de gewenste volgorde.</p></div><button id="logout" type="button">Lijst sluiten</button></header>
-<form id="add-form">
+<div id="add-form-home"><form id="add-form">
 <input id="new-item" aria-label="Nieuw ontwikkelpunt" placeholder="Nieuw ontwikkelpunt…" maxlength="4000" required autocomplete="off">
 <button id="add" class="primary" type="submit">Toevoegen</button>
-</form>
+</form></div>
 <div class="toolbar"><button id="share-link" type="button">Deellink kopiëren</button><a id="new-list" href="./" target="_blank" rel="noopener noreferrer">Nieuwe lijst</a><button id="manage-team" type="button">Collega's beheren</button><button id="transfer" type="button">Importeren / exporteren</button></div>
 <nav id="view-switch" aria-label="Weergave">
   <button id="cards-toggle" type="button" aria-pressed="true">Kaarten</button>
@@ -199,12 +209,12 @@ li.document-row.drag-ghost{background:var(--panel);border:1px solid var(--line);
 <div id="bulk-conflict" hidden><p>Actuele serverlijst (alleen lezen):</p><textarea id="bulk-server" readonly aria-label="Actuele serverlijst"></textarea></div>
 <div id="bulk-actions"><button id="bulk-copy" type="button">Kopiëren</button><button id="bulk-cancel" type="button">Annuleren</button><button id="bulk-rebase" type="button" hidden>Mijn tekst bewust opslaan</button></div>
 </section>
-<ol id="items" aria-label="Ontwikkelpunten in prioriteitsvolgorde"></ol>
+<div id="document-sheet"><div id="document-add" hidden></div><ol id="items" aria-label="Ontwikkelpunten in prioriteitsvolgorde"></ol></div>
 <p id="empty" class="empty" hidden>Nog geen ontwikkelpunten.</p>
 <div id="draft-recovery" hidden></div>
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Versleep via het handvat, of gebruik ↑ / ↓. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
-<p class="build">v1.5.0 · 05-12-2026 13:44 CET</p>
+<p class="build">v1.5.1 · 05-12-2026 13:53 CET</p>
 </main>
 <dialog id="team-dialog">
 <h2>Collega's beheren</h2>
@@ -567,7 +577,7 @@ el('add-form').addEventListener('submit',async e=>{
   if(state.items.some(x=>x.id===addDraft.id)){input.value='';addDraft=null;return;}
   addDraft.assignees=filter!==null&&filter!==''?[filter]:[];
   const draft=addDraft;
-  const result=await save([...state.items,draft]);
+  const result=await save(documentView?[draft,...state.items]:[...state.items,draft]);
   if(result.ok||state?.items.some(x=>x.id===draft.id)){
     if(input.value.trim()===text)input.value='';
     addDraft=null;
@@ -855,6 +865,12 @@ function parseBulk(value,colleagues,original){
 }
 function bulkDirty(){return !!bulk&&el('bulk-text').value!==bulk.initial;}
 function updateBulkView(){
+  const form=el('add-form'), slot=documentView?el('document-add'):el('add-form-home');
+  // Move the existing form rather than recreate it: keep its draft and listeners.
+  if(form.parentNode!==slot)slot.append(form);
+  el('document-sheet').classList.toggle('document-view',documentView);
+  el('document-add').hidden=!documentView||!!bulk;
+  el('document-sheet').hidden=!!bulk;
   el('bulk-panel').hidden=!bulk;
   el('bulk-toggle').setAttribute('aria-pressed',String(!!bulk));
   el('cards-toggle').setAttribute('aria-pressed',String(!bulk&&!documentView));
@@ -917,6 +933,8 @@ async function chooseStructuredView(asDocument){
     const field=row.querySelector('.item-text');if(field)fit(field);
   }
   updateBulkView();
+  // Refit text after the document-sheet width has changed.
+  for(const field of list.querySelectorAll('.item-text'))fit(field);
 }
 el('cards-toggle').addEventListener('click',()=>chooseStructuredView(false));
 el('document-toggle').addEventListener('click',()=>chooseStructuredView(true));
