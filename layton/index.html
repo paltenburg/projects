@@ -102,4 +102,20 @@ function play(g){if(active||importing)return;let item=files.get(g.id);if(!item)r
 $("back").onclick=()=>{if(confirm("Heb je je voortgang in het spel opgeslagen? Terug naar de avonturen?"))location.reload();};
 $("fullscreen").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($("stage").requestFullscreen)await $("stage").requestFullscreen();else $("playnote").textContent="Volledig scherm wordt niet ondersteund door deze browser.";}catch{$("playnote").textContent="Volledig scherm is niet beschikbaar in deze browser.";}};window.addEventListener("pagehide",e=>{if(!e.persisted&&objectUrl)URL.revokeObjectURL(objectUrl);});
 render();(async()=>{try{db=await dbOpen();const rows=await tx("readonly",s=>s.getAll());for(const row of rows)files.set(row.id,row);render();}catch{announce("Lokale opslag is niet beschikbaar. Je kunt wel spelen, maar moet het spelbestand opnieuw kiezen.");}})();
-</script></body></html>
+</script><!-- site-version: increment on each release, including changes to external assets -->
+<div id="site-build-version" style="position:relative;clear:both;text-align:center;padding:12px 8px;font:11px/1.5 system-ui,sans-serif;opacity:.65;color:inherit" aria-label="Versienummer">v1.0.0 · 05-12-2026</div>
+<script id="site-build-script">
+(function(){
+  var label=document.getElementById('site-build-version');
+  if(!label)return;
+  var nodes=document.querySelectorAll('script:not(#site-build-script),style,link[rel="stylesheet"]');
+  var h=2166136261;
+  for(var i=0;i<nodes.length;i++){
+    var s=nodes[i].getAttribute('src')||nodes[i].getAttribute('href')||nodes[i].textContent||'';
+    for(var j=0;j<s.length;j++){h^=s.charCodeAt(j);h=Math.imul(h,16777619);}
+  }
+  label.textContent+=' · build '+('00000000'+(h>>>0).toString(16)).slice(-8);
+  label.title='Versie van de geladen pagina; buildcode berekend uit de inline code en verwijzingen.';
+})();
+</script>
+</body></html>
