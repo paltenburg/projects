@@ -20,6 +20,22 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+      - name: Test alternate feedback transport (synthetic data only)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, uuid
+          topic = 'https://ntfy.sh/filmpje-transport-test-'+uuid.uuid4().hex
+          msg = 'filmpje-transport-test'
+          try:
+              with urllib.request.urlopen(urllib.request.Request(topic,data=msg.encode(),headers={'Content-Type':'text/plain','Origin':'https://paltenburg.github.io'},method='POST'),timeout=15) as response:
+                  print('Test POST:',response.status,'CORS:',response.headers.get('Access-Control-Allow-Origin'))
+              with urllib.request.urlopen(topic+'/json?poll=1',timeout=15) as response:
+                  assert any(json.loads(line).get('message')==msg for line in response if line.strip())
+                  print('Test GET: confirmed synthetic message')
+          except Exception as error:
+              print('Alternate transport failed:',str(error))
+          PY
       - name: Fetch and validate public feedback
         shell: bash
         run: |
