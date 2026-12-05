@@ -24,17 +24,25 @@ async function isLegacy(hash,env){
 // Automatic initialization; original backlog table is never modified.
 const CREATE_LISTS = "CREATE TABLE IF NOT EXISTS shared_lists (id TEXT PRIMARY KEY, revision INTEGER NOT NULL DEFAULT 0, items TEXT NOT NULL DEFAULT '{\"items\":[],\"colleagues\":[]}' CHECK(json_valid(items)), updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))";
 const MAX_LISTS=1000;
-async function ensureLists(db){await db.prepare(CREATE_LISTS).run();}
+const CREATE_KEYS="CREATE TABLE IF NOT EXISTS list_keys (list_id TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE)";
+async function ensureLists(db){await db.prepare(CREATE_LISTS).run();await db.prepare(CREATE_KEYS).run();}
+const AUTH_GUARD="COALESCE((SELECT code_hash FROM list_keys WHERE list_id=?),?)=?";
+async function resolveAccess(db,presented,original){
+  const mapping=await db.prepare("SELECT list_id FROM list_keys WHERE code_hash=?").bind(presented).first();
+  const id=mapping?.list_id??(presented===original?'legacy':presented);
+  return {id,legacy:id==='legacy',original:id==='legacy'?original:id,presented};
+}
 // v3 supports multiple assignees; v1/v2 data is migrated on read.
 function decode(row) {
   const stored=JSON.parse(row.items);
   const items=(Array.isArray(stored)?stored:stored.items).map(({id,text,assignee,assignees})=>({id,text,assignees:Array.isArray(assignees)?assignees:assignee==null?[]:[assignee]}));
   const colleagues=Array.isArray(stored)?[]:stored.colleagues;
   const title=Array.isArray(stored)?'Ontwikkelpunten':stored.title??'Ontwikkelpunten';
-  return {apiVersion:3,multiList:true,listTitle:true,title,revision:row.revision,updated_at:row.updated_at,items,colleagues};
+  return {apiVersion:3,multiList:true,listTitle:true,rotateCode:true,title,revision:row.revision,updated_at:row.updated_at,items,colleagues};
 }
-async function state(db,legacy,id) {
-  const row=legacy?await db.prepare('SELECT revision,items,updated_at FROM backlog WHERE id=1').first():await db.prepare('SELECT revision,items,updated_at FROM shared_lists WHERE id=?').bind(id).first();
+async function state(db,access) {
+  const {id,legacy,original,presented}=access;
+  const row=legacy?await db.prepare('SELECT revision,items,updated_at FROM backlog WHERE id=1 AND '+AUTH_GUARD).bind(id,original,presented).first():await db.prepare('SELECT revision,items,updated_at FROM shared_lists WHERE id=? AND '+AUTH_GUARD).bind(id,id,original,presented).first();
   return row?decode(row):null;
 }
 function validColleagues(colleagues) {
@@ -62,27 +70,29 @@ export default {
   async fetch(request,env) {
     const url=new URL(request.url);
     const creating=url.pathname==='/lists';
-    if(!creating&&url.pathname!=='/items')return response({error:'Not found'},404);
+    const rotating=url.pathname==='/rotate';
+    if(!creating&&!rotating&&url.pathname!=='/items')return response({error:'Not found'},404);
     const origin=request.headers.get('Origin');
     if(origin && origin!==ORIGIN) return response({error:'Forbidden'},403);
     if(request.method==='OPTIONS') return new Response(null,{status:204,headers:HEADERS});
-    if(!(creating?request.method==='POST':['GET','PUT'].includes(request.method)))return response({error:'Method not allowed'},405);
+    if(!((creating||rotating)?request.method==='POST':['GET','PUT'].includes(request.method)))return response({error:'Method not allowed'},405);
     if(!env.ACCESS_CODE||!env.DB)return response({error:'Server not configured'},503);
     const code=bearer(request);
     if(!code)return response({error:'Unauthorized'},401);
     try {
-      const hash=await digest(code),id=hex(hash),legacy=await isLegacy(hash,env);
+      const presented=hex(await digest(code)),original=hex(await digest(env.ACCESS_CODE));
+      await ensureLists(env.DB);
+      const access=await resolveAccess(env.DB,presented,original);
+      const {id,legacy}=access;
       if(creating){
-        if(legacy)return response({error:'Reserved list code'},409);
-        await ensureLists(env.DB);
-        // Idempotent creation; bounded total number of public lists.
-        await env.DB.prepare('INSERT OR IGNORE INTO shared_lists(id) SELECT ? WHERE (SELECT COUNT(*) FROM shared_lists) < ?').bind(id,MAX_LISTS).run();
-        const created=await state(env.DB,false,id);
-        return created?response(created,201):response({error:'List limit reached'},429);
+        if(presented===original||id!==presented)return response({error:'Reserved list code'},409);
+        // A rotated initial code must not recreate its old list.
+        await env.DB.prepare('INSERT OR IGNORE INTO shared_lists(id) SELECT ? WHERE (SELECT COUNT(*) FROM shared_lists) < ? AND NOT EXISTS (SELECT 1 FROM list_keys WHERE list_id=? OR code_hash=?)').bind(id,MAX_LISTS,id,presented).run();
+        const created=await state(env.DB,access);
+        return created?response(created,201):response({error:'List limit or unavailable code'},409);
       }
-      if(!legacy)await ensureLists(env.DB);
       if(request.method==='GET'){
-        const current=await state(env.DB,legacy,id);
+        const current=await state(env.DB,access);
         return current?response(current):response({error:'Unauthorized or unknown list'},401);
       }
       const size=Number(request.headers.get('Content-Length'));
@@ -101,23 +111,40 @@ export default {
       }
       raw+=decoder.decode();
       let data;try{data=JSON.parse(raw)}catch{return response({error:'Invalid JSON'},400)}
+      if(rotating){
+        if(typeof data?.newCode!=='string'||!/^[0-9a-f]{64}$/.test(data.newCode))return response({error:'Invalid new code'},400);
+        const next=hex(await digest(data.newCode));
+        if(next===original||next===presented)return response({error:'Unavailable code'},409);
+        // Authenticate and replace the key in one statement. The data row and its stable ID never move.
+        // Old in-flight writes also have the same auth guard in their UPDATE statement.
+        const exists=legacy?'EXISTS (SELECT 1 FROM backlog WHERE id=1)':'EXISTS (SELECT 1 FROM shared_lists WHERE id=?)';
+        const sql="INSERT INTO list_keys(list_id,code_hash) SELECT ?,? WHERE "+AUTH_GUARD+" AND "+exists+" AND NOT EXISTS (SELECT 1 FROM shared_lists WHERE id=?) AND NOT EXISTS (SELECT 1 FROM list_keys WHERE code_hash=?) ON CONFLICT(list_id) DO UPDATE SET code_hash=excluded.code_hash RETURNING list_id";
+        const bindings=[id,next,id,access.original,presented,...(legacy?[]:[id]),next,next];
+        const rotated=await env.DB.prepare(sql).bind(...bindings).first();
+        if(!rotated){
+          const current=await state(env.DB,access);
+          return response({error:current?'Unavailable code':'Unauthorized or unknown list'},current?409:401);
+        }
+        // Do not return credentials or expose the stable ID.
+        return response({ok:true});
+      }
       if(data?.apiVersion!==3) return response({error:'Refresh the website to use the current version'},426);
       if(!Number.isSafeInteger(data.revision)||data.revision<0||!validColleagues(data.colleagues)||!valid(data.items,data.colleagues)) return response({error:'Invalid list'},400);
       if(data.title!==undefined&&(typeof data.title!=='string'||!data.title.trim()||data.title.length>120||/[\r\n]/.test(data.title)))return response({error:'Invalid title'},400);
       // Old clients omit title. Preserve the current title using the same revision check.
       let title=data.title?.trim();
       if(title===undefined){
-        const current=await state(env.DB,legacy,id);
+        const current=await state(env.DB,access);
         if(!current)return response({error:'Unauthorized or unknown list'},401);
         if(current.revision!==data.revision)return response({conflict:true,...current},409);
         title=current.title;
       }
       const items=JSON.stringify({title,items:data.items.map(({id,text,assignees})=>({id,text,assignees})),colleagues:data.colleagues.map(({id,name})=>({id,name:name.trim()}))});
       const row=legacy?
-        await env.DB.prepare("UPDATE backlog SET items=?,revision=revision+1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=1 AND revision=? RETURNING revision,items,updated_at").bind(items,data.revision).first():
-        await env.DB.prepare("UPDATE shared_lists SET items=?,revision=revision+1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND revision=? RETURNING revision,items,updated_at").bind(items,id,data.revision).first();
+        await env.DB.prepare("UPDATE backlog SET items=?,revision=revision+1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=1 AND revision=? AND "+AUTH_GUARD+" RETURNING revision,items,updated_at").bind(items,data.revision,id,access.original,presented).first():
+        await env.DB.prepare("UPDATE shared_lists SET items=?,revision=revision+1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND revision=? AND "+AUTH_GUARD+" RETURNING revision,items,updated_at").bind(items,id,data.revision,id,access.original,presented).first();
       if(!row){
-        const current=await state(env.DB,legacy,id);
+        const current=await state(env.DB,access);
         return current?response({conflict:true,...current},409):response({error:'Unauthorized or unknown list'},401);
       }
       return response(decode(row));
