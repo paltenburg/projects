@@ -245,22 +245,22 @@ header .heading{flex:1;min-width:0}
 <body>
 <main id="login">
 <h1>Ontwikkelpunten</h1>
-<p class="muted">Maak een nieuwe lijst of open een bestaande lijst met de toegangscode.</p>
+<p class="muted">Maak een nieuwe lijst of open een bestaande lijst met de toegangscode of de volledige deellink.</p>
 <form id="gate">
-<label for="code">Toegangscode</label>
-<input id="code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+<label for="code">Toegangscode of deellink</label>
+<input id="code" type="password" placeholder="Plak code of deellink" autocomplete="off" autocapitalize="off" spellcheck="false" required>
 <button id="unlock" class="primary" type="submit">Openen</button>
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p class="build">v1.6.2 · 05-12-2026 18:15 CET</p>
+<p class="build">v1.6.3 · 05-12-2026 18:37 CET</p>
 </main>
 <main id="app" hidden>
 <header><div class="heading"><h1><button id="title-button" type="button" title="Lijsttitel wijzigen">Ontwikkelpunten</button><input id="title-input" aria-label="Lijsttitel" maxlength="120" autocomplete="off" hidden></h1></div>
 <details id="list-menu"><summary title="Lijstopties" aria-label="Lijstopties">⋯</summary>
 <div id="menu-panel">
-<div class="menu-actions"><button id="cards-toggle" type="button" aria-pressed="false">Kaartenweergave</button><button id="share-link" type="button">Deellink kopiëren</button><button id="rotate-code" type="button" hidden>Deellink vernieuwen</button><a id="new-list" href="./" target="_blank" rel="noopener noreferrer">Nieuwe lijst</a><button id="manage-team" type="button">Collega's beheren</button><button id="transfer" type="button">Importeren / exporteren</button><button id="logout" type="button">Lijst sluiten</button></div>
+<div class="menu-actions"><button id="cards-toggle" type="button" aria-pressed="false">Kaartenweergave</button><button id="share-link" type="button">Deellink kopiëren</button><button id="rotate-code" type="button" hidden>Deellink vernieuwen</button><a id="new-list" href="./?new=1" target="_blank" rel="noopener noreferrer">Nieuwe lijst</a><button id="manage-team" type="button">Collega's beheren</button><button id="transfer" type="button">Importeren / exporteren</button><button id="logout" type="button">Lijst sluiten</button></div>
 </div></details></header>
 <div id="add-form-home"><form id="add-form">
 <input id="new-item" aria-label="Nieuw ontwikkelpunt" placeholder="Nieuw ontwikkelpunt…" maxlength="4000" required autocomplete="off">
@@ -291,7 +291,7 @@ header .heading{flex:1;min-width:0}
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Versleep via het handvat, of gebruik ↑ / ↓. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p class="build">v1.6.2 · 05-12-2026 18:15 CET</p>
+<p class="build">v1.6.3 · 05-12-2026 18:37 CET</p>
 </main>
 <dialog id="team-dialog">
 <h2>Collega's beheren</h2>
@@ -397,6 +397,18 @@ async function request(items,colleagues,title=state?.title,accessCode=token){
   return validated(await res.json());
 }
 function validCode(value){return typeof value==='string'&&/^[0-9a-f]{64}$/i.test(value);}
+function parseAccessInput(input){
+  const value=input.trim();
+  if(validCode(value))return value;
+  try{
+    const url=new URL(value);
+    const normalizedPath=p=>p.replace(/\/index\.html$/,'/').replace(/\/+$/,'');
+    if(url.origin!==location.origin||url.username||url.password||normalizedPath(url.pathname)!==normalizedPath(location.pathname))return null;
+    const link=extractLinkCode(url.href);
+    const code=(link.code??'').trim();
+    return link.supplied&&validCode(code)?code:null;
+  }catch{return null;}
+}
 function sessionRecord(){
   try{
     const record=JSON.parse(sessionStorage.getItem(SESSION)||'null');
@@ -505,8 +517,8 @@ async function unlock(value,automatic=false){
 }
 el('gate').addEventListener('submit',e=>{
   e.preventDefault();
-  const value=el('code').value.trim();
-  if(!/^[0-9a-f]{64}$/i.test(value)){loginStatus('Onjuiste toegangscode.');return;}
+  const value=parseAccessInput(el('code').value);
+  if(!value){loginStatus('Vul een geldige toegangscode of deellink van Ontwikkelpunten in.');return;}
   unlock(value);
 });
 el('logout').addEventListener('click',()=>{
@@ -1415,9 +1427,9 @@ function startup(){
   }
   const record=sessionRecord();
   // Only reload / history navigation with the matching tab marker restores an open list.
-  // A fresh bare URL still creates a new list.
+  // A fresh bare URL shows the choice to open or create a list.
+  if(new URL(location.href).searchParams.get('new')==='1'){clearListURL();createList();return;}
   if(record&&history.state?.opSession===record.marker){resumeSession(record);return;}
-  createList();
 }
 startup();
 </script>
