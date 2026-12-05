@@ -185,7 +185,7 @@ header .heading{flex:1;min-width:0}
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
-<p class="build">v1.5.2 · 05-12-2026 13:54 CET</p>
+<p class="build">v1.5.3 · 05-12-2026 13:59 CET</p>
 </main>
 <main id="app" hidden>
 <header><div class="heading"><h1><button id="title-button" type="button" title="Lijsttitel wijzigen">Ontwikkelpunten</button><input id="title-input" aria-label="Lijsttitel" maxlength="120" autocomplete="off" hidden></h1><p class="muted">Eén gezamenlijke lijst. Sleep de punten in de gewenste volgorde.</p></div><button id="logout" type="button">Lijst sluiten</button></header>
@@ -218,7 +218,7 @@ header .heading{flex:1;min-width:0}
 <div id="draft-recovery" hidden></div>
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Versleep via het handvat, of gebruik ↑ / ↓. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
-<p class="build">v1.5.2 · 05-12-2026 13:54 CET</p>
+<p class="build">v1.5.3 · 05-12-2026 13:59 CET</p>
 </main>
 <dialog id="team-dialog">
 <h2>Collega's beheren</h2>
@@ -248,6 +248,9 @@ const drafts=new Map();
 let documentView=false;
 let bulk=null,openAssignment=null,preview=null,pendingCreateCode=null;
 let polling=false,operationEpoch=0,titleEditing=false,titleBlocked=false;
+let mantleTitle=null,titleEpoch=0,titleReading=false,titleWriting=false,titleBaseline=null;
+const TITLE_INTERVAL=60000;
+const TITLE_DEFAULT='Ontwikkelpunten';
 function status(text,kind=''){const node=el('status');if(node.textContent!==text)node.textContent=text;if(node.dataset.kind!==kind)node.dataset.kind=kind;}
 function notice(text='',kind='error'){const n=el('notice');n.textContent=text;n.dataset.kind=kind;n.hidden=!text;}
 function loginStatus(text){el('login-status').textContent=text;}
@@ -321,7 +324,9 @@ function showApp(data,remember=true){
   if(remember){try{localStorage.setItem(AUTH,token)}catch{}}
   setListURL(token);
   el('code').value='';el('login').hidden=true;el('app').hidden=false;
-  state=null;showState(data);notice();
+  titleEpoch++;mantleTitle=null;titleEditing=false;titleBlocked=false;titleBaseline=null;
+  el('title-input').hidden=true;el('title-button').hidden=false;
+  state=null;showState(data);notice();refreshMantleTitle();
 }
 async function createList(){
   if(busy)return;
@@ -351,7 +356,8 @@ el('share-link').addEventListener('click',async()=>{
 });
 function lock(message=''){
   forget();token=null;state=null;drag=null;editing=null;filter=null;openAssignment=null;titleEditing=false;titleBlocked=false;
-  el('title-input').hidden=true;el('title-button').hidden=false;document.title='Ontwikkelpunten';
+  titleEpoch++;mantleTitle=null;titleBaseline=null;
+  el('title-input').hidden=true;el('title-button').hidden=false;el('title-input').value='';el('title-button').textContent=TITLE_DEFAULT;document.title=TITLE_DEFAULT;
   for(const id of ['team-dialog','transfer-dialog'])if(el(id).open)el(id).close();
   list.replaceChildren();el('draft-recovery').replaceChildren();el('draft-recovery').hidden=true;el('app').hidden=true;el('login').hidden=false;
   el('code').value='';loginStatus(message);showPreviousButton();el('code').focus();
@@ -472,41 +478,121 @@ async function save(items,colleagues=state?.colleagues,title=state?.title){
     return {ok:false};
   }finally{setBusy(false);}
 }
-function titleDirty(){return titleEditing&&el('title-input').value.trim()!==(state?.title??'Ontwikkelpunten');}
+// Separate title storage. The bearer code is NEVER sent to MantleDB.
+// Domain-separated SHA-256 derives an opaque namespace and AES-GCM key.
+function effectiveTitle(){return mantleTitle??state?.title??TITLE_DEFAULT;}
+function titleDirty(){return titleEditing&&el('title-input').value.trim()!==effectiveTitle();}
 function renderTitle(){
-  const title=state?.title??'Ontwikkelpunten';
+  const title=effectiveTitle();
   if(el('title-button').textContent!==title)el('title-button').textContent=title;
   if(document.title!==title)document.title=title;
   if(!titleEditing)el('title-input').value=title;
 }
 function closeTitle(){
-  titleEditing=false;titleBlocked=false;
+  titleEditing=false;titleBlocked=false;titleBaseline=null;
   el('title-input').hidden=true;el('title-button').hidden=false;renderTitle();
+}
+function titleValid(value){return typeof value==='string'&&value.trim().length>0&&value.length<=120&&!/[\r\n]/.test(value);}
+function bytesHex(bytes){return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');}
+function titleB64(bytes){return btoa(String.fromCharCode(...new Uint8Array(bytes)));}
+function titleUnb64(value){return Uint8Array.from(atob(value),c=>c.charCodeAt(0));}
+async function titleContext(code){
+  if(!/^[a-f0-9]{64}$/i.test(code??''))throw Error('Geen geldige lijstcode.');
+  const enc=new TextEncoder();
+  const [ns,keyBytes]=await Promise.all([
+    crypto.subtle.digest('SHA-256',enc.encode('ontwikkelpunten/title/namespace/v1:'+code)),
+    crypto.subtle.digest('SHA-256',enc.encode('ontwikkelpunten/title/key/v1:'+code))
+  ]);
+  const namespace='ontwikkelpunten-title-'+bytesHex(ns).slice(0,32);
+  const key=await crypto.subtle.importKey('raw',keyBytes,{name:'AES-GCM'},false,['encrypt','decrypt']);
+  return {url:'https://mantledb.sh/v2/'+namespace+'/title',key,aad:enc.encode(namespace+'/title/v1')};
+}
+async function encryptTitle(context,title){
+  if(!titleValid(title))throw Error('Ongeldige titel.');
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:context.aad},context.key,new TextEncoder().encode(JSON.stringify({title})));
+  return {v:1,iv:titleB64(iv),data:titleB64(data)};
+}
+async function decryptTitle(context,envelope){
+  if(!envelope||envelope.v!==1||typeof envelope.iv!=='string'||typeof envelope.data!=='string'||envelope.data.length>2048)throw Error('Ongeldige versleutelde titel.');
+  const iv=titleUnb64(envelope.iv);
+  if(iv.length!==12)throw Error('Ongeldige versleuteling.');
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:context.aad},context.key,titleUnb64(envelope.data));
+  const value=JSON.parse(new TextDecoder().decode(plain));
+  if(!titleValid(value.title))throw Error('Ongeldige lijsttitel.');
+  return value.title;
+}
+async function readMantleTitle(context){
+  const res=await fetch(context.url+'?_='+Date.now(),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
+  if(res.status===404)return null;
+  if(!res.ok)throw Error('Titelopslag HTTP '+res.status);
+  return decryptTitle(context,await res.json());
+}
+async function refreshMantleTitle(){
+  if(!token||!state||titleReading||titleWriting||titleEditing||preview||document.hidden)return;
+  titleReading=true;
+  const code=token,epoch=titleEpoch;
+  try{
+    const context=await titleContext(code);
+    const value=await readMantleTitle(context);
+    if(token===code&&titleEpoch===epoch&&!titleEditing&&!titleWriting&&state&&!preview){
+      mantleTitle=value;renderTitle();
+      el('title-button').title='Lijsttitel wijzigen';
+    }
+  }catch(e){
+    if(token===code&&titleEpoch===epoch)el('title-button').title='Titelopslag niet bereikbaar. Klik om opnieuw te proberen.';
+  }finally{titleReading=false;}
+}
+// A read-before-write catches already visible changes; MantleDB does not document CAS.
+async function writeMantleTitle(title,expected){
+  if(!state||!token||preview||titleWriting)throw Error('Titelopslag nu niet beschikbaar.');
+  if(!titleValid(title))throw Error('Vul een titel van maximaal 120 tekens in.');
+  const code=token;
+  titleWriting=true;titleEpoch++;
+  try{
+    const context=await titleContext(code);
+    const remote=await readMantleTitle(context);
+    if(token!==code||!state)throw Error('De lijst is gesloten.');
+    const current=remote??state.title??TITLE_DEFAULT;
+    if(current===title){mantleTitle=remote;renderTitle();return true;}
+    if(current!==expected&&!confirm('De titel is inmiddels gewijzigd naar "'+current+'". Toch jouw titel opslaan?')){
+      mantleTitle=remote;renderTitle();return false;
+    }
+    const envelope=await encryptTitle(context,title);
+    const res=await fetch(context.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(envelope),credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
+    if(!res.ok)throw Error('Titelopslag HTTP '+res.status);
+    if(token!==code||!state)throw Error('De lijst is gesloten.');
+    mantleTitle=title;renderTitle();return true;
+  }finally{titleWriting=false;}
 }
 async function commitTitle(explicit=false){
   if(!titleEditing||busy||!state)return;
   if(titleBlocked&&!explicit)return;
   const title=el('title-input').value.trim();
-  if(!title){titleBlocked=true;notice('Vul een lijsttitel in of druk op Escape om te annuleren.');return;}
-  if(title===state.title){closeTitle();return;}
-  if(state.listTitle!==true){closeTitle();notice('Werk de Cloudflare Worker bij om de lijsttitel centraal op te slaan.');return;}
-  const result=await save(state.items,state.colleagues,title);
-  if(!state)return;
-  if(result.ok){closeTitle();return;}
-  titleBlocked=true;
-  notice(result.conflict?'De lijst is intussen gewijzigd. De actuele titel is: '+state.title+'. Druk op Enter om je eigen titel alsnog op te slaan, of Escape om te annuleren.':'Titel niet opgeslagen. Druk op Enter om opnieuw te proberen of Escape om te annuleren.');
+  if(!titleValid(title)){titleBlocked=true;notice('Vul een titel in of druk op Escape om te annuleren.');return;}
+  if(title===effectiveTitle()){closeTitle();return;}
+  setBusy(true);notice();
+  try{
+    const ok=await writeMantleTitle(title,titleBaseline);
+    if(ok){closeTitle();notice('Lijsttitel opgeslagen.','ok');}
+    else{titleBlocked=true;titleBaseline=effectiveTitle();notice('Titel niet gewijzigd. Enter om opnieuw te proberen; Escape om te annuleren.');}
+  }catch(e){
+    titleBlocked=true;notice('Titel niet opgeslagen: '+e.message+'. Enter om opnieuw te proberen; Escape om te annuleren.');
+  }finally{setBusy(false);}
 }
 el('title-button').addEventListener('click',()=>{
   if(busy||drag||editing||bulk||!state)return;
-  if(state.listTitle!==true){notice('Werk de Cloudflare Worker bij om de lijsttitel centraal op te slaan.');return;}
-  titleEditing=true;titleBlocked=false;operationEpoch++;
-  const field=el('title-input');field.value=state.title;el('title-button').hidden=true;field.hidden=false;field.focus();field.select();
+  if(preview){notice('Verlaat de lokale testmodus om de titel centraal te wijzigen.');return;}
+  titleEditing=true;titleBlocked=false;titleBaseline=effectiveTitle();titleEpoch++;operationEpoch++;
+  const field=el('title-input');field.value=titleBaseline;el('title-button').hidden=true;field.hidden=false;field.focus();field.select();
 });
 el('title-input').addEventListener('blur',()=>commitTitle());
 el('title-input').addEventListener('keydown',e=>{
   if(e.key==='Escape'){e.preventDefault();if(!busy)closeTitle();}
   if(e.key==='Enter'){e.preventDefault();commitTitle(true);}
 });
+setInterval(refreshMantleTitle,TITLE_INTERVAL);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshMantleTitle();});
 function oldItems(){
   try{
     if(localStorage.getItem(MIGRATED))return [];
@@ -819,7 +905,7 @@ el('team-form').addEventListener('submit',async e=>{
   if(result.ok){el('team-name').value='';teamMessage('');}else teamMessage('Niet opgeslagen. Controleer de huidige lijst.');
 });
 function exportText(){
-  return JSON.stringify({format:'ontwikkelpunten-v3',title:state.title,colleagues:state.colleagues,items:state.items.map(x=>({id:x.id,text:x.text,assignees:assignees(x)}))},null,2);
+  return JSON.stringify({format:'ontwikkelpunten-v3',title:effectiveTitle(),colleagues:state.colleagues,items:state.items.map(x=>({id:x.id,text:x.text,assignees:assignees(x)}))},null,2);
 }
 function parseImport(value){
   const text=value.trim();
@@ -843,9 +929,8 @@ function parseImport(value){
     taskIds.add(x.id);return {id:x.id,text:x.text,assignees:assignees(x)};
   });
   if(new TextEncoder().encode(JSON.stringify({apiVersion:3,revision:state.revision,items,colleagues})).length>512*1024)throw Error('De lijst is te groot.');
-  const title=data.title===undefined?state.title:data.title;
+  const title=data.title===undefined?effectiveTitle():data.title;
   if(typeof title!=='string'||!title.trim()||title.length>120||/[\r\n]/.test(title))throw Error('Ongeldige lijsttitel.');
-  if(state.listTitle!==true&&title!==state.title)throw Error('Werk de Worker bij om een lijsttitel te importeren.');
   return {items,colleagues,title:title.trim()};
 }
 el('transfer').addEventListener('click',()=>{
@@ -865,9 +950,20 @@ el('import-text').addEventListener('click',async()=>{
   const out=el('transfer-status');out.textContent='';
   let data;try{data=parseImport(el('transfer-text').value);}catch(e){out.textContent=e.message;return;}
   if(!confirm('De volledige gezamenlijke lijst vervangen door '+data.items.length+' punten en '+data.colleagues.length+' collega’s? Maak eerst een export als back-up.'))return;
-  const result=await save(data.items,data.colleagues,data.title);
-  if(result.ok){el('transfer-text').value=exportText();out.textContent=result.preview?'Geïmporteerd in de testkopie (niet centraal opgeslagen).':'Geïmporteerd en centraal opgeslagen.';}
-  else out.textContent='Import niet opgeslagen. Jouw tekst blijft behouden. Controleer de actuele lijst voordat je opnieuw importeert.';
+  const previousTitle=effectiveTitle();
+  const result=await save(data.items,data.colleagues);
+  if(result.ok){
+    if(data.title!==previousTitle&&!result.preview&&!preview){
+      setBusy(true);
+      try{
+        const ok=await writeMantleTitle(data.title,previousTitle);
+        if(!ok){out.textContent='Punten geïmporteerd; de titel is niet gewijzigd.';return;}
+      }catch(e){out.textContent='Punten geïmporteerd; titel niet opgeslagen: '+e.message;return;}
+      finally{setBusy(false);}
+    }
+    el('transfer-text').value=exportText();
+    out.textContent=result.preview?'Geïmporteerd in de testkopie (niet centraal opgeslagen; titel ongewijzigd).':'Geïmporteerd en centraal opgeslagen.';
+  }else out.textContent='Import niet opgeslagen. Jouw tekst blijft behouden. Controleer de actuele lijst voordat je opnieuw importeert.';
 });
 // Text mode always edits the complete list. Backslashes and embedded newlines
 // are escaped so old multiline tasks survive a round-trip without being split.
