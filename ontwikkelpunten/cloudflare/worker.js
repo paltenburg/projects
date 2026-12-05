@@ -30,7 +30,8 @@ function decode(row) {
   const stored=JSON.parse(row.items);
   const items=(Array.isArray(stored)?stored:stored.items).map(({id,text,assignee,assignees})=>({id,text,assignees:Array.isArray(assignees)?assignees:assignee==null?[]:[assignee]}));
   const colleagues=Array.isArray(stored)?[]:stored.colleagues;
-  return {apiVersion:3,multiList:true,revision:row.revision,updated_at:row.updated_at,items,colleagues};
+  const title=Array.isArray(stored)?'Ontwikkelpunten':stored.title??'Ontwikkelpunten';
+  return {apiVersion:3,multiList:true,listTitle:true,title,revision:row.revision,updated_at:row.updated_at,items,colleagues};
 }
 async function state(db,legacy,id) {
   const row=legacy?await db.prepare('SELECT revision,items,updated_at FROM backlog WHERE id=1').first():await db.prepare('SELECT revision,items,updated_at FROM shared_lists WHERE id=?').bind(id).first();
@@ -102,7 +103,16 @@ export default {
       let data;try{data=JSON.parse(raw)}catch{return response({error:'Invalid JSON'},400)}
       if(data?.apiVersion!==3) return response({error:'Refresh the website to use the current version'},426);
       if(!Number.isSafeInteger(data.revision)||data.revision<0||!validColleagues(data.colleagues)||!valid(data.items,data.colleagues)) return response({error:'Invalid list'},400);
-      const items=JSON.stringify({items:data.items.map(({id,text,assignees})=>({id,text,assignees})),colleagues:data.colleagues.map(({id,name})=>({id,name:name.trim()}))});
+      if(data.title!==undefined&&(typeof data.title!=='string'||!data.title.trim()||data.title.length>120||/[\r\n]/.test(data.title)))return response({error:'Invalid title'},400);
+      // Old clients omit title. Preserve the current title using the same revision check.
+      let title=data.title?.trim();
+      if(title===undefined){
+        const current=await state(env.DB,legacy,id);
+        if(!current)return response({error:'Unauthorized or unknown list'},401);
+        if(current.revision!==data.revision)return response({conflict:true,...current},409);
+        title=current.title;
+      }
+      const items=JSON.stringify({title,items:data.items.map(({id,text,assignees})=>({id,text,assignees})),colleagues:data.colleagues.map(({id,name})=>({id,name:name.trim()}))});
       const row=legacy?
         await env.DB.prepare("UPDATE backlog SET items=?,revision=revision+1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=1 AND revision=? RETURNING revision,items,updated_at").bind(items,data.revision).first():
         await env.DB.prepare("UPDATE shared_lists SET items=?,revision=revision+1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND revision=? RETURNING revision,items,updated_at").bind(items,id,data.revision).first();
