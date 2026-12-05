@@ -1,0 +1,3 @@
+# Release versioning
+
+For every user-facing change, increment the visible version of the affected site in its entry HTML, and update the displayed modification date/time (Europe/Amsterdam). This includes HTML, JavaScript, CSS, PWA assets and configuration changes. Voorraad, Layton and Bennema-state use #site-build-version; increment the semantic version there. Filmpje uses #versionTimestamp and data-revision; increment both displayed revision and data-revision and update the time. Ontwikkelpunten uses .build labels; keep all instances synchronized. The optional automatic inline-code build fingerprint supplements, but never replaces, the explicit version. Do not fetch the current GitHub branch version to label an older cached page. Keep labels unobtrusive and visible.
