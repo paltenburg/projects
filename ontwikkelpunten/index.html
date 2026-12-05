@@ -6,6 +6,10 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Ontwikkelpunten</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+<meta name="theme-color" content="#24385d">
 <style>
 :root{color-scheme:light dark;--bg:#f4f5f7;--panel:#fff;--text:#20252d;--muted:#646d7c;--line:#d9dde4;--accent:#315fc5;--hover:#edf1f8;--danger:#a22828;--success:#276945}
 @media(prefers-color-scheme:dark){:root{--bg:#16191f;--panel:#20252d;--text:#e9edf4;--muted:#a0a9b8;--line:#3a424e;--accent:#9ab7ff;--hover:#2b3443;--danger:#ffacac;--success:#9cdbb0}}
@@ -230,6 +234,13 @@ header .heading{flex:1;min-width:0}
   #list-controls .meta{flex-basis:100%}
 }
 </style>
+<style>
+.pwaInstallArea{text-align:center;margin:10px 0}
+.pwaInstallArea [data-pwa-install]{font:inherit;font-size:13px;min-height:32px;padding:5px 12px;border:0;border-radius:8px;background:transparent;color:inherit;opacity:.8;cursor:pointer}
+.pwaInstallArea [data-pwa-install]:hover{opacity:1;text-decoration:underline}
+.pwaInstallArea [data-pwa-hint]{font-size:12px;line-height:1.5;margin:6px auto;max-width:360px;opacity:.8}
+.pwaInstallArea [hidden]{display:none!important}
+</style>
 </head>
 <body>
 <main id="login">
@@ -242,7 +253,8 @@ header .heading{flex:1;min-width:0}
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
-<p class="build">v1.6.1 · 05-12-2026 16:53 CET</p>
+<div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
+<p class="build">v1.6.2 · 05-12-2026 18:15 CET</p>
 </main>
 <main id="app" hidden>
 <header><div class="heading"><h1><button id="title-button" type="button" title="Lijsttitel wijzigen">Ontwikkelpunten</button><input id="title-input" aria-label="Lijsttitel" maxlength="120" autocomplete="off" hidden></h1></div>
@@ -278,7 +290,8 @@ header .heading{flex:1;min-width:0}
 <div id="draft-recovery" hidden></div>
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Versleep via het handvat, of gebruik ↑ / ↓. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
-<p class="build">v1.6.1 · 05-12-2026 16:53 CET</p>
+<div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
+<p class="build">v1.6.2 · 05-12-2026 18:15 CET</p>
 </main>
 <dialog id="team-dialog">
 <h2>Collega's beheren</h2>
@@ -1408,5 +1421,6 @@ function startup(){
 }
 startup();
 </script>
+<script src="./pwa-install.js"></script>
 </body>
 </html>

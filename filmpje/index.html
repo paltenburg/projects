@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Filmpje</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+<meta name="theme-color" content="#141720">
 <style>
 @font-face{font-family:Allo;src:url('fonts/AlloVariable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
 
@@ -1445,6 +1449,13 @@ html[data-keyboard-focus] body #choiceList button[data-availability="unconfirmed
 html[data-keyboard-focus] body[data-mode="cinema"] .result[data-availability="unconfirmed"]:focus,
 html[data-keyboard-focus] body[data-mode="cinema"] #choiceList button[data-availability="unconfirmed"]:focus{color:#e8a29b!important}
 </style>
+<style>
+.pwaInstallArea{text-align:center;margin:10px 0}
+.pwaInstallArea [data-pwa-install]{font:inherit;font-size:13px;min-height:32px;padding:5px 12px;border:0;border-radius:8px;background:transparent;color:inherit;opacity:.8;cursor:pointer}
+.pwaInstallArea [data-pwa-install]:hover{opacity:1;text-decoration:underline}
+.pwaInstallArea [data-pwa-hint]{font-size:12px;line-height:1.5;margin:6px auto;max-width:360px;opacity:.8}
+.pwaInstallArea [hidden]{display:none!important}
+</style>
 </head>
 <body>
 <div id="siteSurface">
@@ -1575,7 +1586,8 @@ html[data-keyboard-focus] body[data-mode="cinema"] #choiceList button[data-avail
 <div id="aiTestFooter"><a id="aiTestLink" href="#aiTestPanel" aria-controls="aiTestPanel" aria-expanded="false">AI-testpaneel</a></div>
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="41" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 41 · Laatst gewijzigd: <time datetime="2026-12-05T17:13:05+01:00">05-12-2026 17:13</time></p>
+<div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
+<p id="versionTimestamp" data-revision="42" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 42 · Laatst gewijzigd: <time datetime="2026-12-05T18:15:14+01:00">05-12-2026 18:15</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
@@ -5613,5 +5625,6 @@ el('videoDiagCopy').onclick=function(){
 })();
 
 </script>
+<script src="./pwa-install.js"></script>
 </body>
 </html>
