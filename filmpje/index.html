@@ -1563,7 +1563,7 @@ html[data-keyboard-focus] body[data-mode="cinema"] summary:focus{background-colo
 <div id="aiTestFooter"><a id="aiTestLink" href="#aiTestPanel" aria-controls="aiTestPanel" aria-expanded="false">AI-testpaneel</a></div>
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="36" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 36 · Laatst gewijzigd: <time datetime="2026-12-05T12:45:00+01:00">05-12-2026 12:45</time></p>
+<p id="versionTimestamp" data-revision="37" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 37 · Laatst gewijzigd: <time datetime="2026-12-05T12:55:06+01:00">05-12-2026 12:55</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
@@ -3659,6 +3659,39 @@ var aiProviders=[
  {name:'OVHcloud',url:'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions',model:'Olala-v1.0-mini-7A1B'}
 ];
 var aiSearchCache=Object.create(null),aiCooldown=Object.create(null),aiRun=null,aiMode=false;
+var aiSearchCacheKey='filmpje.aiSearchCache.v1',aiSearchCacheLimit=20;
+function trimAiSearchCache(){
+ var keys=Object.keys(aiSearchCache).sort(function(a,b){return aiSearchCache[b].at-aiSearchCache[a].at;});
+ keys.slice(aiSearchCacheLimit).forEach(function(q){delete aiSearchCache[q];});
+}
+try{
+ var storedAiSearchCache=JSON.parse(localStorage.getItem(aiSearchCacheKey)||'{}');
+ if(storedAiSearchCache&&typeof storedAiSearchCache==='object'&&!Array.isArray(storedAiSearchCache)){
+  Object.keys(storedAiSearchCache).forEach(function(q){
+   var entry=storedAiSearchCache[q];
+   if(!entry||!Array.isArray(entry.items)||!entry.items.length||typeof entry.at!=='number'||!isFinite(entry.at))return;
+   var items=entry.items.filter(function(it){return it&&/^tt\d{5,12}$/.test(it.id)&&(it.type==='movie'||it.type==='series')&&typeof it.name==='string';});
+   if(items.length)aiSearchCache[q]={at:entry.at,items:items,provider:typeof entry.provider==='string'?entry.provider:'AI',skipped:Number(entry.skipped)||0};
+  });
+  trimAiSearchCache();
+ }
+}catch(e){}
+function saveAiSearchCache(){
+ trimAiSearchCache();
+ try{
+  var saved=Object.create(null);
+  Object.keys(aiSearchCache).forEach(function(q){
+   var entry=aiSearchCache[q];
+   saved[q]={at:entry.at,items:entry.items,provider:entry.provider,skipped:entry.skipped||0};
+  });
+  localStorage.setItem(aiSearchCacheKey,JSON.stringify(saved));
+ }catch(e){}
+}
+function touchAiSearchCache(q){
+ if(!aiSearchCache[q])return;
+ aiSearchCache[q].at=Date.now();
+ saveAiSearchCache();
+}
 function setAiMode(on){
  aiMode=on;el('regularSeries').hidden=on;el('regularMovies').hidden=on;el('aiResults').hidden=!on;
  el('aiSearch').textContent=on?'Meer AI-resultaten':'AI-resultaten';el('aiMore').hidden=!on;
@@ -3671,6 +3704,7 @@ function stopAiSearch(){
 }
 function renderAiResults(q){
  var entry=aiSearchCache[q];if(!aiMode||!entry)return;
+ touchAiSearchCache(q);
  if(!aiRun){text(el('aiDebug'),entry.debug||'');el('aiDebug').hidden=!entry.debug;}
  el('aiResults').hidden=false;empty(el('aiResultList'));
  var items=sortItems(entry.items);
@@ -3747,10 +3781,11 @@ function startAiSearch(){
  var draft=el('query').value.replace(/^\s+|\s+$/g,'');
  if(draft&&draft!==searchQuery)submitSearch(draft);else finishLiveSearch();
  if(!searchQuery||current||aiRun)return;
- var q=searchQuery,previous=aiMode&&aiSearchCache[q],run={q:q,token:generation,requests:[],errors:[],logs:[],pending:0,backup:false};
+ var q=searchQuery,previous=aiSearchCache[q],run={q:q,token:generation,requests:[],errors:[],logs:[],pending:0,backup:false};
  if(!aiMode){
   ++generation;run.token=generation;cancelCatalogRequests();resetResultAvailability();text(el('status'),'');empty(el('aiResultList'));
-  delete aiSearchCache[q];setAiMode(true);syncResultsNav();
+  setAiMode(true);syncResultsNav();
+  if(previous){renderAiResults(q);return;}
  }
  aiRun=run;el('aiSearch').disabled=true;el('aiMore').disabled=true;
  el('aiDebug').hidden=false;text(el('aiDebug'),'');
@@ -3834,7 +3869,6 @@ function startAiSearch(){
       log(p.name+' · '+fresh.length+' nieuwe titels · '+corrected+' ID’s hersteld · '+skipped+' niet geïdentificeerd · winnaar');
       aiRun=null;
       run.requests.forEach(function(other){if(!other.done){other.done=true;log(other.provider.name+' · afgebroken: ander model was sneller');try{other.xhr.abort();}catch(e){}}});
-      var keys=Object.keys(aiSearchCache);if(!aiSearchCache[q]&&keys.length>=20)delete aiSearchCache[keys[0]];
       aiSearchCache[q]={at:Date.now(),items:existing.concat(fresh),provider:p.name,skipped:(previous?previous.skipped||0:0)+skipped,debug:run.logs.join('\n')};
       el('aiSearch').disabled=false;el('aiMore').disabled=false;renderAiResults(q);syncResultsNav();return;
      }
@@ -3872,7 +3906,7 @@ function showSearch(q,useCache,mode,expanded,restoreAi){
  empty(el('movies'));empty(el('series'));cineRefreshPage();
  if(restoreAi){
   setAiMode(true);empty(el('aiResultList'));text(el('status'),'');
-  if(aiSearchCache[q])renderAiResults(q);else text(el('aiSearchStatus'),'AI-resultaten niet meer in het geheugen. Zoek opnieuw met AI.');
+  if(aiSearchCache[q])renderAiResults(q);else text(el('aiSearchStatus'),'Geen AI-resultaten in de cache. Zoek opnieuw met AI.');
   return;
  }
  var cached=useCache&&searchCaches[q];
