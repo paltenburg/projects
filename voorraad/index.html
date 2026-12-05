@@ -41,4 +41,20 @@ function render(){const mode=$("sort").value;let rs=[...results].sort((a,b)=>mod
 $("sort").onchange=render;$("more").onclick=()=>{shown+=12;render()};
 function detail(r){let box=$("detailbody");box.replaceChildren(image(r),E("h2","",r.title),E("div","rating",rating(r)),E("p","", [r.source,r.time!==null?Math.round(r.time)+" minuten":null,r.servings?r.servings+" porties":null,r.protein!==null?r.protein+" g eiwit (bronwaarde)":null].filter(Boolean).join(" · ")));let a=E("a","","Bekijk origineel recept ↗");a.href=r.url;a.target="_blank";a.rel="noopener noreferrer";box.append(a,E("h3","","Ingrediënten"));let grid=E("div","ingredients");for(const i of r.ingredients){let l=E("label","ingredient"),cb=E("input");cb.type="checkbox";let img=E("img");img.alt="";img.loading="lazy";img.src="https://www.themealdb.com/images/ingredients/"+encodeURIComponent(i.name)+".png";img.onerror=()=>img.remove();let text=E("span","",i.name);text.append(E("small","",i.qty||"Hoeveelheid niet vermeld"));if(current?.queries.some(q=>has(i.name,q)))text.append(E("small","accent","In huis"));l.append(cb,img,text);grid.append(l)}box.append(grid,E("h3","","Bereiding"));let ol=E("ol","steps");for(const s of r.steps)ol.append(E("li","",s));box.append(ol);if(!r.steps.length)box.append(E("p","","Bereiding niet beschikbaar. Zie het originele recept."));$("detail").showModal();$("detail").scrollTop=0}
 $("close").onclick=()=>$("detail").close();$("clear").onclick=()=>{generation++;$("search").disabled=false;$("form").reset();$("pantry").value="";$("wish").value="";$("wish").oninput();chips();document.querySelectorAll("#suggestions .active").forEach(e=>e.classList.remove("active"));results=[];render();$("status").textContent="Vul ingrediënten of zoekwensen in om te beginnen."};
-</script></body></html>
+</script><!-- site-version: increment on each release, including changes to external assets -->
+<div id="site-build-version" style="position:relative;clear:both;text-align:center;padding:12px 8px;font:11px/1.5 system-ui,sans-serif;opacity:.65;color:inherit" aria-label="Versienummer">v1.0.0 · 05-12-2026</div>
+<script id="site-build-script">
+(function(){
+  var label=document.getElementById('site-build-version');
+  if(!label)return;
+  var nodes=document.querySelectorAll('script:not(#site-build-script),style,link[rel="stylesheet"]');
+  var h=2166136261;
+  for(var i=0;i<nodes.length;i++){
+    var s=nodes[i].getAttribute('src')||nodes[i].getAttribute('href')||nodes[i].textContent||'';
+    for(var j=0;j<s.length;j++){h^=s.charCodeAt(j);h=Math.imul(h,16777619);}
+  }
+  label.textContent+=' · build '+('00000000'+(h>>>0).toString(16)).slice(-8);
+  label.title='Versie van de geladen pagina; buildcode berekend uit de inline code en verwijzingen.';
+})();
+</script>
+</body></html>
