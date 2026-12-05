@@ -172,6 +172,11 @@ header .heading{flex:1;min-width:0}
 #title-button{display:block;font:inherit;line-height:inherit;text-align:left;letter-spacing:inherit;padding:0;border:0;border-radius:4px;background:transparent;overflow-wrap:anywhere;max-width:100%}
 #title-button:hover{background:var(--hover)}
 #title-input{display:block;font:inherit;line-height:inherit;letter-spacing:inherit;width:100%;padding:0 3px;border:0;border-radius:4px;background:var(--panel)}
+#undo-toast{position:fixed;z-index:10001;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);box-shadow:0 4px 20px #0003;font-size:13px}
+#undo-message{min-width:0}
+#undo-delete{border:0;background:var(--hover);color:var(--accent);font-weight:600;white-space:nowrap;padding:7px 10px}
+#undo-dismiss{border:0;background:transparent;color:var(--muted);font-size:21px;padding:0 5px}
+@media(max-width:420px){#undo-toast{gap:6px;padding:8px}#undo-delete{padding:7px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -185,7 +190,7 @@ header .heading{flex:1;min-width:0}
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
-<p class="build">v1.5.3 · 05-12-2026 13:59 CET</p>
+<p class="build">v1.5.4 · 05-12-2026 14:05 CET</p>
 </main>
 <main id="app" hidden>
 <header><div class="heading"><h1><button id="title-button" type="button" title="Lijsttitel wijzigen">Ontwikkelpunten</button><input id="title-input" aria-label="Lijsttitel" maxlength="120" autocomplete="off" hidden></h1><p class="muted">Eén gezamenlijke lijst. Sleep de punten in de gewenste volgorde.</p></div><button id="logout" type="button">Lijst sluiten</button></header>
@@ -206,6 +211,7 @@ header .heading{flex:1;min-width:0}
 <button id="exit-preview" type="button" style="margin-top:8px">Testmodus verlaten</button></div>
 <div class="meta"><span id="count"></span><span id="status" role="status" aria-live="polite"></span></div>
 <p id="notice" role="status" hidden></p>
+<div id="undo-toast" hidden><span id="undo-message" role="status" aria-live="polite"></span><button id="undo-delete" type="button">Ongedaan maken</button><button id="undo-dismiss" type="button" aria-label="Melding sluiten" title="Melding sluiten">×</button></div>
 <section id="bulk-panel" hidden>
 <p class="hint">De volledige lijst, ook als je hiervoor op een collega filterde. Eén punt per regel, met een lege regel ertussen. Eindig met <code> - Naam, Naam</code> of <code> - </code> voor een niet-toegewezen punt.</p>
 <textarea id="bulk-text" aria-label="Alle ontwikkelpunten als tekst" spellcheck="false"></textarea>
@@ -218,7 +224,7 @@ header .heading{flex:1;min-width:0}
 <div id="draft-recovery" hidden></div>
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Versleep via het handvat, of gebruik ↑ / ↓. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
-<p class="build">v1.5.3 · 05-12-2026 13:59 CET</p>
+<p class="build">v1.5.4 · 05-12-2026 14:05 CET</p>
 </main>
 <dialog id="team-dialog">
 <h2>Collega's beheren</h2>
@@ -245,6 +251,7 @@ const el=id=>document.getElementById(id);
 const list=el('items'), input=el('new-item');
 let token=null,state=null,busy=false,drag=null,editing=null,addDraft=null,filter=null;
 const drafts=new Map();
+const deletedTasks=[];
 let documentView=false;
 let bulk=null,openAssignment=null,preview=null,pendingCreateCode=null;
 let polling=false,operationEpoch=0,titleEditing=false,titleBlocked=false;
@@ -271,6 +278,8 @@ function setBusy(value){
   el('exit-preview').disabled=value;
   el('title-button').disabled=value||!!bulk;
   el('title-input').readOnly=value;
+  el('undo-delete').disabled=value||!writable()||!!bulk;
+  el('undo-dismiss').disabled=value;
   for(const button of document.querySelectorAll('#team-list button,.assignment input,.handle,.remove,#draft-recovery button'))button.disabled=value||!writable()||!!bulk;
   for(const button of el('filters').querySelectorAll('button'))button.disabled=value||!!drag||!!bulk;
   for(const field of list.querySelectorAll('.item-text'))field.readOnly=value||!writable()||!!bulk;
@@ -355,6 +364,7 @@ el('share-link').addEventListener('click',async()=>{
   catch{prompt('Kopieer deze deellink:',url);}
 });
 function lock(message=''){
+  clearDeleteHistory();
   forget();token=null;state=null;drag=null;editing=null;filter=null;openAssignment=null;titleEditing=false;titleBlocked=false;
   titleEpoch++;mantleTitle=null;titleBaseline=null;
   el('title-input').hidden=true;el('title-button').hidden=false;el('title-input').value='';el('title-button').textContent=TITLE_DEFAULT;document.title=TITLE_DEFAULT;
@@ -450,7 +460,7 @@ el('exit-preview').addEventListener('click',()=>{
   if(!preview||busy||drag||editing)return;
   if(!confirm('Testkopie en niet-opgeslagen wijzigingen verwerpen? De centrale lijst wordt niet gewijzigd.'))return;
   const original=preview.server;
-  preview=null;bulk=null;drafts.clear();openAssignment=null;
+  clearDeleteHistory();preview=null;bulk=null;drafts.clear();openAssignment=null;
   el('bulk-text').value='';el('bulk-server').value='';el('bulk-error').textContent='';
   el('bulk-conflict').hidden=true;el('bulk-rebase').hidden=true;
   for(const id of ['team-dialog','transfer-dialog'])if(el(id).open)el(id).close();
@@ -626,6 +636,52 @@ function fit(field){
   field.style.height='auto';
   field.style.height=Math.max(36,field.scrollHeight)+'px';
 }
+function renderDeleteHistory(){
+  el('undo-toast').hidden=deletedTasks.length===0;
+  const message=deletedTasks.length===1?'Punt verwijderd.':deletedTasks.length+' punten verwijderd.';
+  if(el('undo-message').textContent!==message)el('undo-message').textContent=message;
+  el('undo-delete').disabled=busy||!writable()||!!bulk;
+}
+function clearDeleteHistory(){deletedTasks.length=0;renderDeleteHistory();}
+function restoreDeletedItem(items,entry,colleagues){
+  // Never replace another person's changes. Restore between surviving neighbours.
+  if(items.some(x=>x.id===entry.item.id))return items;
+  const out=[...items],people=new Set(colleagues.map(p=>p.id));
+  const restored={...entry.item,assignees:assignees(entry.item).filter(id=>people.has(id))};
+  const next=out.findIndex(x=>x.id===entry.nextId);
+  const previous=out.findIndex(x=>x.id===entry.previousId);
+  const index=next>=0?next:previous>=0?previous+1:Math.min(entry.index,out.length);
+  out.splice(index,0,restored);return out;
+}
+async function deleteTask(id){
+  if(busy||drag||editing||titleEditing||bulk||!writable())return;
+  const index=state.items.findIndex(x=>x.id===id);
+  if(index<0)return;
+  const item=state.items[index];
+  const entry={item:{...item,assignees:[...assignees(item)]},index,previousId:state.items[index-1]?.id,nextId:state.items[index+1]?.id,draft:drafts.get(id),token,preview:!!preview};
+  const result=await save(state.items.filter(x=>x.id!==id));
+  if(!result.ok||!state||token!==entry.token)return;
+  entry.preview=!!preview;
+  drafts.delete(id);renderDrafts();
+  deletedTasks.push(entry);
+  renderDeleteHistory();
+}
+async function undoDelete(){
+  if(busy||drag||editing||titleEditing||bulk||!writable()||!deletedTasks.length)return;
+  const entry=deletedTasks[deletedTasks.length-1];
+  if(entry.token!==token||entry.preview!==!!preview){clearDeleteHistory();return;}
+  if(state.items.some(x=>x.id===entry.item.id)){
+    deletedTasks.pop();renderDeleteHistory();notice('Dit punt staat al in de lijst.','ok');return;
+  }
+  const result=await save(restoreDeletedItem(state.items,entry,state.colleagues));
+  if(!result.ok||!state||token!==entry.token)return;
+  deletedTasks.pop();
+  if(entry.draft){drafts.set(entry.item.id,entry.draft);render();}
+  renderDeleteHistory();
+  notice('Punt hersteld.','ok');
+}
+el('undo-delete').addEventListener('click',undoDelete);
+el('undo-dismiss').addEventListener('click',()=>{if(!busy)clearDeleteHistory();});
 function render(){
   list.replaceChildren();
   if(!state)return;
@@ -663,11 +719,7 @@ function render(){
     const remove=document.createElement('button');remove.type='button';remove.className='remove';remove.textContent='×';remove.title='Verwijderen';remove.setAttribute('aria-label','Verwijder ontwikkelpunt');
     handle.addEventListener('pointerdown',e=>startDrag(e,row));
     handle.addEventListener('keydown',e=>keyboardMove(e,row));
-    remove.addEventListener('click',async()=>{
-      if(busy||drag||editing)return;
-      if(!confirm('Dit ontwikkelpunt verwijderen?'))return;
-      await save(state.items.filter(x=>x.id!==item.id));
-    });
+    remove.addEventListener('click',()=>deleteTask(item.id));
     const assignment=document.createElement('details');assignment.className='assignment';
     const summary=document.createElement('summary');summary.title='Collega’s toewijzen';
     const assigned=assignees(item);
@@ -1017,6 +1069,7 @@ function updateBulkView(){
   el('document-add').hidden=!documentView||!!bulk;
   el('document-sheet').hidden=!!bulk;
   el('bulk-panel').hidden=!bulk;
+  renderDeleteHistory();
   el('bulk-toggle').setAttribute('aria-pressed',String(!!bulk));
   el('cards-toggle').setAttribute('aria-pressed',String(!bulk&&!documentView));
   el('document-toggle').setAttribute('aria-pressed',String(!bulk&&documentView));
