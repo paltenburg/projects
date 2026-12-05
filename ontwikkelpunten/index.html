@@ -177,6 +177,45 @@ header .heading{flex:1;min-width:0}
 #undo-delete{border:0;background:var(--hover);color:var(--accent);font-weight:600;white-space:nowrap;padding:7px 10px}
 #undo-dismiss{border:0;background:transparent;color:var(--muted);font-size:21px;padding:0 5px}
 @media(max-width:420px){#undo-toast{gap:6px;padding:8px}#undo-delete{padding:7px;font-size:12px}}
+/* Compact header, shared left/right alignment across views. */
+#app header{align-items:center;margin:0 0 16px;gap:12px}
+#app header h1{margin:0}
+#list-menu{position:relative;flex:none}
+#list-menu>summary{list-style:none;cursor:pointer;display:grid;place-items:center;width:40px;height:36px;border:0;border-radius:6px;color:var(--muted);font-size:26px;line-height:1}
+#list-menu>summary::-webkit-details-marker{display:none}
+#list-menu>summary:hover,#list-menu[open]>summary{background:var(--hover)}
+#menu-panel{position:absolute;z-index:20;right:0;top:calc(100% + 6px);width:248px;max-width:calc(100vw - 32px);padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px #0002}
+.menu-label{font-size:11px;color:var(--muted);padding:2px 6px 5px}
+#menu-panel #view-switch{display:flex;margin:0 0 8px;justify-content:space-between}
+#menu-panel #view-switch button{flex:1;padding:6px 5px;font-size:12px}
+.menu-actions{display:grid;gap:2px;border-top:1px solid var(--line);padding-top:6px}
+.menu-actions button,.menu-actions #new-list{display:block;width:100%;text-align:left;background:transparent;border:0;padding:8px 7px;font-size:13px;border-radius:5px}
+.menu-actions button:hover,.menu-actions #new-list:hover{background:var(--hover)}
+#menu-panel #logout{color:var(--muted)}
+#list-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;min-height:32px}
+#list-controls #filters{margin:0;min-width:0;flex:0 1 auto}
+#colleague-filter{font-size:13px;border:0;background:var(--panel);padding:6px 10px;max-width:min(220px,48vw);border-radius:6px}
+#list-controls .meta{margin:0;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px 10px;flex:1;min-width:0;font-size:11px}
+#presence{color:var(--muted);white-space:nowrap}
+#presence::before{content:'';display:inline-block;background:var(--success);width:7px;height:7px;border-radius:50%;margin-right:5px}
+#add-form-home:empty{display:none}
+#app #add-form-home #add-form{margin:0 0 12px}
+#app #document-sheet.document-view{padding:16px 14px 18px;min-height:110px}
+#document-add #add-form,li.document-row{grid-template-columns:24px 24px minmax(0,1fr) 132px 25px;gap:6px}
+#document-add #new-item{font-size:16px}
+#document-add #add-form{margin-bottom:5px;align-items:start}
+#document-add #add{grid-column:4 / 6;align-self:center}
+#app>.hint{font-size:11px;margin-top:12px}
+@media(max-width:520px){
+  #app header{margin-bottom:12px}
+  #app #document-sheet.document-view{padding:10px 5px 12px}
+  #list-controls{gap:6px;margin-bottom:8px}
+  #list-controls .meta{font-size:10px;gap:2px 6px}
+  #colleague-filter{font-size:12px;padding:5px 6px}
+  #document-add #add-form,li.document-row{grid-template-columns:24px 18px minmax(0,1fr) 25px;column-gap:4px;row-gap:0}
+  #document-add #new-item{font-size:15px}
+  #document-add #add{grid-column:3;grid-row:2;justify-self:start}
+}
 </style>
 </head>
 <body>
@@ -190,26 +229,31 @@ header .heading{flex:1;min-width:0}
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
-<p class="build">v1.5.4 · 05-12-2026 14:05 CET</p>
+<p class="build">v1.5.5 · 05-12-2026 14:10 CET</p>
 </main>
 <main id="app" hidden>
-<header><div class="heading"><h1><button id="title-button" type="button" title="Lijsttitel wijzigen">Ontwikkelpunten</button><input id="title-input" aria-label="Lijsttitel" maxlength="120" autocomplete="off" hidden></h1><p class="muted">Eén gezamenlijke lijst. Sleep de punten in de gewenste volgorde.</p></div><button id="logout" type="button">Lijst sluiten</button></header>
+<header><div class="heading"><h1><button id="title-button" type="button" title="Lijsttitel wijzigen">Ontwikkelpunten</button><input id="title-input" aria-label="Lijsttitel" maxlength="120" autocomplete="off" hidden></h1></div>
+<details id="list-menu"><summary title="Lijstopties" aria-label="Lijstopties">⋯</summary>
+<div id="menu-panel">
+<p class="menu-label">Weergave</p>
+<nav id="view-switch" aria-label="Weergave">
+  <button id="cards-toggle" type="button" aria-pressed="false">Kaarten</button>
+  <button id="document-toggle" type="button" aria-pressed="true">Document</button>
+  <button id="bulk-toggle" type="button" aria-pressed="false">Tekst</button>
+</nav>
+<div class="menu-actions"><button id="share-link" type="button">Deellink kopiëren</button><a id="new-list" href="./" target="_blank" rel="noopener noreferrer">Nieuwe lijst</a><button id="manage-team" type="button">Collega's beheren</button><button id="transfer" type="button">Importeren / exporteren</button><button id="logout" type="button">Lijst sluiten</button></div>
+</div></details></header>
 <div id="add-form-home"><form id="add-form">
 <input id="new-item" aria-label="Nieuw ontwikkelpunt" placeholder="Nieuw ontwikkelpunt…" maxlength="4000" required autocomplete="off">
 <button id="add" class="primary" type="submit">Toevoegen</button>
 </form></div>
-<div class="toolbar"><button id="share-link" type="button">Deellink kopiëren</button><a id="new-list" href="./" target="_blank" rel="noopener noreferrer">Nieuwe lijst</a><button id="manage-team" type="button">Collega's beheren</button><button id="transfer" type="button">Importeren / exporteren</button></div>
-<nav id="view-switch" aria-label="Weergave">
-  <button id="cards-toggle" type="button" aria-pressed="true">Kaarten</button>
-  <button id="document-toggle" type="button" aria-pressed="false">Document</button>
-  <button id="bulk-toggle" type="button" aria-pressed="false">Tekst</button>
-</nav>
-<nav id="filters" aria-label="Filter op collega"></nav>
+
+<div id="list-controls"><nav id="filters" aria-label="Filter op collega"></nav><div class="meta"><span id="count" hidden></span><span id="presence" hidden role="status" aria-live="polite"></span><span id="status" role="status" aria-live="polite"></span></div></div>
 <p id="upgrade" hidden></p>
 <div id="preview-banner" hidden style="border:1px solid var(--line);border-radius:8px;padding:12px;margin:12px 0">
 <p><strong>Lokale testmodus — niet centraal opgeslagen.</strong></p><p class="muted">Je werkt in een tijdelijke kopie. Ook meerdere collega's kunnen worden getest. Kopieer de tekst of maak een export om deze te bewaren.</p>
 <button id="exit-preview" type="button" style="margin-top:8px">Testmodus verlaten</button></div>
-<div class="meta"><span id="count"></span><span id="status" role="status" aria-live="polite"></span></div>
+
 <p id="notice" role="status" hidden></p>
 <div id="undo-toast" hidden><span id="undo-message" role="status" aria-live="polite"></span><button id="undo-delete" type="button">Ongedaan maken</button><button id="undo-dismiss" type="button" aria-label="Melding sluiten" title="Melding sluiten">×</button></div>
 <section id="bulk-panel" hidden>
@@ -217,14 +261,14 @@ header .heading{flex:1;min-width:0}
 <textarea id="bulk-text" aria-label="Alle ontwikkelpunten als tekst" spellcheck="false"></textarea>
 <p id="bulk-error" role="status"></p>
 <div id="bulk-conflict" hidden><p>Actuele serverlijst (alleen lezen):</p><textarea id="bulk-server" readonly aria-label="Actuele serverlijst"></textarea></div>
-<div id="bulk-actions"><button id="bulk-copy" type="button">Kopiëren</button><button id="bulk-cancel" type="button">Annuleren</button><button id="bulk-rebase" type="button" hidden>Mijn tekst bewust opslaan</button></div>
+<div id="bulk-actions"><button id="bulk-save" type="button" class="primary">Opslaan</button><button id="bulk-copy" type="button">Kopiëren</button><button id="bulk-cancel" type="button">Annuleren</button><button id="bulk-rebase" type="button" hidden>Mijn tekst bewust opslaan</button></div>
 </section>
 <div id="document-sheet"><div id="document-add" hidden></div><ol id="items" aria-label="Ontwikkelpunten in prioriteitsvolgorde"></ol></div>
 <p id="empty" class="empty" hidden>Nog geen ontwikkelpunten.</p>
 <div id="draft-recovery" hidden></div>
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Versleep via het handvat, of gebruik ↑ / ↓. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
-<p class="build">v1.5.4 · 05-12-2026 14:05 CET</p>
+<p class="build">v1.5.5 · 05-12-2026 14:10 CET</p>
 </main>
 <dialog id="team-dialog">
 <h2>Collega's beheren</h2>
@@ -252,7 +296,7 @@ const list=el('items'), input=el('new-item');
 let token=null,state=null,busy=false,drag=null,editing=null,addDraft=null,filter=null;
 const drafts=new Map();
 const deletedTasks=[];
-let documentView=false;
+let documentView=true;
 let bulk=null,openAssignment=null,preview=null,pendingCreateCode=null;
 let polling=false,operationEpoch=0,titleEditing=false,titleBlocked=false;
 let mantleTitle=null,titleEpoch=0,titleReading=false,titleWriting=false,titleBaseline=null;
@@ -281,7 +325,8 @@ function setBusy(value){
   el('undo-delete').disabled=value||!writable()||!!bulk;
   el('undo-dismiss').disabled=value;
   for(const button of document.querySelectorAll('#team-list button,.assignment input,.handle,.remove,#draft-recovery button'))button.disabled=value||!writable()||!!bulk;
-  for(const button of el('filters').querySelectorAll('button'))button.disabled=value||!!drag||!!bulk;
+  for(const control of el('filters').querySelectorAll('select'))control.disabled=value||!!drag||!!bulk;
+  el('bulk-save').disabled=value||!writable();
   for(const field of list.querySelectorAll('.item-text'))field.readOnly=value||!writable()||!!bulk;
 }
 function validated(data){
@@ -335,7 +380,8 @@ function showApp(data,remember=true){
   el('code').value='';el('login').hidden=true;el('app').hidden=false;
   titleEpoch++;mantleTitle=null;titleEditing=false;titleBlocked=false;titleBaseline=null;
   el('title-input').hidden=true;el('title-button').hidden=false;
-  state=null;showState(data);notice();refreshMantleTitle();
+  state=null;documentView=true;bulk=null;el('list-menu').open=false;
+  updateBulkView();showState(data);notice();refreshMantleTitle();startPresence();
 }
 async function createList(){
   if(busy)return;
@@ -365,6 +411,7 @@ el('share-link').addEventListener('click',async()=>{
 });
 function lock(message=''){
   clearDeleteHistory();
+  stopPresence();el('list-menu').open=false;
   forget();token=null;state=null;drag=null;editing=null;filter=null;openAssignment=null;titleEditing=false;titleBlocked=false;
   titleEpoch++;mantleTitle=null;titleBaseline=null;
   el('title-input').hidden=true;el('title-button').hidden=false;el('title-input').value='';el('title-button').textContent=TITLE_DEFAULT;document.title=TITLE_DEFAULT;
@@ -603,6 +650,64 @@ el('title-input').addEventListener('keydown',e=>{
 });
 setInterval(refreshMantleTitle,TITLE_INTERVAL);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshMantleTitle();});
+// Presence: anonymous tab heartbeats, separate from tasks and title data.
+let presenceEpoch=0,presenceSession=null,presenceURL=null,presenceBusy=false,presenceLast=0,presenceSweep=0;
+const PRESENCE_INTERVAL=60000,PRESENCE_BUCKET=60000,PRESENCE_MAX_AGE=3;
+function paintPresence(count){
+  const node=el('presence');const value=count===1?'1 ander actief':count+' anderen actief';
+  node.hidden=!count;if(count&&node.textContent!==value)node.textContent=value;
+}
+function stopPresence(){
+  presenceEpoch++;presenceSession=null;presenceURL=null;presenceLast=0;presenceSweep=0;paintPresence(0);
+}
+function startPresence(){
+  stopPresence();presenceSession=crypto.randomUUID().replaceAll('-','');refreshPresence(true);
+}
+function summarizePresence(data,session,bucket){
+  const others=new Set(),stale={};
+  if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Ongeldige aanwezigheid');
+  for(const [key,value] of Object.entries(data)){
+    const match=/^s_([a-f0-9]{32})_(\d{6,12})$/.exec(key);
+    if(!match||typeof value!=='number'||!Number.isFinite(value)||value<1)continue;
+    const age=bucket-Number(match[2]);
+    if(age>=-1&&age<PRESENCE_MAX_AGE&&match[1]!==session)others.add(match[1]);
+    else if(age>10)stale[key]=null;
+  }
+  return {count:others.size,stale};
+}
+async function refreshPresence(force=false){
+  if(!state||!token||!presenceSession||presenceBusy||document.hidden||preview)return;
+  const now=Date.now();
+  if(!force&&now-presenceLast<PRESENCE_INTERVAL-1000)return;
+  if(force&&presenceLast&&now-presenceLast<15000)return;
+  const session=presenceSession,epoch=presenceEpoch,code=token;
+  presenceBusy=true;presenceLast=now;
+  try{
+    if(!presenceURL){
+      const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('ontwikkelpunten/presence/v1:'+code));
+      if(epoch!==presenceEpoch)return;
+      presenceURL='https://mantledb.sh/v2/ontwikkelpunten-presence-'+bytesHex(hash).slice(0,32)+'/sessions';
+    }
+    const url=presenceURL,bucket=Math.floor(now/PRESENCE_BUCKET);
+    const opts={credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)};
+    // Increment creates the entry if absent and never replaces other sessions.
+    const increment=await fetch(url.replace('/v2/','/v2/increment/'),{...opts,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:'s_'+session+'_'+bucket,by:1})});
+    if(!increment.ok)throw Error('Aanwezigheid HTTP '+increment.status);
+    const res=await fetch(url+'?_='+now,{...opts,cache:'no-store'});
+    if(!res.ok)throw Error('Aanwezigheid HTTP '+res.status);
+    const result=summarizePresence(await res.json(),session,bucket);
+    if(epoch!==presenceEpoch||session!==presenceSession)return;
+    paintPresence(result.count);
+    if(now-presenceSweep>300000&&Object.keys(result.stale).length){
+      presenceSweep=now;
+      // Only remove old time buckets; a fresh heartbeat always uses a new key.
+      await fetch(url,{...opts,method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(result.stale)});
+    }
+  }catch(e){if(epoch===presenceEpoch)paintPresence(0);}
+  finally{presenceBusy=false;}
+}
+setInterval(()=>refreshPresence(),PRESENCE_INTERVAL);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPresence(true);else paintPresence(0);});
 function oldItems(){
   try{
     if(localStorage.getItem(MIGRATED))return [];
@@ -618,19 +723,22 @@ function matchesFilter(item,selected=filter){
 }
 function renderFilters(){
   if(filter!==null&&filter!==''&&!state.colleagues.some(p=>p.id===filter))filter=null;
-  const target=el('filters');target.replaceChildren();
+  const target=el('filters');
   const options=[{id:null,name:'Iedereen'},{id:'',name:'Niet toegewezen'},...state.colleagues];
-  for(const p of options){
-    const button=document.createElement('button');button.type='button';
-    button.textContent=p.name+' ('+state.items.filter(x=>matchesFilter(x,p.id)).length+')';
-    button.setAttribute('aria-pressed',String(filter===p.id));
-    button.disabled=busy||!!drag||!!bulk;
-    button.addEventListener('click',()=>{
-      if(busy||drag||editing||bulk)return;
-      filter=p.id;render();setBusy(false);
-    });
-    target.append(button);
-  }
+  const select=document.createElement('select');select.id='colleague-filter';select.setAttribute('aria-label','Filter op collega');
+  options.forEach((p,index)=>{
+    const option=document.createElement('option');option.value=String(index);
+    option.textContent=p.name+' ('+state.items.filter(x=>matchesFilter(x,p.id)).length+')';
+    option.selected=filter===p.id;select.append(option);
+  });
+  select.disabled=busy||!!drag||!!bulk;
+  select.addEventListener('change',()=>{
+    if(busy||drag||editing||titleEditing||bulk){select.selectedIndex=options.findIndex(p=>p.id===filter);return;}
+    const choice=options[select.selectedIndex];if(!choice)return;
+    filter=choice.id;render();setBusy(false);
+    el('colleague-filter')?.focus({preventScroll:true});
+  });
+  target.replaceChildren(select);
 }
 function fit(field){
   field.style.height='auto';
@@ -1137,6 +1245,7 @@ async function chooseStructuredView(asDocument){
 el('cards-toggle').addEventListener('click',()=>chooseStructuredView(false));
 el('document-toggle').addEventListener('click',()=>chooseStructuredView(true));
 el('bulk-toggle').addEventListener('click',()=>{if(bulk)finishBulk();else openBulk();});
+el('bulk-save').addEventListener('click',()=>finishBulk());
 el('bulk-rebase').addEventListener('click',()=>finishBulk(true));
 el('bulk-cancel').addEventListener('click',()=>{if(!busy&&(!bulkDirty()||confirm('Niet-opgeslagen tekstwijzigingen verwerpen?')))closeBulk();});
 el('bulk-copy').addEventListener('click',async()=>{
@@ -1144,7 +1253,12 @@ el('bulk-copy').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(field.value);el('bulk-error').textContent='Gekopieerd.';}
   catch{field.select();el('bulk-error').textContent='Gebruik Ctrl+C om de tekst te kopiëren.';}
 });
+el('menu-panel').addEventListener('click',e=>{
+  if(e.target.closest('button,a'))el('list-menu').open=false;
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&el('list-menu').open){el('list-menu').open=false;el('list-menu').querySelector('summary').focus();}});
 document.addEventListener('click',e=>{
+  if(!e.target.closest('#list-menu'))el('list-menu').open=false;
   if(!e.target.closest('.assignment')){openAssignment=null;for(const d of list.querySelectorAll('details.assignment[open]'))d.open=false;}
 });
 window.addEventListener('resize',()=>list.querySelectorAll('.item-text').forEach(fit));
