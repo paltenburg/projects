@@ -242,13 +242,13 @@ header .heading{flex:1;min-width:0}
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
-<p class="build">v1.5.6 · 05-12-2026 14:14 CET</p>
+<p class="build">v1.6.0 · 05-12-2026 14:57 CET</p>
 </main>
 <main id="app" hidden>
 <header><div class="heading"><h1><button id="title-button" type="button" title="Lijsttitel wijzigen">Ontwikkelpunten</button><input id="title-input" aria-label="Lijsttitel" maxlength="120" autocomplete="off" hidden></h1></div>
 <details id="list-menu"><summary title="Lijstopties" aria-label="Lijstopties">⋯</summary>
 <div id="menu-panel">
-<div class="menu-actions"><button id="cards-toggle" type="button" aria-pressed="false">Kaartenweergave</button><button id="share-link" type="button">Deellink kopiëren</button><a id="new-list" href="./" target="_blank" rel="noopener noreferrer">Nieuwe lijst</a><button id="manage-team" type="button">Collega's beheren</button><button id="transfer" type="button">Importeren / exporteren</button><button id="logout" type="button">Lijst sluiten</button></div>
+<div class="menu-actions"><button id="cards-toggle" type="button" aria-pressed="false">Kaartenweergave</button><button id="share-link" type="button">Deellink kopiëren</button><button id="rotate-code" type="button">Deellink vernieuwen</button><a id="new-list" href="./" target="_blank" rel="noopener noreferrer">Nieuwe lijst</a><button id="manage-team" type="button">Collega's beheren</button><button id="transfer" type="button">Importeren / exporteren</button><button id="logout" type="button">Lijst sluiten</button></div>
 </div></details></header>
 <div id="add-form-home"><form id="add-form">
 <input id="new-item" aria-label="Nieuw ontwikkelpunt" placeholder="Nieuw ontwikkelpunt…" maxlength="4000" required autocomplete="off">
@@ -278,7 +278,7 @@ header .heading{flex:1;min-width:0}
 <div id="draft-recovery" hidden></div>
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Versleep via het handvat, of gebruik ↑ / ↓. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
-<p class="build">v1.5.6 · 05-12-2026 14:14 CET</p>
+<p class="build">v1.6.0 · 05-12-2026 14:57 CET</p>
 </main>
 <dialog id="team-dialog">
 <h2>Collega's beheren</h2>
@@ -299,6 +299,8 @@ header .heading{flex:1;min-width:0}
 'use strict';
 const API='https://ontwikkelpunten-api.paltenburg.workers.dev/items';
 const AUTH='paltenburg.projects.ontwikkelpunten.worker.access.v1';
+const SESSION=AUTH+'.tab.v2';
+let rotationPending=null;
 const LEGACY='paltenburg.projects.ontwikkelpunten.v1';
 const MIGRATED=LEGACY+'.imported';
 const el=id=>document.getElementById(id);
@@ -315,7 +317,7 @@ const TITLE_DEFAULT='Ontwikkelpunten';
 function status(text,kind=''){const node=el('status');if(node.textContent!==text)node.textContent=text;if(node.dataset.kind!==kind)node.dataset.kind=kind;}
 function notice(text='',kind='error'){const n=el('notice');n.textContent=text;n.dataset.kind=kind;n.hidden=!text;}
 function loginStatus(text){el('login-status').textContent=text;}
-function writable(){return !!state&&(state.apiVersion===undefined||state.apiVersion===2||state.apiVersion===3);}
+function writable(){return !rotationPending&&!!state&&(state.apiVersion===undefined||state.apiVersion===2||state.apiVersion===3);}
 function serverVersion(){return state?.apiVersion??1;}
 function assignees(item){return Array.isArray(item.assignees)?item.assignees:item.assignee==null?[]:[item.assignee];}
 function setBusy(value){
@@ -323,14 +325,17 @@ function setBusy(value){
   busy=value;
   for(const id of ['unlock','logout','close-team','close-transfer','create-list','last-list','share-link'])el(id).disabled=value;
   for(const id of ['add','import','manage-team','add-person','import-text'])el(id).disabled=value||!writable()||!!bulk;
-  el('transfer').disabled=value||!!bulk;
+  el('transfer').disabled=value||!!bulk||!!rotationPending;
+  el('share-link').disabled=value||!!rotationPending;
+  el('rotate-code').disabled=value||!state||!!preview||!!bulk||state.rotateCode!==true;
+  el('logout').disabled=value||!!rotationPending;
   el('bulk-toggle').disabled=value||!writable();
   el('cards-toggle').disabled=value;
   el('document-toggle').disabled=value;
   for(const id of ['bulk-cancel','bulk-rebase','bulk-copy'])el(id).disabled=value;
   el('bulk-text').readOnly=value||!writable();
   el('exit-preview').disabled=value;
-  el('title-button').disabled=value||!!bulk;
+  el('title-button').disabled=value||!!bulk||!!rotationPending;
   el('title-input').readOnly=value;
   el('undo-delete').disabled=value||!writable()||!!bulk;
   el('undo-dismiss').disabled=value;
@@ -363,13 +368,13 @@ function encodeWrite(version,revision,items,colleagues){
   }
   throw Error('Onbekende API-versie');
 }
-async function request(items,colleagues,title=state?.title){
+async function request(items,colleagues,title=state?.title,accessCode=token){
   const writing=items!==undefined;
   if(preview)throw Error('Geen serververkeer in testmodus.');
   const payload=writing?encodeWrite(serverVersion(),state.revision,items,colleagues):null;
   if(writing&&state.listTitle===true)payload.title=title;
   const res=await fetch(API,{method:writing?'PUT':'GET',cache:'no-store',credentials:'omit',
-    headers:{Authorization:'Bearer '+token,...(writing?{'Content-Type':'application/json'}:{})},
+    headers:{Authorization:'Bearer '+accessCode,...(writing?{'Content-Type':'application/json'}:{})},
     ...(writing?{body:JSON.stringify(payload)}:{}),
     signal:AbortSignal.timeout(12000)});
   if(res.status===401){const err=Error('Onjuiste toegangscode.');err.code=401;throw err;}
@@ -378,20 +383,52 @@ async function request(items,colleagues,title=state?.title){
   if(!res.ok)throw Error('Serverfout ('+res.status+').');
   return validated(await res.json());
 }
-function forget(){try{if(localStorage.getItem(AUTH)===token)localStorage.removeItem(AUTH)}catch{}}
-function rememberedCode(){try{const code=localStorage.getItem(AUTH);return /^[0-9a-f]{64}$/i.test(code??'')?code:null;}catch{return null;}}
+function validCode(value){return typeof value==='string'&&/^[0-9a-f]{64}$/i.test(value);}
+function sessionRecord(){
+  try{
+    const record=JSON.parse(sessionStorage.getItem(SESSION)||'null');
+    if(!record||!validCode(record.code)||typeof record.marker!=='string')return null;
+    if(record.pending&&!validCode(record.pending))return null;
+    return record;
+  }catch{return null;}
+}
+function removePersistentCode(){try{localStorage.removeItem(AUTH);}catch{}}
+function migratePreviousCode(){
+  try{
+    const previous=localStorage.getItem(AUTH);
+    if(validCode(previous)&&!sessionRecord())sessionStorage.setItem(SESSION,JSON.stringify({code:previous,marker:'previous',pending:null}));
+  }catch{}finally{removePersistentCode();}
+}
+function forget(){
+  const record=sessionRecord();
+  if(record?.code===token)try{sessionStorage.removeItem(SESSION);}catch{}
+  removePersistentCode();rotationPending=null;
+}
+function rememberedCode(){return sessionRecord()?.code??null;}
 function showPreviousButton(){el('last-list').hidden=!rememberedCode();}
-function shareURL(value){const url=new URL(location.href);url.searchParams.delete('code');url.hash='code='+value;return url.toString();}
-function setListURL(value){try{history.replaceState(history.state,'',shareURL(value));}catch{}}
-function clearListURL(){const url=new URL(location.href);url.searchParams.delete('code');url.hash='';try{history.replaceState(history.state,'',url.pathname+url.search);}catch{}}
-function showApp(data,remember=true){
-  if(remember){try{localStorage.setItem(AUTH,token)}catch{}}
-  setListURL(token);
+function shareURL(value){const url=new URL(location.pathname,location.origin);url.hash='code='+value;return url.toString();}
+function clearListURL(){try{history.replaceState(null,'',location.pathname);}catch{}}
+function saveSession(code,pending=null){
+  try{
+    const marker=crypto.randomUUID();
+    const record={code,marker,pending};
+    sessionStorage.setItem(SESSION,JSON.stringify(record));
+    history.replaceState({opSession:marker},'',location.pathname);
+    removePersistentCode();
+    return true;
+  }catch{clearListURL();return false;}
+}
+function showApp(data,pending=null){
+  rotationPending=pending;
+  const remembered=saveSession(token,pending);
   el('code').value='';el('login').hidden=true;el('app').hidden=false;
   titleEpoch++;mantleTitle=null;titleEditing=false;titleBlocked=false;titleBaseline=null;
   el('title-input').hidden=true;el('title-button').hidden=false;
   state=null;documentView=true;bulk=null;el('list-menu').open=false;
-  updateBulkView();showState(data);notice();refreshMantleTitle();startPresence();
+  updateBulkView();showState(data);notice();
+  if(pending)notice('Codewijziging nog niet bevestigd. Kies Deellink vernieuwen om deze af te ronden.');
+  else if(!remembered)notice('Sessieopslag niet beschikbaar. Kopieer de deellink voordat je de pagina herlaadt.');
+  refreshMantleTitle();startPresence();
 }
 async function createList(){
   if(busy)return;
@@ -402,19 +439,20 @@ async function createList(){
       headers:{Authorization:'Bearer '+pendingCreateCode},signal:AbortSignal.timeout(12000)});
     if(res.status===404||res.status===405)throw Error('Werk de Cloudflare Worker bij om nieuwe lijsten te maken. Een bestaande lijst kan nog via de oude code worden geopend.');
     if(res.status===429)throw Error('De server heeft het maximumaantal lijsten bereikt.');
+    if(res.status===409)throw Error('Deze code is niet beschikbaar. Maak opnieuw een lijst.');
     if(!res.ok)throw Error('Aanmaken mislukt ('+res.status+').');
     const data=validated(await res.json());
     if(data.multiList!==true)throw Error('De Worker ondersteunt nog geen afzonderlijke lijsten.');
     token=pendingCreateCode;pendingCreateCode=null;
     // Keep an earlier remembered list accessible when creating a fresh list.
-    showApp(data,!rememberedCode());
+    showApp(data);
   }catch(e){loginStatus(e.message);showPreviousButton();}
   finally{setBusy(false);}
 }
 el('create-list').addEventListener('click',createList);
-el('last-list').addEventListener('click',()=>{const previous=rememberedCode();if(previous)unlock(previous,true);});
+el('last-list').addEventListener('click',()=>{const previous=sessionRecord();if(previous)resumeSession(previous);});
 el('share-link').addEventListener('click',async()=>{
-  if(!token||!state)return;
+  if(!token||!state||rotationPending)return;
   const url=shareURL(token);
   try{await navigator.clipboard.writeText(url);notice(preview?'Deellink van de centrale lijst gekopieerd (zonder testwijzigingen).':'Deellink gekopieerd.','ok');}
   catch{prompt('Kopieer deze deellink:',url);}
@@ -430,7 +468,7 @@ function lock(message=''){
   el('code').value='';loginStatus(message);showPreviousButton();el('code').focus();
 }
 function showState(data){
-  const changed=!state||state.revision!==data.revision||state.apiVersion!==data.apiVersion||state.multiList!==data.multiList||state.listTitle!==data.listTitle||state.title!==data.title;
+  const changed=!state||state.revision!==data.revision||state.apiVersion!==data.apiVersion||state.multiList!==data.multiList||state.rotateCode!==data.rotateCode||state.listTitle!==data.listTitle||state.title!==data.title;
   state=data;
   renderTitle();
   if(changed){render();renderTeam();}
@@ -459,7 +497,7 @@ el('gate').addEventListener('submit',e=>{
   unlock(value);
 });
 el('logout').addEventListener('click',()=>{
-  if(busy||drag)return;
+  if(busy||drag||rotationPending)return;
   if((drafts.size||bulkDirty()||preview||titleDirty())&&!confirm('Er zijn niet-opgeslagen tekstwijzigingen. Toch uitloggen en deze verwerpen?'))return;
   drafts.clear();preview=null;bulk=null;el('bulk-text').value='';el('bulk-server').value='';notice();lock();clearListURL();
 });
@@ -467,7 +505,7 @@ window.addEventListener('beforeunload',e=>{if(drafts.size||bulkDirty()||preview|
 // Background reads never disable controls or repaint an unchanged list.
 // Discard a poll if the user started an operation while its request was pending.
 function canRefresh(){
-  return !!token&&!!state&&!busy&&!drag&&!editing&&!titleEditing&&!bulk&&!preview&&!openAssignment&&
+  return !!token&&!!state&&!rotationPending&&!busy&&!drag&&!editing&&!titleEditing&&!bulk&&!preview&&!openAssignment&&
     !el('team-dialog').open&&!el('transfer-dialog').open&&!document.hidden;
 }
 function pollStillCurrent(snapshot,code,epoch){
@@ -481,7 +519,7 @@ async function refresh(){
     const data=await request();
     if(!pollStillCurrent(snapshot,code,epoch))return;
     if(data.revision<snapshot.revision)return;
-    const changed=data.revision!==snapshot.revision||data.apiVersion!==snapshot.apiVersion||data.multiList!==snapshot.multiList||data.listTitle!==snapshot.listTitle||data.title!==snapshot.title;
+    const changed=data.revision!==snapshot.revision||data.apiVersion!==snapshot.apiVersion||data.multiList!==snapshot.multiList||data.rotateCode!==snapshot.rotateCode||data.listTitle!==snapshot.listTitle||data.title!==snapshot.title;
     if(changed){
       showState(data);
       setBusy(false);
@@ -498,6 +536,7 @@ async function refresh(){
 function updateCompatibility(){
   const upgrade=el('upgrade'),v=serverVersion();
   el('new-list').hidden=state?.multiList!==true;
+  el('rotate-code').title=state?.rotateCode===true?'Oude deellink ongeldig maken':'Vereist de nieuwe Cloudflare Worker';
   upgrade.hidden=!!preview||(v===3&&state?.multiList===true);
   upgrade.textContent=!writable()?'Onbekende Worker-versie. Wijzigen niet mogelijk.':v===1?'Oude Worker: tekst en volgorde worden centraal opgeslagen. Collega’s zijn alleen beschikbaar in de tijdelijke testmodus.':v===2?'Huidige Worker: tekst, volgorde en één collega per punt worden centraal opgeslagen. Meerdere collega’s per punt kun je tijdelijk testen.':'Werk de Worker bij om meerdere afzonderlijke lijsten te maken.';
   el('preview-banner').hidden=!preview;
@@ -596,7 +635,7 @@ async function readMantleTitle(context){
   return decryptTitle(context,await res.json());
 }
 async function refreshMantleTitle(){
-  if(!token||!state||titleReading||titleWriting||titleEditing||preview||document.hidden)return;
+  if(!token||!state||rotationPending||titleReading||titleWriting||titleEditing||preview||document.hidden)return;
   titleReading=true;
   const code=token,epoch=titleEpoch;
   try{
@@ -686,7 +725,7 @@ function summarizePresence(data,session,bucket){
   return {count:others.size,stale};
 }
 async function refreshPresence(force=false){
-  if(!state||!token||!presenceSession||presenceBusy||document.hidden||preview)return;
+  if(!state||!token||rotationPending||!presenceSession||presenceBusy||document.hidden||preview)return;
   const now=Date.now();
   if(!force&&now-presenceLast<PRESENCE_INTERVAL-1000)return;
   if(force&&presenceLast&&now-presenceLast<15000)return;
@@ -718,6 +757,69 @@ async function refreshPresence(force=false){
 }
 setInterval(()=>refreshPresence(),PRESENCE_INTERVAL);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPresence(true);else paintPresence(0);});
+async function probeCode(code){
+  try{return await request(undefined,undefined,undefined,code);}
+  catch(e){if(e.code===401)return null;throw e;}
+}
+async function resumeSession(record){
+  if(busy)return;
+  if(!record.pending){unlock(record.code,true);return;}
+  setBusy(true);loginStatus('Codewijziging controleren…');
+  try{
+    const next=await probeCode(record.pending);
+    if(next){token=record.pending;showApp(next);notice('De nieuwe deellink is actief. Kopieer deze via het menu.','ok');return;}
+    const current=await probeCode(record.code);
+    if(current){token=record.code;showApp(current,record.pending);return;}
+    loginStatus('Geen van beide codes is geldig. Open een actuele deellink.');
+  }catch(e){loginStatus('Codewijziging nog niet gecontroleerd. Probeer Vorige lijst openen. '+e.message);}
+  finally{setBusy(false);}
+}
+async function activateRotatedCode(next,data){
+  stopPresence();titleEpoch++;token=next;rotationPending=null;
+  const remembered=saveSession(token);
+  mantleTitle=null;showState(data);
+  refreshMantleTitle();startPresence();
+  notice(remembered?'De oude deellink is ongeldig. Kopieer de nieuwe deellink via het menu.':'De oude deellink is ongeldig. Sessieopslag ontbreekt: kopieer de nieuwe link nu.','ok');
+}
+async function rotateAccess(){
+  if(!state||busy||drag||editing||titleEditing||bulk||preview||state.rotateCode!==true)return;
+  if(drafts.size||titleWriting){notice('Sla de losse wijzigingen eerst op.');return;}
+  if(!rotationPending&&!confirm('De huidige deellink voor iedereen ongeldig maken? Alle gebruikers moeten daarna de nieuwe link krijgen. Iedereen met de huidige link kan dit doen.'))return;
+  const old=token;
+  let next=rotationPending;
+  setBusy(true);notice();
+  try{
+    if(!next){
+      next=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
+      // Copy the latest encrypted title before changing its key. A failed copy aborts rotation.
+      const currentTitle=await readMantleTitle(await titleContext(old));
+      const context=await titleContext(next);
+      const envelope=await encryptTitle(context,currentTitle??state.title??TITLE_DEFAULT);
+      const copied=await fetch(context.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(envelope),credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
+      if(!copied.ok)throw Error('Titelkopie mislukt (HTTP '+copied.status+').');
+      // Keep both keys in the tab until the server confirms the rotation.
+      if(!saveSession(old,next))throw Error('Sessieopslag ontbreekt; codewijziging afgebroken.');
+      rotationPending=next;
+    }
+    const already=await probeCode(next);
+    if(already){await activateRotatedCode(next,already);return;}
+    const res=await fetch(API.replace(/\/items$/,'/rotate'),{method:'POST',headers:{Authorization:'Bearer '+old,'Content-Type':'application/json'},body:JSON.stringify({newCode:next}),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+    if(res.ok){
+      // A successful HTTP response confirms the new credential, even if a subsequent GET fails.
+      await activateRotatedCode(next,state);return;
+    }
+    const verified=await probeCode(next);
+    if(verified){await activateRotatedCode(next,verified);return;}
+    if([400,404,405,409,426].includes(res.status)&&await probeCode(old)){
+      rotationPending=null;saveSession(old);
+      notice('Code niet gewijzigd (HTTP '+res.status+').');return;
+    }
+    throw Error('Codewijziging niet bevestigd (HTTP '+res.status+').');
+  }catch(e){
+    notice(rotationPending?'Codewijziging nog niet bevestigd. Beide codes zijn in dit tabblad behouden. Kies Deellink vernieuwen om opnieuw te controleren. '+e.message:'Deellink niet gewijzigd. '+e.message);
+  }finally{setBusy(false);if(!rotationPending)refresh();}
+}
+el('rotate-code').addEventListener('click',rotateAccess);
 function oldItems(){
   try{
     if(localStorage.getItem(MIGRATED))return [];
@@ -1289,17 +1391,18 @@ function extractLinkCode(href){
   return {supplied,code,clean:url.pathname+url.search+url.hash};
 }
 function startup(){
-  showPreviousButton();
+  migratePreviousCode();showPreviousButton();
   const link=extractLinkCode(location.href);
   if(link.supplied){
+    clearListURL();
     const value=(link.code??'').trim();
-    if(!/^[0-9a-f]{64}$/i.test(value)){
-      clearListURL();loginStatus('Ongeldige toegangscode in de link.');return;
-    }
-    setListURL(value);
+    if(!validCode(value)){loginStatus('Ongeldige toegangscode in de link.');return;}
     el('code').value=value;unlock(value);return;
   }
-  // No code always means a new list, not the previously opened list.
+  const record=sessionRecord();
+  // Only reload / history navigation with the matching tab marker restores an open list.
+  // A fresh bare URL still creates a new list.
+  if(record&&history.state?.opSession===record.marker){resumeSession(record);return;}
   createList();
 }
 startup();
