@@ -1415,6 +1415,21 @@ body[data-layout="18"]:not([data-mode="cinema"]) #providerFeedbackButtons button
 body[data-layout="18"]:not([data-mode="cinema"]) #providerList li[data-provider-row] .providerSelect:focus:not(:focus-visible),
 body[data-layout="18"]:not([data-mode="cinema"]) #choiceList button[aria-pressed='true']:focus:not(:focus-visible){outline:0}
 }
+/* No focus rings, including on legacy console browsers. Only intentional keyboard navigation gets a fill indicator. */
+html *:focus{outline:none!important}
+html{-webkit-tap-highlight-color:transparent}
+html[data-keyboard-focus] body button:focus,
+html[data-keyboard-focus] body input:focus,
+html[data-keyboard-focus] body select:focus,
+html[data-keyboard-focus] body textarea:focus,
+html[data-keyboard-focus] body a:focus,
+html[data-keyboard-focus] body summary:focus{background-color:#d6d6d6!important;color:#202020!important}
+html[data-keyboard-focus] body[data-mode="cinema"] button:focus,
+html[data-keyboard-focus] body[data-mode="cinema"] input:focus,
+html[data-keyboard-focus] body[data-mode="cinema"] select:focus,
+html[data-keyboard-focus] body[data-mode="cinema"] textarea:focus,
+html[data-keyboard-focus] body[data-mode="cinema"] a:focus,
+html[data-keyboard-focus] body[data-mode="cinema"] summary:focus{background-color:#414141!important;color:#fff!important}
 </style>
 </head>
 <body>
@@ -1546,7 +1561,7 @@ body[data-layout="18"]:not([data-mode="cinema"]) #choiceList button[aria-pressed
 <div id="aiTestFooter"><a id="aiTestLink" href="#aiTestPanel" aria-controls="aiTestPanel" aria-expanded="false">AI-testpaneel</a></div>
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="33" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 33 · Laatst gewijzigd: <time datetime="2026-12-05T12:25:21+01:00">05-12-2026 12:25</time></p>
+<p id="versionTimestamp" data-revision="34" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 34 · Laatst gewijzigd: <time datetime="2026-12-05T12:28:53+01:00">05-12-2026 12:28</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
@@ -3928,7 +3943,7 @@ function choose(type,id,name,target,historyOrigin,skipPush,confirmedSearch){
  el(type==='movie'?'titleRow':'episodeControls').appendChild(el('playControls'));
  el('episodeControls').hidden=type==='movie';
  el('play').disabled=type==='series';restoreTitleProvider();resetAvailability();text(el('epstatus'),'');text(el('historyStatus'),'');el('next').disabled=true;el('previous').disabled=true;
- cineRefreshPage();el('title').focus();
+ cineRefreshPage();if(!restoringNavigation||document.documentElement.hasAttribute('data-keyboard-focus'))el('title').focus();
  if(type==='movie'){
   var movie=movieMetadataCache[id];
   if(movie&&Date.now()-movie.at<300000)renderTitleInfo(movie.meta);
@@ -4002,7 +4017,7 @@ function showHome(push){
  displayActiveSearch('');text(el('status'),'');empty(el('movies'));empty(el('series'));
  resultCache={};sortMode=0;resultExpanded={};searchQuery='';updateSortButton();
  expandedHistory={};expandedEpisodes={};showAllHistory=false;showAllSearchHistory=false;renderHistory();renderSearchHistory();
- cineRefreshPage();el('home').focus();
+ cineRefreshPage();if(push||document.documentElement.hasAttribute('data-keyboard-focus'))el('home').focus();
  window.scrollTo(0,0);
  if(push&&!wasHome)writeNav('home');
 }
@@ -5250,6 +5265,16 @@ function mirrorInit(){
  window.addEventListener('focus',function(){mirrorTick(true);});
  document.addEventListener('visibilitychange',function(){if(!document.hidden)mirrorTick(true);});
 }
+
+/* Do not treat focus restored by scripts or pointer input as keyboard navigation. */
+document.addEventListener('keydown',function(e){
+ var key=e.key||'',code=e.keyCode||0;
+ if(key==='Tab'||/^Arrow(Left|Right|Up|Down)$/.test(key)||code===9||(code>=37&&code<=40))document.documentElement.setAttribute('data-keyboard-focus','');
+},true);
+function clearKeyboardFocus(){document.documentElement.removeAttribute('data-keyboard-focus');}
+document.addEventListener('pointerdown',clearKeyboardFocus,true);
+document.addEventListener('mousedown',clearKeyboardFocus,true);
+document.addEventListener('touchstart',clearKeyboardFocus,true);
 
 applyLayout();
 renderProviderList();updateSubtitleSupport();renderHistory();renderSearchHistory();hydrateHistory();
