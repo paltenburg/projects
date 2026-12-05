@@ -1485,7 +1485,7 @@ body[data-layout="18"]:not([data-mode="cinema"]) #choiceList button[aria-pressed
  <p id="providerFeedbackLabel"></p>
  <div id="providerFeedbackButtons"><button id="providerWorked" type="button" aria-pressed="false">Werkt goed</button><button id="providerMissing" type="button" aria-pressed="false">Titel ontbreekt</button><button id="providerFailed" type="button" aria-pressed="false">Afspeelprobleem</button><button id="providerSubtitleIssue" type="button" aria-pressed="false">Ondertitelprobleem</button><button id="providerFeedbackClear" type="button">Wis oordeel</button></div>
  <small id="providerFeedbackStatus" role="status"></small>
- <label style="display:block;margin:6px 0;font-size:12px"><input type="checkbox" id="shareProviderFeedback" checked> Deel beoordeling online voor verbetering van Filmpje (provider, compact browsercapaciteitsprofiel (of platform als detectie niet lukt) en soort beoordeling; geen titel, kijkgeschiedenis of volledige user-agent). De telling is openbaar; de opslagdienst ontvangt je IP-adres.</label>
+ <small style="display:block;margin:6px 0;font-size:12px">Beoordelingen worden automatisch openbaar gedeeld (provider, browsercapaciteiten of platform, oordeel; geen titel of kijkgeschiedenis). De opslagdienst ontvangt je IP-adres.</small>
  <small id="providerFeedbackSharedStatus" role="status" aria-live="polite"></small>
 </div>
 <div id="providerFilterBar">
@@ -1544,17 +1544,9 @@ body[data-layout="18"]:not([data-mode="cinema"]) #choiceList button[aria-pressed
 </section>
 <div id="videoDiagFooter" style="text-align:right;font-size:12px;margin-top:12px"><a id="videoDiagLink" href="#videoDiagPanel" aria-expanded="false" aria-controls="videoDiagPanel">Videodiagnostiek</a></div>
 <div id="aiTestFooter"><a id="aiTestLink" href="#aiTestPanel" aria-controls="aiTestPanel" aria-expanded="false">AI-testpaneel</a></div>
-<section id="providerNotesExportPanel" hidden aria-labelledby="providerNotesExportHeading">
- <h2 id="providerNotesExportHeading">Notities exporteren</h2>
- <p>Alle eigen notities per speler. Vink de onderzoeksnotities aan als je ook die wilt meenemen.</p>
- <label><input id="providerNotesIncludeAudit" type="checkbox"> Ook alle oorspronkelijke notities en onderzoeksdetails</label>
- <textarea id="providerNotesExportText" readonly rows="12" aria-label="Kopieerbare spelersnotities"></textarea>
- <button id="providerNotesCopy" type="button">Kopieer tekst</button>
- <small id="providerNotesExportStatus" role="status" aria-live="polite"></small>
-</section>
-<div id="providerNotesExportFooter"><a id="providerNotesExportLink" href="#providerNotesExportPanel" aria-expanded="false" aria-controls="providerNotesExportPanel">Dev: notities exporteren</a></div>
+
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="32" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 32 · Laatst gewijzigd: <time datetime="2026-12-05T12:20:00+01:00">05-12-2026 12:20</time></p>
+<p id="versionTimestamp" data-revision="33" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 33 · Laatst gewijzigd: <time datetime="2026-12-05T12:25:21+01:00">05-12-2026 12:25</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
@@ -2661,8 +2653,6 @@ function sendSharedFeedback(key,value,reason){
   xhr.send(JSON.stringify({key:field,by:1}));
  }catch(e){finish(false);}
 }
-try{el('shareProviderFeedback').checked=localStorage.getItem('filmpje.shareFeedback.v1')!=='0';}catch(e){}
-el('shareProviderFeedback').onchange=function(){try{localStorage.setItem('filmpje.shareFeedback.v1',this.checked?'1':'0');}catch(e){}};
 function setProviderFeedback(value,reason){
  var key=el('provider').value,target=providerTarget(),device=currentFeedbackDevice(),cap=currentCapabilityProfile();
  if(!target)return;
@@ -2675,7 +2665,7 @@ function setProviderFeedback(value,reason){
  try{localStorage.setItem(providerFeedbackKey,JSON.stringify(providerFeedbackRecords));}catch(e){persisted=false;}
  layoutProviderList();providerFeedbackInfo();
  if(!persisted)text(el('providerFeedbackStatus'),'Opslag niet beschikbaar; oordeel geldt alleen voor deze sessie.');
- if(value&&(value!==previous.value||reason!==previous.reason)&&el('shareProviderFeedback').checked)sendSharedFeedback(key,value,reason);
+ if(value&&(value!==previous.value||reason!==previous.reason))sendSharedFeedback(key,value,reason);
 }
 // Families are measured relations, not assertions about independent video storage.
 var providerFamilies=[
@@ -2995,78 +2985,69 @@ function changeProviderUserNote(key,id,value){
  else{
   value=String(value).trim();if(!value||value.length>8000)return false;
   if(index>=0)notes[index]={id:id,text:value};
-  else notes.push({id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),text:value});
+  else {id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);notes.push({id:id,text:value});}
  }
  if(notes.length)providerUserNotes[key]=notes;else delete providerUserNotes[key];
- return true;
+ return id;
 }
-// Export text only; no viewing history, search history or other browser data.
-function buildProviderNotesExport(options,notes,includeAudit,details){
- var lines=['Filmpje — '+(includeAudit?'alle spelersnotities':'eigen spelersnotities')],count=0,providers=0,seen=Object.create(null);
- function append(key,name,original){
-  seen[key]=true;
-  var own=notes[key]||[];
-  if(!includeAudit&&!own.length)return;
-  providers++;count+=own.length;
-  lines.push('',name+' ['+key+']');
-  own.forEach(function(note,i){lines.push('Eigen notitie '+(i+1)+': '+note.text);});
-  if(includeAudit){
-   if(!own.length)lines.push('Geen eigen notities.');
-   if(original)lines.push('Oorspronkelijke notitie: '+original);
-   var audit=details(key);if(audit)lines.push(audit);
+// Public technical notes: only provider and explicitly saved note text; no title or profile data.
+var sharedNotesBase='https://mantledb.sh/v2/paltenburg-filmpje-feedback-20261204/notes-';
+var sharedNotesQueueKey='filmpje.sharedNotesQueue.v1',sharedNotesQueue=Object.create(null),sharedNotesBusy=false,sharedNotesRetry=0;
+function validSharedNoteId(id){return typeof id==='string'&&/^[a-z0-9-]{1,100}$/.test(id);}
+try{
+ var oldSharedNotes=JSON.parse(localStorage.getItem(sharedNotesQueueKey)||'{}');
+ Object.keys(oldSharedNotes).forEach(function(id){
+  var item=oldSharedNotes[id];
+  if(validSharedNoteId(id)&&item&&/^[a-z0-9_]+$/.test(item.provider)&&providerExists(item.provider)&&(item.text===null||typeof item.text==='string'&&item.text.length>0&&item.text.length<=8000))sharedNotesQueue[id]=item;
+ });
+}catch(e){}
+function storeSharedNotesQueue(){try{localStorage.setItem(sharedNotesQueueKey,JSON.stringify(sharedNotesQueue));}catch(e){}}
+function sharedNoteShard(id){var h=0;for(var i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))|0;return (h&15).toString(16);}
+function queueSharedNote(provider,id,value){
+ if(!validSharedNoteId(id)||!providerExists(provider))return;
+ sharedNotesQueue[id]={provider:provider,text:value};storeSharedNotesQueue();flushSharedNotes();
+}
+function flushSharedNotes(){
+ if(sharedNotesBusy)return;
+ var ids=Object.keys(sharedNotesQueue);if(!ids.length)return;
+ var id=ids[0],item=sharedNotesQueue[id],payload=Object.create(null),xhr=new XMLHttpRequest(),done=false;
+ payload[id]=item.text===null?null:{provider:item.provider,text:item.text};
+ sharedNotesBusy=true;
+ function finish(ok){
+  if(done)return;done=true;sharedNotesBusy=false;
+  if(ok){
+   if(sharedNotesQueue[id]===item){delete sharedNotesQueue[id];storeSharedNotesQueue();}
+   sharedNotesRetry=0;flushSharedNotes();
+  }else if(!sharedNotesRetry){
+   sharedNotesRetry=setTimeout(function(){sharedNotesRetry=0;flushSharedNotes();},30000);
   }
+  var panel=providerNotePanels[item.provider];
+  if(panel&&panel.refreshSharedStatus)panel.refreshSharedStatus();
  }
- options.forEach(function(opt){
-  var separator=opt.textContent.indexOf(' — ');
-  append(opt.value,separator<0?opt.textContent:opt.textContent.slice(0,separator),separator<0?'':opt.textContent.slice(separator+3));
- });
- Object.keys(notes).forEach(function(key){if(!seen[key])append(key,key,'');});
- lines.splice(1,0,count+' eigen notities bij '+providers+' spelers in dit overzicht.');
- if(!providers)lines.push('','Er zijn nog geen eigen notities opgeslagen.');
- return lines.join('\n');
+ try{
+  xhr.open('PATCH',sharedNotesBase+sharedNoteShard(id),true);
+  xhr.timeout=10000;xhr.setRequestHeader('Content-Type','application/json');
+  xhr.onload=function(){var ok=false;try{ok=xhr.status>=200&&xhr.status<300&&JSON.parse(xhr.responseText).success===true;}catch(e){}finish(ok);};
+  xhr.onerror=xhr.ontimeout=xhr.onabort=function(){finish(false);};
+  xhr.send(JSON.stringify(payload));
+ }catch(e){finish(false);}
 }
-function refreshProviderNotesExport(){
- var panel=el('providerNotesExportPanel');
- if(panel.hidden)return;
- var options=Array.prototype.slice.call(el('provider').options);
- el('providerNotesExportText').value=buildProviderNotesExport(options,providerUserNotes,el('providerNotesIncludeAudit').checked,function(key){
-  var old=providerAuditNotes[key];
-  return measuredDetails(key)+(old?'\n\nEerdere documentatie:\n'+old.detail:'');
- });
- text(el('providerNotesExportStatus'),'');
-}
-el('providerNotesExportLink').onclick=function(event){
- event.preventDefault();
- var panel=el('providerNotesExportPanel');
- panel.hidden=!panel.hidden;
- this.setAttribute('aria-expanded',panel.hidden?'false':'true');
- if(!panel.hidden){refreshProviderNotesExport();panel.scrollIntoView({block:'start'});}
-};
-el('providerNotesIncludeAudit').onchange=refreshProviderNotesExport;
-el('providerNotesCopy').onclick=function(){
- refreshProviderNotesExport();
- var field=el('providerNotesExportText'),status=el('providerNotesExportStatus');
- function fallback(){
-  field.focus();field.select();
-  try{if(document.execCommand('copy')){text(status,'Gekopieerd.');return;}}catch(e){}
-  text(status,'Tekst geselecteerd. Kopieer met Ctrl+C of via het kopieermenu.');
- }
- if(navigator.clipboard&&navigator.clipboard.writeText){
-  navigator.clipboard.writeText(field.value).then(function(){text(status,'Gekopieerd.');},fallback);
- }else fallback();
-};
+window.addEventListener('online',flushSharedNotes);
+setTimeout(flushSharedNotes,0);
 function makeProviderUserNotes(key,name){
  var panel=document.createElement('section'),heading=document.createElement('p'),entries=document.createElement('div'),add=document.createElement('button'),editor=document.createElement('div'),input=document.createElement('textarea'),controls=document.createElement('div'),save=document.createElement('button'),cancel=document.createElement('button'),status=document.createElement('small'),editing=null;
- panel.className='providerUserNotes';heading.className='providerUserNoteHeading';heading.textContent='Eigen notities';
+ panel.className='providerUserNotes';heading.className='providerUserNoteHeading';heading.textContent='Eigen providernotities';
  add.type=save.type=cancel.type='button';add.textContent='+ Notitie toevoegen';save.textContent='Opslaan';cancel.textContent='Annuleren';
  input.maxLength=8000;input.setAttribute('aria-label','Eigen notitie voor '+name);input.placeholder='Bijvoorbeeld: goede Nederlandse ondertitels, pop-ups, werkt op tv…';
+ var disclosure=document.createElement('small');disclosure.textContent='Bij opslaan wordt je technische notitie automatisch openbaar gedeeld. Vermeld geen persoonlijke gegevens.';disclosure.style.cssText='display:block;margin:6px 0';
  controls.className='providerUserNoteControls';controls.appendChild(save);controls.appendChild(cancel);
- editor.appendChild(input);editor.appendChild(controls);editor.hidden=true;
+ editor.appendChild(input);editor.appendChild(disclosure);editor.appendChild(controls);editor.hidden=true;
  status.className='providerUserNoteStatus';status.setAttribute('role','status');
  panel.appendChild(heading);panel.appendChild(entries);panel.appendChild(add);panel.appendChild(editor);panel.appendChild(status);
  function openEditor(note){editing=note?note.id:null;input.value=note?note.text:'';editor.hidden=false;add.hidden=true;input.focus();}
  function closeEditor(){editing=null;input.value='';editor.hidden=true;add.hidden=false;}
- function persist(){status.textContent=saveProviderUserNotes()?'Lokaal opgeslagen.':'Opslag niet beschikbaar; wijziging geldt alleen voor deze sessie.';refreshProviderNotesExport();}
+ function refreshSharedStatus(){var pending=Object.keys(sharedNotesQueue).some(function(id){return sharedNotesQueue[id].provider===key;});status.textContent=pending?'Lokaal opgeslagen; online synchronisatie nog niet bevestigd.':'Geen openstaande online wijzigingen.';}
+ function persist(){var saved=saveProviderUserNotes();refreshSharedStatus();if(!saved)status.textContent='Lokale opslag niet beschikbaar; online synchronisatie kan nog lopen.';}
  function refresh(){
   empty(entries);heading.hidden=!(providerUserNotes[key]||[]).length;
   (providerUserNotes[key]||[]).forEach(function(note){
@@ -3074,17 +3055,18 @@ function makeProviderUserNotes(key,name){
    entry.className='providerUserNoteEntry';body.className='providerUserNoteText';body.textContent=note.text;
    actions.className='providerUserNoteControls';edit.type=remove.type='button';edit.textContent='Wijzigen';remove.textContent='Verwijderen';
    edit.onclick=function(){openEditor(note);};
-   remove.onclick=function(){if(!window.confirm('Deze notitie verwijderen?'))return;changeProviderUserNote(key,note.id,null);if(editing===note.id)closeEditor();refresh();persist();};
+   remove.onclick=function(){if(!window.confirm('Deze notitie verwijderen?'))return;changeProviderUserNote(key,note.id,null);if(editing===note.id)closeEditor();refresh();persist();queueSharedNote(key,note.id,null);refreshSharedStatus();};
    actions.appendChild(edit);actions.appendChild(remove);entry.appendChild(body);entry.appendChild(actions);entries.appendChild(entry);
   });
  }
  add.onclick=function(){openEditor(null);};
  cancel.onclick=closeEditor;
  save.onclick=function(){
-  if(!changeProviderUserNote(key,editing,input.value)){status.textContent='Vul een notitie in (maximaal 8000 tekens).';return;}
-  closeEditor();refresh();persist();
+  var value=input.value.trim(),id=changeProviderUserNote(key,editing,value);
+  if(!id){status.textContent='Vul een notitie in (maximaal 8000 tekens).';return;}
+  closeEditor();refresh();persist();queueSharedNote(key,id,value);refreshSharedStatus();
  };
- refresh();panel.refreshNotes=refresh;providerNotePanels[key]=panel;return panel;
+ refresh();panel.refreshNotes=refresh;panel.refreshSharedStatus=refreshSharedStatus;providerNotePanels[key]=panel;return panel;
 }
 function renderProviderList(){
  var list=el('providerList'),select=el('provider');
@@ -4959,7 +4941,6 @@ function mirrorRefresh(changes){
  if(changes.notes){
   providerUserNotes=parseProviderUserNotes(mirrorValue('notes'));
   Object.keys(providerNotePanels).forEach(function(k){if(providerNotePanels[k].refreshNotes)providerNotePanels[k].refreshNotes();});
-  refreshProviderNotesExport();
  }
  if(changes.subtitles)el('subtitlePreference').value=mirrorValue('subtitles');
  if(changes.layout){layoutIndex=Number(mirrorValue('layout'))-1;applyLayout();}
