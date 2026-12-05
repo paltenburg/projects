@@ -20,21 +20,25 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Test alternate feedback transport (synthetic data only)
+      - name: Test alternate storage (synthetic data only)
+        if: github.event_name == 'push'
         shell: bash
         run: |
           python3 - <<'PY'
           import json, urllib.request, uuid
-          topic = 'https://ntfy.sh/filmpje-transport-test-'+uuid.uuid4().hex
-          msg = 'filmpje-transport-test'
+          key = 'filmpje-test-'+uuid.uuid4().hex
+          data = {'test':key}
+          base = 'https://setget.net'
           try:
-              with urllib.request.urlopen(urllib.request.Request(topic,data=msg.encode(),headers={'Content-Type':'text/plain','Origin':'https://paltenburg.github.io'},method='POST'),timeout=15) as response:
+              with urllib.request.urlopen(urllib.request.Request(base+'/set/'+key+'?ttl=600',data=json.dumps(data).encode(),headers={'Content-Type':'application/json','Origin':'https://paltenburg.github.io'},method='POST'),timeout=15) as response:
                   print('Test POST:',response.status,'CORS:',response.headers.get('Access-Control-Allow-Origin'))
-              with urllib.request.urlopen(topic+'/json?poll=1',timeout=15) as response:
-                  assert any(json.loads(line).get('message')==msg for line in response if line.strip())
-                  print('Test GET: confirmed synthetic message')
+              with urllib.request.urlopen(base+'/get/'+key,timeout=15) as response:
+                  actual=json.load(response)
+                  if actual.get('value')!=data:
+                      raise ValueError('Stored value not returned')
+                  print('Test GET: confirmed synthetic data')
           except Exception as error:
-              print('Alternate transport failed:',str(error))
+              print('Alternate storage failed:',repr(error))
           PY
       - name: Fetch and validate public feedback
         shell: bash
