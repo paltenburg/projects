@@ -1437,8 +1437,10 @@ body[data-layout="3"]:not([data-mode="cinema"]) textarea,
 body[data-layout="3"]:not([data-mode="cinema"]) a.control{border-radius:8px}
 body[data-layout="3"]:not([data-mode="cinema"]) #search{gap:6px}
 body[data-layout="3"]:not([data-mode="cinema"]) #query{border-color:#d1d1d1;background:#fff}
-body[data-layout="3"]:not([data-mode="cinema"]) #search button{background:#333;border-color:#333;color:#fff}
-body[data-layout="3"]:not([data-mode="cinema"]) #search button:hover{background:#484848}
+body[data-layout="3"]:not([data-mode="cinema"]) #search>button[type="submit"]{background:#ffb84d;border-color:transparent;color:#29231d}
+body[data-layout="3"]:not([data-mode="cinema"]) #search>button[type="submit"]:hover{background:#f4a633}
+body[data-layout="3"]:not([data-mode="cinema"]) #search>button[type="submit"]:active{background:#e89b29}
+body:not([data-mode="cinema"]) #siteHeader a:after{content:"";display:inline-block;width:9px;height:9px;margin-left:5px;background:#f080b6;border-radius:50%}
 body[data-layout="3"]:not([data-mode="cinema"]) #siteHeader #modeDoor{border:0;background:#f2f2f2;color:#76529e;border-radius:10px}
 body[data-layout="3"]:not([data-mode="cinema"]) .result,
 body[data-layout="3"]:not([data-mode="cinema"]) .historyTitleRow{background:#f5f5f5;border:0;border-radius:8px;margin-bottom:4px}
@@ -1774,7 +1776,7 @@ html[data-keyboard-focus] body[data-mode="cinema"] #choiceList button[data-avail
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="48" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 48 · Laatst gewijzigd: <time datetime="2026-12-05T19:17:05+01:00">05-12-2026 19:17</time></p>
+<p id="versionTimestamp" data-revision="49" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 49 · Laatst gewijzigd: <time datetime="2026-12-05T19:28:00+01:00">05-12-2026 19:28</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
