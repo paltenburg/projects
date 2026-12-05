@@ -1428,57 +1428,62 @@ body[data-layout="18"]:not([data-mode="cinema"]) #providerFeedbackButtons button
 body[data-layout="18"]:not([data-mode="cinema"]) #providerList li[data-provider-row] .providerSelect:focus:not(:focus-visible),
 body[data-layout="18"]:not([data-mode="cinema"]) #choiceList button[aria-pressed='true']:focus:not(:focus-visible){outline:0}
 }
-/* Compact: white canvas, softly rounded controls and small fruit-colored accents. */
-html[data-layout="2"]:not([data-mode="cinema"]),
-body[data-layout="2"]:not([data-mode="cinema"]){background:#fff;color:#242424}
-body[data-layout="2"]:not([data-mode="cinema"]) input,
-body[data-layout="2"]:not([data-mode="cinema"]) button,
-body[data-layout="2"]:not([data-mode="cinema"]) select,
-body[data-layout="2"]:not([data-mode="cinema"]) textarea,
-body[data-layout="2"]:not([data-mode="cinema"]) a.control{border-radius:8px}
-body[data-layout="2"]:not([data-mode="cinema"]) #search{gap:6px}
-body[data-layout="2"]:not([data-mode="cinema"]) #query{border-color:#d1d1d1;background:#fff}
-body[data-layout="2"]:not([data-mode="cinema"]) #search button{background:#333;border-color:#333;color:#fff}
-body[data-layout="2"]:not([data-mode="cinema"]) #search button:hover{background:#484848}
-body[data-layout="2"]:not([data-mode="cinema"]) #siteHeader #modeDoor{border:0;background:#f2f2f2;color:#76529e;border-radius:10px}
-body[data-layout="2"]:not([data-mode="cinema"]) .result,
-body[data-layout="2"]:not([data-mode="cinema"]) .historyTitleRow{background:#f5f5f5;border:0;border-radius:8px;margin-bottom:4px}
-body[data-layout="2"]:not([data-mode="cinema"]) .result:hover,
-body[data-layout="2"]:not([data-mode="cinema"]) .historyTitleRow:hover{background:#eaeaea}
-body[data-layout="2"]:not([data-mode="cinema"]) .historyTitleRow .result,
-body[data-layout="2"]:not([data-mode="cinema"]) .historyTitleRow .historyExpand{background:transparent;margin-bottom:0}
-body[data-layout="2"]:not([data-mode="cinema"]) .historyTitleRow .result:hover,
-body[data-layout="2"]:not([data-mode="cinema"]) .historyTitleRow .historyExpand:hover{background:#eaeaea}
-body[data-layout="2"]:not([data-mode="cinema"]) #results .result[data-availability="unconfirmed"]{min-height:30px;padding:5px 8px;line-height:1.3}
-body[data-layout="2"]:not([data-mode="cinema"]) .result[data-availability="unconfirmed"],
-body[data-layout="2"]:not([data-mode="cinema"]) #choiceList button[data-availability="unconfirmed"]{color:#a12727}
-body[data-layout="2"]:not([data-mode="cinema"]) #results .result[data-availability="pending"],
-body[data-layout="2"]:not([data-mode="cinema"]) #choiceList button[data-availability="pending"]{color:#76776e}
-body[data-layout="2"]:not([data-mode="cinema"]) #playControls #play{background:#bc3479;border-color:transparent;color:#fff}
-body[data-layout="2"]:not([data-mode="cinema"]) #playControls #play:hover{background:#9b2864}
-body[data-layout="2"]:not([data-mode="cinema"]) #aiSearch,
-body[data-layout="2"]:not([data-mode="cinema"]) #aiMore{background:#f3eef8;color:#76529e;border-color:transparent}
-body[data-layout="2"]:not([data-mode="cinema"]) #aiSearch:hover,
-body[data-layout="2"]:not([data-mode="cinema"]) #aiMore:hover{background:#e9def3}
-body[data-layout="2"]:not([data-mode="cinema"]) #providerList li[data-provider-row]{border:0;background:#f6f6f6;border-radius:9px;padding:2px 0 6px;margin-bottom:5px}
-body[data-layout="2"]:not([data-mode="cinema"]) #providerList li[data-provider-row].providerAlternateRow{margin-left:12px}
-body[data-layout="2"]:not([data-mode="cinema"]) #providerList.providerFiltering li[data-provider-row].providerAlternateRow{margin-left:0}
-body[data-layout="2"]:not([data-mode="cinema"]) #providerList li[data-provider-row][data-provider-group="selected"]{background:#eeeeee}
-body[data-layout="2"]:not([data-mode="cinema"]) #providerList li[data-provider-row] .providerSelect,
-body[data-layout="2"]:not([data-mode="cinema"]) #providerList li[data-provider-row] .providerPlay{border:0;border-radius:8px;box-shadow:none;background:transparent}
-body[data-layout="2"]:not([data-mode="cinema"]) #providerList li[data-provider-row] .providerSelect:hover,
-body[data-layout="2"]:not([data-mode="cinema"]) #providerList li[data-provider-row] .providerPlay:hover{background:#e8e8e8}
-body[data-layout="2"]:not([data-mode="cinema"]) #providerList .providerMark{color:#557d34}
-body[data-layout="2"]:not([data-mode="cinema"]) #providerList li[data-provider-row] .providerPlay{color:#bc3479}
-body[data-layout="2"]:not([data-mode="cinema"]) #choicePanel{border-radius:12px;border:0}
-body[data-layout="2"]:not([data-mode="cinema"]) #choiceList button{background:#f4f4f4;border:0;border-radius:8px}
-body[data-layout="2"]:not([data-mode="cinema"]) #choiceList button:hover{background:#e8e8e8}
-body[data-layout="2"]:not([data-mode="cinema"]) #choiceList button[data-opened="true"]{background:#edf3e6}
-body[data-layout="2"]:not([data-mode="cinema"]) #choiceList button[aria-pressed="true"]{background:#ececec;box-shadow:none}
-body[data-layout="2"]:not([data-mode="cinema"]) #providerWorked[aria-pressed="true"]{background:#e5efdb;color:#42652c}
-body[data-layout="2"]:not([data-mode="cinema"]) #providerMissing[aria-pressed="true"],
-body[data-layout="2"]:not([data-mode="cinema"]) #providerFailed[aria-pressed="true"],
-body[data-layout="2"]:not([data-mode="cinema"]) #providerSubtitleIssue[aria-pressed="true"]{background:#f6e5e5;color:#a12727}
+/* Minimal: white canvas, softly rounded controls and small fruit-colored accents. */
+html[data-layout="3"]:not([data-mode="cinema"]),
+body[data-layout="3"]:not([data-mode="cinema"]){background:#fff;color:#242424}
+body[data-layout="3"]:not([data-mode="cinema"]) input,
+body[data-layout="3"]:not([data-mode="cinema"]) button,
+body[data-layout="3"]:not([data-mode="cinema"]) select,
+body[data-layout="3"]:not([data-mode="cinema"]) textarea,
+body[data-layout="3"]:not([data-mode="cinema"]) a.control{border-radius:8px}
+body[data-layout="3"]:not([data-mode="cinema"]) #search{gap:6px}
+body[data-layout="3"]:not([data-mode="cinema"]) #query{border-color:#d1d1d1;background:#fff}
+body[data-layout="3"]:not([data-mode="cinema"]) #search button{background:#333;border-color:#333;color:#fff}
+body[data-layout="3"]:not([data-mode="cinema"]) #search button:hover{background:#484848}
+body[data-layout="3"]:not([data-mode="cinema"]) #siteHeader #modeDoor{border:0;background:#f2f2f2;color:#76529e;border-radius:10px}
+body[data-layout="3"]:not([data-mode="cinema"]) .result,
+body[data-layout="3"]:not([data-mode="cinema"]) .historyTitleRow{background:#f5f5f5;border:0;border-radius:8px;margin-bottom:4px}
+body[data-layout="3"]:not([data-mode="cinema"]) .result:hover,
+body[data-layout="3"]:not([data-mode="cinema"]) .historyTitleRow:hover{background:#eaeaea}
+body[data-layout="3"]:not([data-mode="cinema"]) .historyTitleRow .result,
+body[data-layout="3"]:not([data-mode="cinema"]) .historyTitleRow .historyExpand{background:transparent;margin-bottom:0}
+body[data-layout="3"]:not([data-mode="cinema"]) .historyTitleRow .result:hover,
+body[data-layout="3"]:not([data-mode="cinema"]) .historyTitleRow .historyExpand:hover{background:#eaeaea}
+body[data-layout="3"]:not([data-mode="cinema"]) #results .result[data-availability="unconfirmed"]{min-height:30px;padding:5px 8px;line-height:1.3}
+body[data-layout="3"]:not([data-mode="cinema"]) .result[data-availability="unconfirmed"],
+body[data-layout="3"]:not([data-mode="cinema"]) #choiceList button[data-availability="unconfirmed"]{color:#a12727}
+body[data-layout="3"]:not([data-mode="cinema"]) #results .result[data-availability="pending"],
+body[data-layout="3"]:not([data-mode="cinema"]) #choiceList button[data-availability="pending"]{color:#76776e}
+body[data-layout="3"]:not([data-mode="cinema"]) #playControls #play{background:#bc3479;border-color:transparent;color:#fff}
+body[data-layout="3"]:not([data-mode="cinema"]) #playControls #play:hover{background:#9b2864}
+body[data-layout="3"]:not([data-mode="cinema"]) #aiSearch,
+body[data-layout="3"]:not([data-mode="cinema"]) #aiMore{background:#f3eef8;color:#76529e;border-color:transparent}
+body[data-layout="3"]:not([data-mode="cinema"]) #aiSearch:hover,
+body[data-layout="3"]:not([data-mode="cinema"]) #aiMore:hover{background:#e9def3}
+body[data-layout="3"]:not([data-mode="cinema"]) #providerList li[data-provider-row]{border:0;background:#f6f6f6;border-radius:9px;padding:2px 0 6px;margin-bottom:5px}
+body[data-layout="3"]:not([data-mode="cinema"]) #providerList li[data-provider-row].providerAlternateRow{margin-left:12px}
+body[data-layout="3"]:not([data-mode="cinema"]) #providerList.providerFiltering li[data-provider-row].providerAlternateRow{margin-left:0}
+body[data-layout="3"]:not([data-mode="cinema"]) #providerList li[data-provider-row][data-provider-group="selected"]{background:#eeeeee}
+body[data-layout="3"]:not([data-mode="cinema"]) #providerList li[data-provider-row] .providerSelect,
+body[data-layout="3"]:not([data-mode="cinema"]) #providerList li[data-provider-row] .providerPlay{border:0;border-radius:8px;box-shadow:none;background:transparent}
+body[data-layout="3"]:not([data-mode="cinema"]) #providerList li[data-provider-row] .providerSelect:hover,
+body[data-layout="3"]:not([data-mode="cinema"]) #providerList li[data-provider-row] .providerPlay:hover{background:#e8e8e8}
+body[data-layout="3"]:not([data-mode="cinema"]) #providerList .providerMark{color:#557d34}
+body[data-layout="3"]:not([data-mode="cinema"]) #providerList li[data-provider-row] .providerPlay{color:#bc3479}
+body[data-layout="3"]:not([data-mode="cinema"]) #choicePanel{border-radius:12px;border:0}
+body[data-layout="3"]:not([data-mode="cinema"]) #choiceList button{background:#f4f4f4;border:0;border-radius:8px}
+body[data-layout="3"]:not([data-mode="cinema"]) #choiceList button:hover{background:#e8e8e8}
+body[data-layout="3"]:not([data-mode="cinema"]) #choiceList button[data-opened="true"]{background:#edf3e6}
+body[data-layout="3"]:not([data-mode="cinema"]) #choiceList button[aria-pressed="true"]{background:#ececec;box-shadow:none}
+body[data-layout="3"]:not([data-mode="cinema"]) #providerWorked[aria-pressed="true"]{background:#e5efdb;color:#42652c}
+body[data-layout="3"]:not([data-mode="cinema"]) #providerMissing[aria-pressed="true"],
+body[data-layout="3"]:not([data-mode="cinema"]) #providerFailed[aria-pressed="true"],
+body[data-layout="3"]:not([data-mode="cinema"]) #providerSubtitleIssue[aria-pressed="true"]{background:#f6e5e5;color:#a12727}
+body[data-layout="3"]:not([data-mode="cinema"]) #siteHeader,
+body[data-layout="3"]:not([data-mode="cinema"]) #results section h2,
+body[data-layout="3"]:not([data-mode="cinema"]) #historySection h2,
+body[data-layout="3"]:not([data-mode="cinema"]) #searchHistorySection h2,
+body[data-layout="3"]:not([data-mode="cinema"]) #providerHeading{border:0}
 /* No focus rings, including on legacy console browsers. Only intentional keyboard navigation gets a fill indicator. */
 html *:focus{outline:none!important}
 html{-webkit-tap-highlight-color:transparent}
@@ -1638,7 +1643,7 @@ html[data-keyboard-focus] body[data-mode="cinema"] #choiceList button[data-avail
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="45" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 45 · Laatst gewijzigd: <time datetime="2026-12-05T18:27:41+01:00">05-12-2026 18:27</time></p>
+<p id="versionTimestamp" data-revision="46" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 46 · Laatst gewijzigd: <time datetime="2026-12-05T18:30:37+01:00">05-12-2026 18:30</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
@@ -4228,11 +4233,11 @@ el('inline').onclick=function(){
  frame.src=url;
  el('screen').appendChild(frame);
 };
-var layoutNames=["Lijnen","Compact","Minimal","Bioscoopaffiche","Nordic","Retro 95","Papieren gids","Material","Galerie","Teletext","Koraal","Klassiek tijdschrift","Kiosk","Notitieboek","Metro","Web 2000","Zen","Bento","Zonneschijn","Programmagids"],layoutIndex=1;
+var layoutNames=["Lijnen","Compact","Minimal","Bioscoopaffiche","Nordic","Retro 95","Papieren gids","Material","Galerie","Teletext","Koraal","Klassiek tijdschrift","Kiosk","Notitieboek","Metro","Web 2000","Zen","Bento","Zonneschijn","Programmagids"],layoutIndex=2;
 try{
  var savedLayout=localStorage.getItem('filmpje.layout.v2');
  var oldLayout=Number(localStorage.getItem('filmpje.layout.v1'));
- var storedLayout=savedLayout===null?(oldLayout===1?1:oldLayout===3?2:oldLayout===15?3:2):Number(savedLayout);
+ var storedLayout=savedLayout===null?(oldLayout===1?1:oldLayout===3?2:oldLayout===15?3:3):Number(savedLayout);
  if(isFinite(storedLayout)&&storedLayout>=1&&storedLayout<=layoutNames.length&&Math.floor(storedLayout)===storedLayout)layoutIndex=storedLayout-1;
 }catch(e){}
 function applyLayout(){
