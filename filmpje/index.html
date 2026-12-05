@@ -1403,12 +1403,34 @@ body[data-layout="18"]:not([data-mode="cinema"]) summary:focus,
 body[data-layout="18"]:not([data-mode="cinema"]) #providerFeedbackButtons button[aria-pressed='true']:focus,
 body[data-layout="18"]:not([data-mode="cinema"]) #providerList li[data-provider-row] .providerSelect:focus,
 body[data-layout="18"]:not([data-mode="cinema"]) #choiceList button[aria-pressed='true']:focus{outline:3px solid #454545;outline-offset:2px}
-/* Restrained red accents: primary playback and the current provider checkmark. */
-body[data-layout="18"]:not([data-mode="cinema"]) #playControls #play{background:#a33b3b;color:#fff}
+/* Warm amber is the action accent; red remains reserved for missing/error states. */
+body[data-layout="18"]:not([data-mode="cinema"]){background:#efeeeb}
+html[data-layout="18"]:not([data-mode="cinema"]){background:#efeeeb}
+body[data-layout="18"]:not([data-mode="cinema"]) #siteHeader a{color:#765424}
+body[data-layout="18"]:not([data-mode="cinema"]) #siteHeader #modeDoor{background:#e8e0d2;color:#765424}
+body[data-layout="18"]:not([data-mode="cinema"]) #siteHeader #modeDoor:hover{background:#ded3bf}
+body[data-layout="18"]:not([data-mode="cinema"]) #results section h2,
+body[data-layout="18"]:not([data-mode="cinema"]) #historySection h2,
+body[data-layout="18"]:not([data-mode="cinema"]) #searchHistorySection h2,
+body[data-layout="18"]:not([data-mode="cinema"]) #providerHeading{color:#765424}
+body[data-layout="18"]:not([data-mode="cinema"]) #search button,
+body[data-layout="18"]:not([data-mode="cinema"]) #playControls #play{background:#8a6028;color:#fff}
+body[data-layout="18"]:not([data-mode="cinema"]) #search button:hover,
+body[data-layout="18"]:not([data-mode="cinema"]) #search button:hover:not(:disabled),
+body[data-layout="18"]:not([data-mode="cinema"]) #search button:active:not(:disabled),
 body[data-layout="18"]:not([data-mode="cinema"]) #playControls #play:hover,
 body[data-layout="18"]:not([data-mode="cinema"]) #playControls #play:hover:not(:disabled),
-body[data-layout="18"]:not([data-mode="cinema"]) #playControls #play:active:not(:disabled){background:#853030;color:#fff}
-body[data-layout="18"]:not([data-mode="cinema"]) #providerList .providerMark{color:#a33b3b}
+body[data-layout="18"]:not([data-mode="cinema"]) #playControls #play:active:not(:disabled){background:#704b1e;color:#fff}
+body[data-layout="18"]:not([data-mode="cinema"]) #aiSearch,
+body[data-layout="18"]:not([data-mode="cinema"]) #providerAutoChoose{background:#eee5d6;color:#765424}
+body[data-layout="18"]:not([data-mode="cinema"]) #aiSearch:hover:not(:disabled),
+body[data-layout="18"]:not([data-mode="cinema"]) #providerAutoChoose:hover:not(:disabled){background:#e3d6c1}
+body[data-layout="18"]:not([data-mode="cinema"]) #providerList li[data-provider-row][data-provider-group='selected']{background:#eee5d6}
+body[data-layout="18"]:not([data-mode="cinema"]) #providerList li[data-provider-row][data-provider-group='selected'] .providerSelect:hover,
+body[data-layout="18"]:not([data-mode="cinema"]) #providerList li[data-provider-row][data-provider-group='selected'] .providerPlay:hover{background:#e3d6c1}
+body[data-layout="18"]:not([data-mode="cinema"]) #providerList .providerMark{color:#765424}
+body[data-layout="18"]:not([data-mode="cinema"]) #choiceList button[aria-pressed='true'],
+body[data-layout="18"]:not([data-mode="cinema"]) #choiceList button[data-opened='true'][aria-pressed='true']{background:#eee5d6}
 @supports selector(:focus-visible){
 body[data-layout="18"]:not([data-mode="cinema"]) button:focus:not(:focus-visible),
 body[data-layout="18"]:not([data-mode="cinema"]) a:focus:not(:focus-visible),
@@ -1432,6 +1454,11 @@ html[data-keyboard-focus] body[data-mode="cinema"] select:focus,
 html[data-keyboard-focus] body[data-mode="cinema"] textarea:focus,
 html[data-keyboard-focus] body[data-mode="cinema"] a:focus,
 html[data-keyboard-focus] body[data-mode="cinema"] summary:focus{background-color:#414141!important;color:#fff!important}
+/* Keep missing-title status visible even during keyboard navigation. */
+html[data-keyboard-focus] body .result[data-availability="unconfirmed"]:focus,
+html[data-keyboard-focus] body #choiceList button[data-availability="unconfirmed"]:focus{color:#a12727!important}
+html[data-keyboard-focus] body[data-mode="cinema"] .result[data-availability="unconfirmed"]:focus,
+html[data-keyboard-focus] body[data-mode="cinema"] #choiceList button[data-availability="unconfirmed"]:focus{color:#e8a29b!important}
 </style>
 </head>
 <body>
@@ -1563,7 +1590,7 @@ html[data-keyboard-focus] body[data-mode="cinema"] summary:focus{background-colo
 <div id="aiTestFooter"><a id="aiTestLink" href="#aiTestPanel" aria-controls="aiTestPanel" aria-expanded="false">AI-testpaneel</a></div>
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
-<p id="versionTimestamp" data-revision="37" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 37 · Laatst gewijzigd: <time datetime="2026-12-05T12:55:06+01:00">05-12-2026 12:55</time></p>
+<p id="versionTimestamp" data-revision="38" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 38 · Laatst gewijzigd: <time datetime="2026-12-05T12:57:28+01:00">05-12-2026 12:57</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
@@ -2239,7 +2266,7 @@ function showPlayerLoading(tab,provider,title,episodeLabel,error){
  function line(tag,content,css){var n=d.createElement(tag);n.textContent=content;n.style.cssText=css;panel.appendChild(n);}
  if(!error){
   var spinner=d.createElement('div');spinner.className='filmpjeSpinner';
-  spinner.style.cssText='width:44px;height:44px;border:4px solid #d5d5d5;border-top-color:#a33b3b;border-radius:50%;margin:0 auto 24px;animation:filmpjeSpin 1s linear infinite;-webkit-animation:filmpjeSpin 1s linear infinite';
+  spinner.style.cssText='width:44px;height:44px;border:4px solid #d5d5d5;border-top-color:#8a6028;border-radius:50%;margin:0 auto 24px;animation:filmpjeSpin 1s linear infinite;-webkit-animation:filmpjeSpin 1s linear infinite';
   spinner.setAttribute('aria-hidden','true');panel.appendChild(spinner);
  }
  line('h1',error?'Speler openen mislukt':'Speler openen…','font-size:30px;line-height:1.2;margin:0 0 16px;color:'+(error?'#a12727':'#333333')+'');
@@ -3332,13 +3359,44 @@ function resetResultAvailability(){
   old[key].requests.forEach(function(xhr){try{xhr.abort();}catch(e){}});
  });
 }
+// Availability is a separate, stable priority ahead of the selected relevance/year sort.
+function searchResultPriority(button){
+ var state=button.getAttribute('data-availability');
+ return state==='confirmed'?0:state==='unconfirmed'?2:1;
+}
+function reorderSearchResults(list){
+ if(!list||list._resultRendering||!list._resultRows)return;
+ var rows=list._resultRows.slice().sort(function(a,b){return searchResultPriority(a.button)-searchResultPriority(b.button)||a.index-b.index;});
+ var active=document.activeElement,focusedRow=null,more=list._resultMore,limit=list._resultType?(cineEnabled()?12:5):rows.length;
+ var expanded=!list._resultType||!!resultExpanded[list._resultType];
+ for(var i=0;i<rows.length;i++){
+  var row=rows[i].row;
+  if(active&&row.contains(active))focusedRow=row;
+  if(list.children[i]!==row)list.insertBefore(row,list.children[i]||more||null);
+  row.hidden=!expanded&&i>=limit;
+ }
+ if(more){
+  var toggle=more.firstChild;
+  more.hidden=rows.length<=limit;
+  toggle.setAttribute('aria-expanded',expanded?'true':'false');
+  toggle.textContent=expanded?'Toon minder':'Toon meer ('+Math.max(0,rows.length-limit)+')';
+ }
+ if(focusedRow){
+  var next=focusedRow.hidden?(more&&!more.hidden?more.firstChild:rows[0]&&rows[0].button):active;
+  if(next&&document.activeElement!==next){try{next.focus({preventScroll:true});}catch(e){next.focus();}}
+ }
+ if(cineEnabled()){rows.forEach(function(r){if(!r.row.hidden)cineDecorateResult(r.button);});cineLazySchedule();}
+}
 function setResultAvailability(button,state,target){
+ var changed=button.getAttribute('data-availability')!==state;
  button.setAttribute('data-availability',state);
  var episode=target?' (S'+target.season+' E'+target.episode+')':'';
  var status=(state==='unconfirmed'?'Geen provider bevestigt beschikbaarheid':state==='pending'?'Beschikbaarheid controleren…':'Minstens één provider bevestigt beschikbaarheid')+episode;
  var label=button.getAttribute('data-choice-label');
  button.title=label?label+' · '+status:status;
  if(label)button.setAttribute('aria-label',button.title);
+ var list=button.parentNode&&button.parentNode.parentNode;
+ if(changed&&list&&list._resultRows&&list._resultRows.some(function(r){return r.button===button;}))reorderSearchResults(list);
 }
 function episodeAvailabilityKey(id,target){
  return 'episode:'+id+':'+target.season+':'+target.episode;
@@ -3507,9 +3565,9 @@ el('sortResults').onclick=function(){
 };
 function showResults(type,data,error){
  resultCache[type]={data:data,error:error};updateSortButton();
- var list=el(type==='movie'?'movies':'series'), items=sortItems(data&&data.metas||[]), count=0, extra=[];
- empty(list);
- if(error){row(list,'Zoeken mislukt: '+error);return;}
+ var list=el(type==='movie'?'movies':'series'), items=sortItems(data&&data.metas||[]), count=0;
+ empty(list);list._resultRows=[];list._resultMore=null;list._resultType=type;list._resultRendering=true;
+ if(error){list._resultRendering=false;row(list,'Zoeken mislukt: '+error);return;}
  for(var i=0;i<items.length;i++){
   var item=items[i], id=item.imdb_id||item.id;
   if(!/^tt\d+$/.test(id||''))continue;
@@ -3519,29 +3577,28 @@ function showResults(type,data,error){
    b.textContent=(item.name||item.title||id)+(item.releaseInfo?' ('+item.releaseInfo+')':'');
    b.onclick=function(){lastButton=b;choose(type,id,b.textContent);};
    li.appendChild(b);list.appendChild(li);
-   if(count>=(cineEnabled()?12:5)){li.hidden=!resultExpanded[type];extra.push(li);}
+   list._resultRows.push({row:li,button:b,index:count});
+   if(count>=(cineEnabled()?12:5))li.hidden=!resultExpanded[type];
    cineAttachResult(b,item,type);
    queueResultAvailability(type,id,b);
   })(item,id);
   count++;
  }
+ list._resultRendering=false;
  if(!count){row(list,'Geen resultaten');return;}
- if(extra.length){
-  var more=document.createElement('li'),toggle=document.createElement('button'),expanded=!!resultExpanded[type];more.className='cineMoreResult';
+ if(count>5){
+  var more=document.createElement('li'),toggle=document.createElement('button');more.className='cineMoreResult';
   toggle.type='button';
-  toggle.setAttribute('aria-expanded',expanded?'true':'false');
-  toggle.textContent=expanded?'Toon minder':'Toon meer ('+extra.length+')';
   toggle.onclick=function(){
-   expanded=!expanded;resultExpanded[type]=expanded;syncResultsNav();
-   for(var j=0;j<extra.length;j++)extra[j].hidden=!expanded;
-   cineDecorateResults();pumpResultAvailability();
-   toggle.setAttribute('aria-expanded',expanded?'true':'false');
-   toggle.textContent=expanded?'Toon minder':'Toon meer ('+extra.length+')';
-   if(expanded)extra[0].firstChild.focus();
+   var expanded=!resultExpanded[type];resultExpanded[type]=expanded;syncResultsNav();
+   reorderSearchResults(list);pumpResultAvailability();
+   if(expanded){var first=list.children[cineEnabled()?12:5];if(first&&first!==more)first.firstChild.focus();}
   };
-  more.appendChild(toggle);list.appendChild(more);
+  more.appendChild(toggle);list.appendChild(more);list._resultMore=more;
  }
+ reorderSearchResults(list);
 }
+
 var liveSearchTimer=null,suggestionRequests=[],suggestionEpoch=0,catalogRequests=[];
 function cancelLiveTimer(){
  clearTimeout(liveSearchTimer);liveSearchTimer=null;
@@ -3706,17 +3763,18 @@ function renderAiResults(q){
  var entry=aiSearchCache[q];if(!aiMode||!entry)return;
  touchAiSearchCache(q);
  if(!aiRun){text(el('aiDebug'),entry.debug||'');el('aiDebug').hidden=!entry.debug;}
- el('aiResults').hidden=false;empty(el('aiResultList'));
+ el('aiResults').hidden=false;var list=el('aiResultList');empty(list);list._resultRows=[];list._resultMore=null;list._resultType=null;list._resultRendering=true;
  var items=sortItems(entry.items);
  text(el('aiSearchStatus'),entry.provider+' · '+items.length+' titels'+(entry.skipped?' · '+entry.skipped+' niet betrouwbaar geïdentificeerd':''));
  updateSortButton();
- items.forEach(function(item){
+ items.forEach(function(item,index){
   var li=document.createElement('li'),b=document.createElement('button');b.type='button';b.className='result';
   b.textContent=item.name+(item.releaseInfo?' ('+item.releaseInfo+')':'')+(item.type==='series'?' · Serie':'');
-  b.onclick=function(){lastButton=b;choose(item.type,item.id,b.textContent);};li.appendChild(b);el('aiResultList').appendChild(li);
+  b.onclick=function(){lastButton=b;choose(item.type,item.id,b.textContent);};li.appendChild(b);list.appendChild(li);list._resultRows.push({row:li,button:b,index:index});
   cineAttachResult(b,item,item.type);
   queueResultAvailability(item.type,item.id,b);
  });
+ list._resultRendering=false;reorderSearchResults(list);
 }
 function aiParse(data){
  var choice=data&&data.choices&&data.choices[0],answer=choice&&choice.message&&choice.message.content;
