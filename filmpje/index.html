@@ -1807,6 +1807,1388 @@ body[data-mode="cinema"][data-layout]:not([data-cine-theme="night"]) #cineQuickS
  body[data-mode="cinema"][data-layout]:not([data-cine-theme="night"]) #cineHero .cineHeroShade{background:linear-gradient(0deg,var(--cine-glass-bottom) 0%,rgba(16,12,25,.86) 35%,rgba(16,12,25,.12) 90%)}
  body[data-mode="cinema"][data-layout] #cineTools button{font-size:12px;padding:7px 10px}
 }
+/* Cinema: independent art directions. Each uses the shared DOM and preserves all controls. */
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"]{font-family:Arial,sans-serif;letter-spacing:.015em}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] .cineShelf,
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #results section,
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineGridHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #providerArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #subtitleArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineAppearance,
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineLocalFilters,
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineRelated,
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineCalendar{border-radius:8px;box-shadow:inset 3px 0 #7d9fff,0 8px 20px #0005;background-color:#121b39}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] .cineSectionHead h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #results section h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineGridTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #providerHeading{font-size:20px;letter-spacing:.05em;text-transform:uppercase}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineNav button{border-radius:5px;text-align:left}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineHero{min-height:360px;border-radius:8px}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineHero .cineHeroContent{width:53%;padding:35px 5% 38px}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineHeroTitle{font-size:clamp(28px,4vw,52px);font-family:Arial,sans-serif;letter-spacing:-.03em}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] .cinePoster,
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] .cineResultArt{border-radius:5px;border:1px solid #80a1fd70}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] .cineShelf{padding:16px 14px 5px}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] .cineRail>.cineCard{margin-right:9px}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineGenres{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:7px;overflow:visible}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] .cineGenreTile{min-height:52px;margin:0!important;border-radius:5px;font:700 13px Arial,sans-serif}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineDecades button{border-radius:5px}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #siteHeader{font-family:Arial,sans-serif}
+@media (min-width:900px){
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #siteSurface{display:grid;grid-template-columns:170px minmax(0,1fr);column-gap:24px;align-items:start}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #siteSurface>*{grid-column:2;min-width:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #siteHeader{grid-column:1/-1}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineNav{grid-column:1;grid-row:2/span 8;display:flex;flex-direction:column;position:sticky;top:12px;align-items:stretch;padding:10px;gap:6px}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineNav button{flex:0 0 auto;min-height:46px}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineTools{grid-column:2;grid-row:2}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #search{grid-column:2}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cinemaBrowse,
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #results,
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #detail{grid-column:2}
+}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"]{font-family:Georgia,serif;background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.24) 0%,transparent 3%,rgba(255,154,144,.08) 5%,rgba(0,0,0,.2) 8%),var(--cine-wall-art),radial-gradient(ellipse at 50% 0%,#8c314a,#22101e 68%);background-size:100% 100%,1400px 900px,100% 950px}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #siteHeader{justify-content:center;text-transform:uppercase;letter-spacing:.09em;font-size:42px;font-weight:400}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #siteHeader #modeDoor{position:absolute;right:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineNav{justify-content:center;border-radius:2px;border-top:3px double #d6aa8a;border-bottom:3px double #d6aa8a}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineNav button{font:400 16px Georgia,serif;flex:0 1 auto}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineHero{min-height:580px;border:5px double #d6aa8a;border-radius:4px;justify-content:center;text-align:center}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineHero .cineHeroContent{width:88%;padding:85px 4% 60px}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineHero .cineHeroShade{background:linear-gradient(0deg,#240c1b 0%,#240c1bd9 35%,transparent 88%)}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineHeroTitle{font:400 clamp(36px,6.6vw,86px)/1.01 Georgia,serif;letter-spacing:-.055em;max-width:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineHeroDescription{margin-left:auto;margin-right:auto}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineHero .cineActions{justify-content:center}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] .cineShelf,
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #results section,
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineGridHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #providerArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #subtitleArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineAppearance,
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineLocalFilters,
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineRelated,
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineCalendar{border-radius:3px;border:3px double #bf90796b;box-shadow:0 8px 25px #0006}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] .cineSectionHead h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #results section h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineGridTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #providerHeading{font:400 28px Georgia,serif;letter-spacing:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] .cineShelf .cineSectionHead h2:before{display:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] .cinePoster,
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] .cineResultArt{border-radius:2px;border:3px double #d1a888}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] .cineCardLabel{font:400 16px Georgia,serif}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineNav button,
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] .cinePrimary,
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] .cineSecondary,
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #search>button,
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #playControls #play{border-radius:3px}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"]{font-family:Arial,sans-serif}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #siteHeader{font-size:56px;letter-spacing:-.08em}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineNav{border:0;border-bottom:1px solid #a4f6db88;border-radius:0;background:transparent;box-shadow:none;padding:0 0 7px}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineNav button{flex:0 1 auto;border-radius:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineNav button[aria-pressed="true"]{background:transparent;box-shadow:inset 0 -3px #a4f6db;color:#a4f6db}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineHero{display:grid;grid-template-columns:1fr 1.15fr;align-items:stretch;min-height:390px;border:0;border-radius:0;background:#163e49;box-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineHero .cineHeroImage{position:relative;grid-column:2;grid-row:1;min-height:100%;object-position:center}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineHero .cineHeroShade{display:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineHero .cineHeroContent{grid-column:1;grid-row:1;width:auto;padding:36px 7% 55px;background:linear-gradient(160deg,#275c67,#111f36);align-self:stretch}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineHeroTitle{font:400 clamp(30px,4.2vw,60px)/1.04 Georgia,serif;letter-spacing:-.04em}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] .cineShelf,
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #results section,
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineGridHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #providerArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #subtitleArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineAppearance,
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineLocalFilters,
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineRelated,
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineCalendar{border-radius:0;border:0;border-top:1px solid #a4f6db55;background:transparent;box-shadow:none;padding:17px 0 5px}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] .cineSectionHead h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #results section h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineGridTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #providerHeading{font:400 29px Georgia,serif;letter-spacing:-.02em}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] .cineShelf .cineSectionHead h2:before{display:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] .cinePoster,
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] .cineResultArt{border-radius:0;border:0;box-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] .cineCardLabel{white-space:normal;font:400 17px Georgia,serif}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] .cineGenreTile{border-radius:0;min-height:90px}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineNav button,
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] .cinePrimary,
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] .cineSecondary,
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #search>button,
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #playControls #play{border-radius:0}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineHero{grid-template-columns:1fr;min-height:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineHero .cineHeroImage{grid-column:1;grid-row:1;aspect-ratio:16/9;height:auto;min-height:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineHero .cineHeroContent{grid-column:1;grid-row:2;padding:22px 18px 54px}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineHeroTitle{font-size:35px}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineHeroControls{bottom:10px}
+}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"]{font-family:monospace;background-image:repeating-linear-gradient(0deg,#00000022 0 1px,transparent 1px 5px),var(--cine-wall-art),linear-gradient(165deg,#54206e,#16134c 65%,#200a35);background-size:100% 100%,1400px 900px,100% 100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #siteHeader{font-family:monospace;font-style:italic;text-transform:uppercase;letter-spacing:.035em;text-shadow:4px 4px #aa35df,-2px -2px #4ccaff}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineNav,
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #search{border:2px solid #b967ff;border-radius:0;box-shadow:4px 4px #27b4e970}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineNav button,
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] .cinePrimary,
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] .cineSecondary,
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #search>button,
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #playControls #play{font-family:monospace;border-radius:0;text-transform:uppercase}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineHero{border:3px solid #ec8dff;border-radius:0;box-shadow:7px 7px #3dcce370;min-height:440px}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineHero .cineHeroContent{background:#200b3cc9;width:65%;padding:25px 4% 52px;border-top:2px solid #df89ff}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineHeroTitle{font-family:monospace;letter-spacing:-.065em;font-size:clamp(29px,4.7vw,61px);text-transform:uppercase;text-shadow:3px 3px #8e3c9f}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] .cineShelf,
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #results section,
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineGridHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #providerArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #subtitleArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineAppearance,
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineLocalFilters,
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineRelated,
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineCalendar{border:2px solid #a358e8;border-radius:0;box-shadow:4px 4px #327da866;padding:14px}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] .cineSectionHead h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #results section h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineGridTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #providerHeading{font-family:monospace;letter-spacing:.03em;text-transform:uppercase;font-size:21px}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] .cinePoster,
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] .cineResultArt{border:2px solid #b76dff;border-radius:0;box-shadow:3px 3px #459adb77}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] .cineCardLabel{font-family:monospace;font-size:13px}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] .cineGenreTile{border-radius:0;border:2px solid #f7a0ff;min-height:60px}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineHeroControls button,
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] .cineShelfArrows button{border-radius:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"]{font-family:Georgia,serif}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #siteHeader{justify-content:center;letter-spacing:.15em;font-size:40px;text-transform:uppercase;font-weight:400;color:#ffe8b1}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #siteHeader #modeDoor{position:absolute;right:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineNav{background:#20170f;border-radius:0;border:3px double #b58a45;justify-content:center}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineNav button{font-family:Georgia,serif;flex:0 1 auto;letter-spacing:.035em}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineHero{border:6px double #b58a45;border-radius:90px 90px 8px 8px;min-height:530px;justify-content:center;text-align:center}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineHero .cineHeroContent{width:88%;padding:60px 4% 62px}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineHeroTitle{font:400 clamp(35px,5.6vw,75px)/1.02 Georgia,serif;letter-spacing:.025em;text-transform:uppercase}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineHero .cineHeroShade{background:linear-gradient(0deg,#181109 0%,rgba(24,17,9,.88) 38%,transparent 88%)}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineHeroDescription{margin-left:auto;margin-right:auto}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineHero .cineActions{justify-content:center}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] .cineShelf,
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #results section,
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineGridHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #providerArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #subtitleArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineAppearance,
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineLocalFilters,
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineRelated,
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineCalendar{border:4px double #b58a45;border-radius:0;background-image:var(--cine-panel-art),linear-gradient(110deg,#3b2816,#17100c 62%)}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] .cineSectionHead h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #results section h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineGridTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #providerHeading{font:400 24px Georgia,serif;text-transform:uppercase;letter-spacing:.09em;color:#ffe0a3}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] .cineShelf .cineSectionHead h2:before{width:10px;height:10px;transform:rotate(45deg);border-radius:0;background:#dfb663}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] .cinePoster,
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] .cineResultArt{border:3px double #c49a54;border-radius:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineNav button,
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] .cinePrimary,
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] .cineSecondary,
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #search>button,
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #playControls #play{font-family:Georgia,serif;border-radius:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] .cineGenreTile{border:3px double #c49a54;border-radius:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"]{padding-left:2.5%;padding-right:2.5%;background-image:var(--cine-wall-art),radial-gradient(ellipse at 50% 0%,#a42b4a,#260d20 60%);background-size:1400px 900px,100% 1300px}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] #siteHeader{font-size:50px;letter-spacing:-.065em}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] #cineNav{border-radius:100px;padding:8px 14px;background:#350e23}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] #cineHero{min-height:630px;border-radius:6px;border:0;box-shadow:0 25px 60px #0008}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] #cineHero .cineHeroContent{width:76%;padding:55px 5% 65px}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] #cineHeroTitle{font-size:clamp(40px,7vw,100px);line-height:.98;font-weight:800;text-transform:uppercase;letter-spacing:-.07em}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] .cineShelf{border-radius:5px;padding:22px 17px 16px;border:0;background:#230f1b;background-image:repeating-linear-gradient(90deg,#d4a0b76b 0 13px,transparent 13px 28px),repeating-linear-gradient(90deg,#d4a0b76b 0 13px,transparent 13px 28px);background-size:100% 6px,100% 6px;background-position:top,bottom;background-repeat:no-repeat}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] .cineShelf .cineSectionHead h2:before{display:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] .cinePoster,
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] .cineResultArt{border-radius:3px;border:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] .cineRail>.cineCard{margin-right:8px}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] .cineCardLabel{font-weight:750}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] .cineSectionHead h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] #results section h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] #cineGridTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] #providerHeading{font-size:27px;font-weight:780}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"]{color:#15364e;--cine-ink:#15364e;--cine-muted:#416278;--cine-surface:#f2fbff;--cine-raised:#ffffff;--cine-glass-top:#f2fbff;--cine-glass-bottom:#d8edf8;--cine-accent:#28638b;--cine-action:#28638b;--cine-panel-edge:#a7c7da;--cine-glow:#ffffff40;background-color:#d8edf8;color-scheme:light;background-image:var(--cine-wall-art),radial-gradient(ellipse at 0% 0%,#f2fbff,transparent 55%),linear-gradient(145deg,#d8edf8,#f9f8ff 55%,#d8edf8);background-size:1400px 900px,100% 1000px,100% 100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #siteHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #siteHeader a{color:#15364e;text-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #siteHeader #modeDoor{background:#f2fbff;color:#28638b;border:1px solid #a7c7da}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineShelf,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #results section,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineGridHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #providerArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #subtitleArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineAppearance,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineLocalFilters,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineRelated,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineCalendar,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineNav,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #choicePanel,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineQuickPanel{background:#f2fbff;color:#15364e;border:1px solid #a7c7da;box-shadow:0 8px 25px #28334c12}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] button,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] input,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] select,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] textarea{color:#15364e;background:#fff;border-color:#a7c7da}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] button:hover{background:#ffffffbb}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] a,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] small,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #status,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #activeSearch,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #historyStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #epstatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #availabilityStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineGridStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineCalendarStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineToolsStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineImageStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineFilterNote,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineQuickStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #providerFeedbackStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #providerNetworkSummary,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #choiceAvailabilityLegend{color:#416278}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineNav button{color:#15364e;background:transparent}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineNav button[aria-pressed="true"],
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineThemeCycle,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #search>button,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cinePrimary,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #playControls #play{color:#fff;background:#28638b;border-color:transparent;box-shadow:0 4px 13px #a7c7da}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineNav button:hover,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineThemeCycle:hover,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #search>button:hover,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cinePrimary:hover,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #playControls #play:hover{color:#fff;background:#194b72}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #search,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineSecondary,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineSettings,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #aiSearch,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #regularSearch,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #sortResults,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineDecades button,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineRecentSearches button{background:#fff;color:#15364e;border-color:#a7c7da;box-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #query,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #searchSuggestions,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #search #searchSuggestions button{background:#fff;color:#15364e;border-color:#a7c7da}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #query::placeholder{color:#416278}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #search #searchSuggestions button:hover,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #search #searchSuggestions button:focus{background:#d8edf8;color:#15364e}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineSectionHead h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #results section h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineGridTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #providerHeading,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #titleRow h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineQuickContent #cineQuickTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineAppearance h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineCalendarDay h3,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineCalendarTitle{color:#15364e;text-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineKicker,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineLinkButton,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineRelated summary{color:#28638b}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineShelf .cineSectionHead h2:before{background:#28638b;box-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineCardLabel,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #results .result,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #titleInfo strong,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #titleInfo .metaFacts,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineQuickDescription,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineQuickFacts,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #providerList button,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #providerList .providerRowNotes,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #providerList .providerUserNotes,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #choiceList button{color:#15364e}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineCardSub,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineSectionHead .cineSectionMeta,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineGridFilters label,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineAppearance label,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineLocalFilters label,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineSectionMeta,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineRecentSearches,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #providerList .providerAvailability{color:#416278}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #results .result[data-availability="unconfirmed"],
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #choiceList button[data-availability="unconfirmed"],
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #providerList .providerAvailability[data-state="missing"]{color:#a12727}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #results .result[data-availability="pending"],
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #choiceList button[data-availability="pending"]{color:#416278}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #providerList .providerAvailability[data-state="available"],
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #providerList .providerMark,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #choiceList button[data-opened="true"] .choiceWatched{color:#27653b}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #providerList li[data-provider-row],
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #choiceList button,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineCalendarRow,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineEmpty{background:#fff;color:#15364e;border-color:#a7c7da}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #providerList li[data-provider-row][data-provider-group="selected"],
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #choiceList button[aria-pressed="true"]{background:#d8edf8;border-color:#a7c7da;box-shadow:inset 3px 0 #28638b}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #providerList li[data-provider-row] .providerSelect,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #providerList li[data-provider-row] .providerPlay{background:transparent;color:#15364e}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #providerList .providerPlay{color:#28638b}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineQuickShade{background:linear-gradient(0deg,#f2fbff,transparent 90%)}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineHero,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineDetailArt{color:#fff;background-color:#344156}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineHeroTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineHero .cineKicker,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineHeroFacts,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineHeroDescription,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineActiveProvider{color:#fff}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineHero .cineKicker{background:#212638b8;border-color:#ffffff50}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineHero .cineHeroShade,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineDetailArt .cineHeroShade{background:linear-gradient(90deg,#1b2036e8,#1b203650 65%,transparent),linear-gradient(0deg,#1b2036bb,transparent 75%)}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineHero .cineSecondary,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineDetailArt .cineSecondary{background:#20243cbf;color:#fff;border-color:#ffffff55}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cinePosterFallback{color:#15364e}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cinePoster,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineResultArt{background:#d8edf8;border:1px solid #a7c7da;box-shadow:0 7px 18px #28334c20}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineGenreTile{color:#15364e;background:#f2fbff;border-color:#a7c7da;box-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineGenreTile:nth-child(4n+2),
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineGenreTile:nth-child(4n+3),
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineGenreTile:nth-child(4n){background:#d8edf8}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #results li.cineMoreResult>button{background:#fff;color:#15364e;border-color:#a7c7da}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #aiDebug{background:#fff;color:#303040}
+html[data-mode="cinema"][data-cine-theme="ice"]{background:#d8edf8;color-scheme:light}
+html[data-mode="cinema"][data-cine-theme="ice"][data-keyboard-focus] body button:focus,html[data-mode="cinema"][data-cine-theme="ice"][data-keyboard-focus] body a:focus,html[data-mode="cinema"][data-cine-theme="ice"][data-keyboard-focus] body input:focus,html[data-mode="cinema"][data-cine-theme="ice"][data-keyboard-focus] body select:focus{background-color:#dbe4ff!important;color:#242b3f!important}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #siteHeader{font-weight:300;letter-spacing:-.08em;font-size:55px}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineNav{border-radius:50px;padding:8px 12px}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineHero{border-radius:40px;min-height:410px;border:8px solid #f7fcff;box-shadow:0 14px 36px #326d9f25}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineHero .cineHeroContent{width:62%;padding:33px 5% 46px}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineShelf,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #results section,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineGridHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #providerArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #subtitleArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineAppearance,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineLocalFilters,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineRelated,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineCalendar{border-radius:35px;padding:23px;background:linear-gradient(145deg,#ffffff,#e9f5fc)}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cinePoster,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineResultArt{border-radius:24px;border:4px solid #fff}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineCardLabel{font-weight:500}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineSectionHead h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #results section h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineGridTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #providerHeading{font-weight:500;letter-spacing:-.045em}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineGenreTile{border-radius:50px;min-height:55px;text-align:center}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineGenres{display:flex;flex-wrap:wrap;overflow:visible;gap:8px}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineGenres .cineGenreTile{margin:0;flex:1 0 130px}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #siteHeader{font-size:48px;letter-spacing:-.055em}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineNav{border:0;border-radius:24px;background:#143d2b}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineHero{min-height:410px;border-radius:35px;box-shadow:0 12px 30px #0005}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineHero .cineHeroContent{width:65%;padding:32px 5% 50px}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineHeroTitle{font-size:clamp(32px,5vw,62px);letter-spacing:-.055em}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] .cineShelf,
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #results section,
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineGridHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #providerArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #subtitleArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineAppearance,
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineLocalFilters,
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineRelated,
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineCalendar{border:0;border-radius:28px;background-image:var(--cine-panel-art),linear-gradient(145deg,#2c5d40,#14291c)}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] .cineShelf{padding:16px 14px 5px}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] .cineShelf:nth-child(even){background-image:linear-gradient(140deg,#385e4c,#1b383b)}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] .cinePoster,
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] .cineResultArt{border:0;border-radius:18px}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineGenres{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));overflow:visible;gap:9px}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineGenres .cineGenreTile{margin:0;min-height:75px;border-radius:20px}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineDecades{flex-wrap:wrap}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineDecades button{flex:1 1 92px;margin-bottom:8px}
+@media (min-width:1000px){
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineHome{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineHome>*{grid-column:1/-1;min-width:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cinePersonal,
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineRecommended,
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineShelves{display:contents}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cinePersonal>.cineShelf,
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineRecommended>.cineShelf,
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineShelves>.cineShelf{grid-column:auto;margin:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineHome>.cineSectionHead{margin:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineGenres,
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineDecades{margin:0}
+}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"]{background-image:radial-gradient(circle,#ffe1b719 2px,transparent 3px),var(--cine-wall-art),linear-gradient(135deg,#68214f,#371337 62%,#7d3a4b);background-size:18px 18px,1400px 900px,100% 100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #siteHeader{font-weight:900;font-size:56px;font-style:italic;letter-spacing:-.09em;text-shadow:3px 4px #dc5d8d}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #cineNav{border:3px solid #ffbcda;border-radius:50px;box-shadow:5px 5px #f4a24f80;background:#542044}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #cineNav button[aria-pressed="true"]{background:#ffcf74;color:#3b1731;font-weight:850}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #cineHero{min-height:450px;border:4px solid #ffca7b;border-radius:42px 12px 42px 12px;box-shadow:8px 8px #f46ab366}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #cineHero .cineHeroContent{width:69%;padding:30px 5% 55px}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #cineHeroTitle{font-weight:900;letter-spacing:-.075em;font-size:clamp(34px,6vw,78px);text-shadow:3px 3px #8b2864}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] .cineShelf,
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #results section,
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #cineGridHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #providerArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #subtitleArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #cineAppearance,
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #cineLocalFilters,
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #cineRelated,
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #cineCalendar{border:3px solid #f6a0cd;border-radius:30px 8px 30px 8px;background-image:var(--cine-panel-art),linear-gradient(140deg,#76345f,#37172e);box-shadow:5px 5px #f8ae6060}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] .cineSectionHead h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #results section h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #cineGridTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #providerHeading{font-weight:900;letter-spacing:-.05em;font-size:28px}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] .cinePoster,
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] .cineResultArt{border:3px solid #ffd1e1;border-radius:20px 4px 20px 4px}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] .cinePosterBadge,
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] .cinePersonalBadge{background:#ffe0a0;color:#3b1731;font-weight:800;transform:rotate(-4deg)}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] .cineGenreTile{border:3px solid #ffe0a0;border-radius:40% 12px 40% 12px;min-height:92px}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] .cinePrimary,
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #search>button,
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #playControls #play{background:#ffd47d;color:#391529;font-weight:850;border:2px solid #fff1bd;box-shadow:3px 3px #ed609d}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] .cinePrimary:hover,
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #search>button:hover,
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #playControls #play:hover{background:#ffeda5;color:#391529}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"]{background-image:var(--cine-wall-art),radial-gradient(ellipse at 50% 15%,#403383,#100b2c 60%,#080719);background-size:1400px 900px,100% 1400px}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #siteHeader{font-weight:300;letter-spacing:.045em;font-size:43px}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineNav{background:#1b184799;border:1px solid #d5c7ff55;border-radius:60px}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineHero{border-radius:50% 50% 24px 24px;border:1px solid #d9c7ff77;min-height:590px;text-align:center;justify-content:center;box-shadow:0 0 75px #957bff40}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineHero .cineHeroShade{background:linear-gradient(0deg,#100b2c,rgba(16,11,44,.9) 34%,transparent 88%)}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineHero .cineHeroContent{width:88%;padding:70px 5% 62px}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineHeroTitle{font-weight:300;font-size:clamp(40px,6vw,80px);letter-spacing:-.025em}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineHeroDescription{margin-left:auto;margin-right:auto}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineHero .cineActions{justify-content:center}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] .cineShelf,
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #results section,
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineGridHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #providerArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #subtitleArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineAppearance,
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineLocalFilters,
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineRelated,
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineCalendar{border:0;border-radius:0;background:transparent;box-shadow:none;padding:19px 0 5px}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] .cineShelf{border-top:1px solid #c9b8ff33}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] .cineSectionHead h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #results section h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineGridTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #providerHeading{font-weight:350;letter-spacing:.025em}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] .cineShelf .cineSectionHead h2:before{width:11px;height:11px;border-radius:50%;box-shadow:0 0 20px #b6a4ff}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] .cinePoster,
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] .cineResultArt{border-radius:40px 40px 10px 10px;border:1px solid #d4b8ff60}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] .cineGenreTile{border-radius:50%;min-height:110px;flex-basis:110px;text-align:center}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineDecades button{border-radius:50%}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"]{font-family:Arial,sans-serif;background-image:repeating-linear-gradient(0deg,#ffffff06 0 1px,transparent 1px 3px),linear-gradient(120deg,#585b69,#20212a 35%,#555865 65%,#1d202a);background-size:100% 100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #siteHeader{font-family:Arial,sans-serif;text-transform:uppercase;letter-spacing:.16em;font-size:36px;font-weight:800;text-shadow:0 2px #000}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineNav,
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #search{background:linear-gradient(#727785,#363a45 45%,#20232c 50%,#3d424d);border:1px solid #9fa4b3;border-radius:5px;box-shadow:inset 0 2px #fff3,0 6px 12px #0007}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineNav button,
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] .cinePrimary,
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] .cineSecondary,
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #search>button,
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #playControls #play{border-radius:3px;font-family:Arial,sans-serif}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineHero{min-height:350px;border:6px ridge #8b8e9b;border-radius:5px}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineHero .cineHeroContent{width:65%;padding:25px 4% 48px}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineHeroTitle{font-family:Arial,sans-serif;font-weight:800;font-size:clamp(29px,4vw,55px);letter-spacing:-.025em}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] .cineShelf,
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #results section,
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineGridHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #providerArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #subtitleArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineAppearance,
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineLocalFilters,
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineRelated,
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineCalendar{border:2px solid #888c99;border-radius:5px;background:linear-gradient(145deg,#52545f,#282a34 50%);box-shadow:inset 0 2px #fff3,0 5px 16px #0007}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] .cineSectionHead h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #results section h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineGridTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #providerHeading{font-family:Arial,sans-serif;font-size:20px;text-transform:uppercase;letter-spacing:.09em}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] .cinePoster,
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] .cineResultArt{border-radius:2px;border:2px solid #aeb1ba}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] .cineRail>.cineCard{flex-basis:260px;width:260px}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] .cineRail .cineCardButton{display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start;background:#20232b;border:1px solid #777c8b;border-radius:4px;padding:6px;min-height:124px}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] .cineRail .cinePoster{grid-column:1;grid-row:1/span 2;margin-right:8px}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] .cineRail .cineCardLabel{grid-column:2;grid-row:1;white-space:normal;padding:9px 36px 4px 0}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] .cineRail .cineCardSub{grid-column:2;grid-row:2;white-space:normal}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineEpisodeShelf .cineCardButton{display:block}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineEpisodeShelf .cinePoster{margin-right:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] .cineGenreTile{border-radius:4px;background:linear-gradient(145deg,#737786,#353844)}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"]{font-family:Georgia,serif}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #siteHeader{font-size:50px;font-weight:400;font-style:italic;letter-spacing:-.06em}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineNav{background:#143c3c;border:0;border-radius:0;border-bottom:3px solid #ebdd90;box-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineNav button{font-family:Georgia,serif;flex:0 1 auto;border-radius:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineHero{min-height:500px;border-radius:0;border:0;box-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineHero .cineHeroContent{width:58%;margin:24px;padding:25px 28px;background:#092e2de8;border-left:5px solid #e8df8e}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineHeroTitle{font:italic 400 clamp(35px,5.3vw,67px)/1.04 Georgia,serif;letter-spacing:-.035em}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] .cineShelf,
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #results section,
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineGridHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #providerArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #subtitleArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineAppearance,
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineLocalFilters,
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineRelated,
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineCalendar{border:0;border-top:2px solid #aab76f88;border-radius:0;background:transparent;box-shadow:none;padding:17px 0}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] .cineSectionHead h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #results section h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineGridTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #providerHeading{font:italic 400 28px Georgia,serif;letter-spacing:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] .cineShelf .cineSectionHead h2:before{display:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] .cinePoster,
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] .cineResultArt{border-radius:0;border:5px solid #e1d8a4}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] .cineCardLabel{font:400 16px Georgia,serif;white-space:normal}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] .cineGenreTile{border-radius:0;min-height:110px}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineDecades button{border-radius:0}
+@media (min-width:1000px){
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineShelves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineShelves>.cineShelf:first-child{grid-column:1/-1}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineShelves>.cineShelf{margin:0}
+}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"]{font-family:Arial,sans-serif;background-image:var(--cine-wall-art),radial-gradient(ellipse at 0% 0%,#6e105a,transparent 42%),radial-gradient(ellipse at 100% 40%,#125c7f,transparent 50%),#0e071d}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #siteHeader{font-style:italic;font-weight:900;text-transform:uppercase;letter-spacing:-.055em;text-shadow:3px 0 #fc55a8,-3px 0 #45d6f8}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #cineNav{border-radius:0;clip-path:polygon(0 0,97% 0,100% 16px,100% 100%,3% 100%,0 calc(100% - 16px));border-top:2px solid #fb62b7;border-bottom:2px solid #57c9ff}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #cineNav button,
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] .cinePrimary,
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] .cineSecondary,
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #search>button,
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #playControls #play{border-radius:0;font-style:italic;font-weight:750}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #cineHero{min-height:460px;border:2px solid #f78dcf;border-radius:0;clip-path:polygon(0 0,96% 0,100% 7%,100% 100%,4% 100%,0 93%)}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #cineHero .cineHeroContent{width:65%;padding:35px 5% 55px;border-left:6px solid #f459b1}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #cineHeroTitle{font-style:italic;font-weight:900;letter-spacing:-.07em;text-transform:uppercase;font-size:clamp(31px,5.4vw,74px)}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] .cineShelf,
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #results section,
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #cineGridHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #providerArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #subtitleArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #cineAppearance,
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #cineLocalFilters,
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #cineRelated,
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #cineCalendar{border-radius:0;border:0;border-top:2px solid #f75bbf;border-bottom:2px solid #54d1ef;background-image:var(--cine-panel-art),linear-gradient(120deg,#32113d,#101529)}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] .cineSectionHead h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #results section h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #cineGridTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #providerHeading{font-style:italic;font-weight:850;text-transform:uppercase;letter-spacing:-.03em}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] .cinePoster,
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] .cineResultArt{border-radius:0;border:1px solid #fe8bd4;clip-path:polygon(0 0,90% 0,100% 8%,100% 100%,10% 100%,0 92%)}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] .cineGenreTile{border-radius:0;transform:skewX(-5deg);border-color:#69d8f6}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] .cineGenres{padding-left:9px;padding-right:9px}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"]{color:#482c3d;--cine-ink:#482c3d;--cine-muted:#73535c;--cine-surface:#fff6ed;--cine-raised:#ffffff;--cine-glass-top:#fff6ed;--cine-glass-bottom:#f6dfd7;--cine-accent:#9b4a6c;--cine-action:#9b4a6c;--cine-panel-edge:#e7c2b9;--cine-glow:#ffffff40;background-color:#f6dfd7;color-scheme:light;background-image:var(--cine-wall-art),radial-gradient(ellipse at 0% 0%,#fff6ed,transparent 55%),linear-gradient(145deg,#f6dfd7,#f9f8ff 55%,#f6dfd7);background-size:1400px 900px,100% 1000px,100% 100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #siteHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #siteHeader a{color:#482c3d;text-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #siteHeader #modeDoor{background:#fff6ed;color:#9b4a6c;border:1px solid #e7c2b9}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineShelf,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #results section,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineGridHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #providerArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #subtitleArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineAppearance,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineLocalFilters,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineRelated,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineCalendar,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineNav,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #choicePanel,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineQuickPanel{background:#fff6ed;color:#482c3d;border:1px solid #e7c2b9;box-shadow:0 8px 25px #28334c12}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] button,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] input,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] select,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] textarea{color:#482c3d;background:#fff;border-color:#e7c2b9}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] button:hover{background:#ffffffbb}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] a,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] small,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #status,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #activeSearch,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #historyStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #epstatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #availabilityStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineGridStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineCalendarStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineToolsStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineImageStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineFilterNote,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineQuickStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #providerFeedbackStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #providerNetworkSummary,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #choiceAvailabilityLegend{color:#73535c}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineNav button{color:#482c3d;background:transparent}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineNav button[aria-pressed="true"],
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineThemeCycle,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #search>button,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cinePrimary,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #playControls #play{color:#fff;background:#9b4a6c;border-color:transparent;box-shadow:0 4px 13px #e7c2b9}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineNav button:hover,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineThemeCycle:hover,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #search>button:hover,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cinePrimary:hover,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #playControls #play:hover{color:#fff;background:#82365a}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #search,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineSecondary,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineSettings,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #aiSearch,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #regularSearch,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #sortResults,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineDecades button,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineRecentSearches button{background:#fff;color:#482c3d;border-color:#e7c2b9;box-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #query,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #searchSuggestions,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #search #searchSuggestions button{background:#fff;color:#482c3d;border-color:#e7c2b9}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #query::placeholder{color:#73535c}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #search #searchSuggestions button:hover,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #search #searchSuggestions button:focus{background:#f6dfd7;color:#482c3d}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineSectionHead h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #results section h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineGridTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #providerHeading,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #titleRow h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineQuickContent #cineQuickTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineAppearance h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineCalendarDay h3,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineCalendarTitle{color:#482c3d;text-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineKicker,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineLinkButton,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineRelated summary{color:#9b4a6c}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineShelf .cineSectionHead h2:before{background:#9b4a6c;box-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineCardLabel,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #results .result,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #titleInfo strong,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #titleInfo .metaFacts,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineQuickDescription,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineQuickFacts,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #providerList button,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #providerList .providerRowNotes,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #providerList .providerUserNotes,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #choiceList button{color:#482c3d}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineCardSub,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineSectionHead .cineSectionMeta,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineGridFilters label,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineAppearance label,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineLocalFilters label,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineSectionMeta,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineRecentSearches,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #providerList .providerAvailability{color:#73535c}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #results .result[data-availability="unconfirmed"],
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #choiceList button[data-availability="unconfirmed"],
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #providerList .providerAvailability[data-state="missing"]{color:#a12727}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #results .result[data-availability="pending"],
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #choiceList button[data-availability="pending"]{color:#73535c}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #providerList .providerAvailability[data-state="available"],
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #providerList .providerMark,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #choiceList button[data-opened="true"] .choiceWatched{color:#27653b}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #providerList li[data-provider-row],
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #choiceList button,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineCalendarRow,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineEmpty{background:#fff;color:#482c3d;border-color:#e7c2b9}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #providerList li[data-provider-row][data-provider-group="selected"],
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #choiceList button[aria-pressed="true"]{background:#f6dfd7;border-color:#e7c2b9;box-shadow:inset 3px 0 #9b4a6c}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #providerList li[data-provider-row] .providerSelect,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #providerList li[data-provider-row] .providerPlay{background:transparent;color:#482c3d}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #providerList .providerPlay{color:#9b4a6c}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineQuickShade{background:linear-gradient(0deg,#fff6ed,transparent 90%)}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineHero,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineDetailArt{color:#fff;background-color:#344156}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineHeroTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineHero .cineKicker,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineHeroFacts,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineHeroDescription,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineActiveProvider{color:#fff}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineHero .cineKicker{background:#212638b8;border-color:#ffffff50}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineHero .cineHeroShade,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineDetailArt .cineHeroShade{background:linear-gradient(90deg,#1b2036e8,#1b203650 65%,transparent),linear-gradient(0deg,#1b2036bb,transparent 75%)}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineHero .cineSecondary,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineDetailArt .cineSecondary{background:#20243cbf;color:#fff;border-color:#ffffff55}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cinePosterFallback{color:#482c3d}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cinePoster,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineResultArt{background:#f6dfd7;border:1px solid #e7c2b9;box-shadow:0 7px 18px #28334c20}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineGenreTile{color:#482c3d;background:#fff6ed;border-color:#e7c2b9;box-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineGenreTile:nth-child(4n+2),
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineGenreTile:nth-child(4n+3),
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineGenreTile:nth-child(4n){background:#f6dfd7}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #results li.cineMoreResult>button{background:#fff;color:#482c3d;border-color:#e7c2b9}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #aiDebug{background:#fff;color:#303040}
+html[data-mode="cinema"][data-cine-theme="peach"]{background:#f6dfd7;color-scheme:light}
+html[data-mode="cinema"][data-cine-theme="peach"][data-keyboard-focus] body button:focus,html[data-mode="cinema"][data-cine-theme="peach"][data-keyboard-focus] body a:focus,html[data-mode="cinema"][data-cine-theme="peach"][data-keyboard-focus] body input:focus,html[data-mode="cinema"][data-cine-theme="peach"][data-keyboard-focus] body select:focus{background-color:#dbe4ff!important;color:#242b3f!important}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"]{font-family:Georgia,serif;background-image:radial-gradient(circle,#b9788b20 1px,transparent 1.5px),linear-gradient(120deg,#f6dfd7,#f8eaf5 70%,#ffe8d0);background-size:12px 12px,100% 100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #siteHeader{font:italic 400 48px Georgia,serif;letter-spacing:-.065em}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineNav{border-radius:6px;border:0;border-bottom:2px dashed #c99ea9;background:transparent;box-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineNav button{font-family:Georgia,serif;flex:0 1 auto;border-radius:30px}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineHero{min-height:440px;border:12px solid #fff6ed;border-radius:8px;box-shadow:5px 7px 0 #d5acb844}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineHeroTitle{font:italic 400 clamp(35px,5vw,65px)/1.02 Georgia,serif;letter-spacing:-.06em}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineShelf,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #results section,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineGridHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #providerArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #subtitleArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineAppearance,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineLocalFilters,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineRelated,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineCalendar{border:0;border-radius:9px;box-shadow:4px 5px 0 #dcbab344;padding:20px}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineSectionHead h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #results section h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineGridTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #providerHeading{font:400 27px Georgia,serif;letter-spacing:-.025em}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineShelf .cineSectionHead h2:before{display:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cinePoster,
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineResultArt{border:7px solid #fff;border-bottom-width:15px;border-radius:3px;box-shadow:3px 4px 0 #b68b9c50}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineCardLabel{font:400 16px Georgia,serif;white-space:normal}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineGenreTile{border-radius:12px 35px 12px 35px;font-family:Georgia,serif}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineGenreTile:nth-child(3n+1){background:#f8d4e5}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineGenreTile:nth-child(3n+2){background:#fce5bd}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineGenreTile:nth-child(3n){background:#e5e1f9}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"]{max-width:2000px;padding-left:2%;padding-right:2%}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #siteHeader{font-size:36px;letter-spacing:.08em;text-transform:uppercase;font-weight:350}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineNav{border:0;border-radius:0;background:#171230;box-shadow:none;justify-content:center}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineNav button{flex:0 1 auto;border-radius:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineHero{min-height:380px;border-radius:0;border:0;box-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineHero .cineHeroContent{width:52%;padding:28px 4% 48px}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineHeroTitle{font-size:clamp(32px,4.5vw,66px);font-weight:350;letter-spacing:-.045em}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] .cineShelf,
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #results section,
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineGridHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #providerArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #subtitleArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineAppearance,
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineLocalFilters,
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineRelated,
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineCalendar{border:0;border-radius:0;background:#18132f;box-shadow:none;padding:19px 16px 8px}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] .cineSectionHead h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #results section h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineGridTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #providerHeading{font-weight:350;font-size:25px;letter-spacing:.025em}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] .cineShelf .cineSectionHead h2:before{display:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] .cinePoster,
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] .cineResultArt{border:0;border-radius:0;box-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] .cineRail>.cineCard{flex-basis:280px;width:280px}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] .cineRail .cinePoster:before{padding-top:72%}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] .cineRail .cinePoster img{object-fit:contain;background:#100e25}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineEpisodeShelf .cinePoster:before{padding-top:56.25%}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineEpisodeShelf .cinePoster img{object-fit:cover}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] .cineGenreTile{border-radius:0;min-height:52px}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineGridList,
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #movies,
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #series,
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #aiResultList{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"]{font-family:Arial,sans-serif}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #siteHeader{font-weight:900;letter-spacing:-.08em;font-size:51px}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineNav{border:0;border-radius:12px 36px 12px 36px;background:#263f22}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineHero{min-height:500px;border:4px solid #607c42;border-radius:12px 75px 12px 75px}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineHero .cineHeroContent{width:70%;padding:36px 5% 56px}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineHeroTitle{font-weight:900;text-transform:uppercase;font-size:clamp(33px,5.5vw,78px);letter-spacing:-.06em}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] .cineShelf,
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #results section,
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineGridHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #providerArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #subtitleArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineAppearance,
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineLocalFilters,
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineRelated,
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineCalendar{border:0;border-radius:12px 40px 12px 40px;background-image:var(--cine-panel-art),linear-gradient(130deg,#36532e,#142618);box-shadow:inset 0 0 0 2px #8aad5b40}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] .cineSectionHead h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #results section h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineGridTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #providerHeading{font-weight:850;text-transform:uppercase;letter-spacing:.035em;font-size:21px}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] .cinePoster,
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] .cineResultArt{border-radius:5px 26px 5px 26px;border:2px solid #89ac6570}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] .cineGenreTile{min-height:85px;border-radius:8px 30px 8px 30px;text-transform:uppercase}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineGenres{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;overflow:visible}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineGenres .cineGenreTile{margin:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineDecades button{border-radius:8px 22px 8px 22px}
+@media (min-width:1100px){
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineHome{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineHome>*{grid-column:1/-1;min-width:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineHero{grid-column:1;grid-row:1;margin:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cinePersonal{grid-column:2;grid-row:1;min-width:0;max-height:570px;overflow:auto}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cinePersonal .cineShelf{padding:12px;margin-bottom:12px}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cinePersonal .cineRail>.cineCard{width:104px;flex-basis:104px}
+}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"]{font-family:Georgia,serif}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #siteHeader{font:400 42px Georgia,serif;text-transform:uppercase;letter-spacing:.12em;justify-content:center}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #siteHeader #modeDoor{position:absolute;right:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #cineNav{border-radius:0;border:4px double #9bbdf0;background:#142b52;justify-content:center}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #cineNav button{font-family:Georgia,serif;flex:0 1 auto;border-radius:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #cineHero{border:9px solid #101e3c;outline:1px solid #9bbdf0;border-radius:0;min-height:420px}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #cineHeroTitle{font:400 clamp(34px,5.2vw,70px)/1.04 Georgia,serif;letter-spacing:.01em}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] .cineShelf,
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #results section,
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #cineGridHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #providerArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #subtitleArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #cineAppearance,
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #cineLocalFilters,
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #cineRelated,
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #cineCalendar{border:4px double #8cadde;border-radius:0;background-image:linear-gradient(145deg,#294777,#142641);box-shadow:0 7px 20px #0006}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] .cineSectionHead h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #results section h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #cineGridTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #providerHeading{font:400 25px Georgia,serif;letter-spacing:.05em}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] .cineShelf .cineSectionHead h2:before{display:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] .cinePoster,
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] .cineResultArt{border:6px solid #0c1932;outline:1px solid #91b6f0;border-radius:0;box-shadow:0 6px 12px #0007}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] .cineRail{padding:9px 7px 14px}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] .cineCardLabel{font:400 16px Georgia,serif}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #cineNav button,
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] .cinePrimary,
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] .cineSecondary,
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #search>button,
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #playControls #play{border-radius:0;font-family:Georgia,serif}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] .cineGenreTile{border:3px double #b0cbef;border-radius:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"]{font-family:Arial,sans-serif;background-image:var(--cine-wall-art),repeating-linear-gradient(45deg,#ffffff04 0 25px,transparent 25px 50px),linear-gradient(140deg,#591c2a,#24101b);background-size:1400px 900px,100% 100%,100% 100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #siteHeader{font-family:Georgia,serif;font-style:italic;font-size:51px;letter-spacing:-.055em;color:#ffddac;text-shadow:2px 3px #a42e40}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #cineNav{border:3px solid #e6b781;border-radius:10px;box-shadow:0 0 0 3px #561c29,inset 0 0 0 2px #561c29;background:#431928}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #cineHero{border:7px dotted #ffd3a0;border-radius:10px;background-color:#431928;min-height:480px}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #cineHero .cineHeroContent{width:69%;padding:34px 5% 55px}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #cineHeroTitle{font:italic 700 clamp(35px,5.5vw,73px)/1.01 Georgia,serif;letter-spacing:-.045em;color:#fff2d6}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] .cineShelf,
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #results section,
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #cineGridHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #providerArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #subtitleArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #cineAppearance,
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #cineLocalFilters,
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #cineRelated,
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #cineCalendar{border:2px dashed #dba572;border-radius:10px;background-image:linear-gradient(145deg,#612536,#2c1520)}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] .cineSectionHead h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #results section h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #cineGridTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #providerHeading{font:italic 700 27px Georgia,serif;color:#ffdaaa}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] .cineShelf .cineSectionHead h2:before{width:12px;height:12px;border-radius:50%;background:#ffe2ae}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] .cinePoster,
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] .cineResultArt{border:4px solid #e0b48a;border-radius:3px}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] .cineGenreTile{border:2px dashed #f8d5a5;border-radius:8px;min-height:80px;text-transform:uppercase}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] .cinePrimary,
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #search>button,
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #playControls #play{background:#eed4a7;color:#63243a;border:2px solid #fff0c8}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] .cinePrimary:hover,
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #search>button:hover,
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #playControls #play:hover{background:#fff0c8;color:#63243a}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"]{color:#36304c;--cine-ink:#36304c;--cine-muted:#68627f;--cine-surface:#faf8ff;--cine-raised:#ffffff;--cine-glass-top:#faf8ff;--cine-glass-bottom:#e8e4f6;--cine-accent:#76518d;--cine-action:#76518d;--cine-panel-edge:#d3c8e7;--cine-glow:#ffffff40;background-color:#e8e4f6;color-scheme:light;background-image:var(--cine-wall-art),radial-gradient(ellipse at 0% 0%,#faf8ff,transparent 55%),linear-gradient(145deg,#e8e4f6,#f9f8ff 55%,#e8e4f6);background-size:1400px 900px,100% 1000px,100% 100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #siteHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #siteHeader a{color:#36304c;text-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #siteHeader #modeDoor{background:#faf8ff;color:#76518d;border:1px solid #d3c8e7}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineShelf,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #results section,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineGridHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #providerArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #subtitleArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineAppearance,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineLocalFilters,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineRelated,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineCalendar,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineNav,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #choicePanel,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineQuickPanel{background:#faf8ff;color:#36304c;border:1px solid #d3c8e7;box-shadow:0 8px 25px #28334c12}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] button,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] input,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] select,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] textarea{color:#36304c;background:#fff;border-color:#d3c8e7}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] button:hover{background:#ffffffbb}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] a,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] small,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #status,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #activeSearch,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #historyStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #epstatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #availabilityStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineGridStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineCalendarStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineToolsStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineImageStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineFilterNote,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineQuickStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #providerFeedbackStatus,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #providerNetworkSummary,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #choiceAvailabilityLegend{color:#68627f}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineNav button{color:#36304c;background:transparent}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineNav button[aria-pressed="true"],
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineThemeCycle,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #search>button,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cinePrimary,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #playControls #play{color:#fff;background:#76518d;border-color:transparent;box-shadow:0 4px 13px #d3c8e7}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineNav button:hover,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineThemeCycle:hover,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #search>button:hover,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cinePrimary:hover,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #playControls #play:hover{color:#fff;background:#5e3d79}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #search,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineSecondary,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineSettings,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #aiSearch,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #regularSearch,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #sortResults,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineDecades button,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineRecentSearches button{background:#fff;color:#36304c;border-color:#d3c8e7;box-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #query,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #searchSuggestions,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #search #searchSuggestions button{background:#fff;color:#36304c;border-color:#d3c8e7}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #query::placeholder{color:#68627f}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #search #searchSuggestions button:hover,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #search #searchSuggestions button:focus{background:#e8e4f6;color:#36304c}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineSectionHead h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #results section h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineGridTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #providerHeading,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #titleRow h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineQuickContent #cineQuickTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineAppearance h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineCalendarDay h3,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineCalendarTitle{color:#36304c;text-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineKicker,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineLinkButton,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineRelated summary{color:#76518d}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineShelf .cineSectionHead h2:before{background:#76518d;box-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineCardLabel,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #results .result,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #titleInfo strong,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #titleInfo .metaFacts,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineQuickDescription,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineQuickFacts,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #providerList button,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #providerList .providerRowNotes,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #providerList .providerUserNotes,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #choiceList button{color:#36304c}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineCardSub,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineSectionHead .cineSectionMeta,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineGridFilters label,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineAppearance label,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineLocalFilters label,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineSectionMeta,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineRecentSearches,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #providerList .providerAvailability{color:#68627f}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #results .result[data-availability="unconfirmed"],
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #choiceList button[data-availability="unconfirmed"],
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #providerList .providerAvailability[data-state="missing"]{color:#a12727}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #results .result[data-availability="pending"],
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #choiceList button[data-availability="pending"]{color:#68627f}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #providerList .providerAvailability[data-state="available"],
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #providerList .providerMark,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #choiceList button[data-opened="true"] .choiceWatched{color:#27653b}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #providerList li[data-provider-row],
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #choiceList button,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineCalendarRow,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineEmpty{background:#fff;color:#36304c;border-color:#d3c8e7}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #providerList li[data-provider-row][data-provider-group="selected"],
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #choiceList button[aria-pressed="true"]{background:#e8e4f6;border-color:#d3c8e7;box-shadow:inset 3px 0 #76518d}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #providerList li[data-provider-row] .providerSelect,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #providerList li[data-provider-row] .providerPlay{background:transparent;color:#36304c}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #providerList .providerPlay{color:#76518d}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineQuickShade{background:linear-gradient(0deg,#faf8ff,transparent 90%)}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineHero,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineDetailArt{color:#fff;background-color:#344156}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineHeroTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineHero .cineKicker,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineHeroFacts,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineHeroDescription,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineActiveProvider{color:#fff}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineHero .cineKicker{background:#212638b8;border-color:#ffffff50}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineHero .cineHeroShade,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineDetailArt .cineHeroShade{background:linear-gradient(90deg,#1b2036e8,#1b203650 65%,transparent),linear-gradient(0deg,#1b2036bb,transparent 75%)}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineHero .cineSecondary,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineDetailArt .cineSecondary{background:#20243cbf;color:#fff;border-color:#ffffff55}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cinePosterFallback{color:#36304c}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cinePoster,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineResultArt{background:#e8e4f6;border:1px solid #d3c8e7;box-shadow:0 7px 18px #28334c20}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineGenreTile{color:#36304c;background:#faf8ff;border-color:#d3c8e7;box-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineGenreTile:nth-child(4n+2),
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineGenreTile:nth-child(4n+3),
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineGenreTile:nth-child(4n){background:#e8e4f6}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #results li.cineMoreResult>button{background:#fff;color:#36304c;border-color:#d3c8e7}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #aiDebug{background:#fff;color:#303040}
+html[data-mode="cinema"][data-cine-theme="opal"]{background:#e8e4f6;color-scheme:light}
+html[data-mode="cinema"][data-cine-theme="opal"][data-keyboard-focus] body button:focus,html[data-mode="cinema"][data-cine-theme="opal"][data-keyboard-focus] body a:focus,html[data-mode="cinema"][data-cine-theme="opal"][data-keyboard-focus] body input:focus,html[data-mode="cinema"][data-cine-theme="opal"][data-keyboard-focus] body select:focus{background-color:#dbe4ff!important;color:#242b3f!important}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"]{font-family:Arial,sans-serif;background-image:var(--cine-wall-art),radial-gradient(ellipse at 15% 0%,#f8d7e9,transparent 60%),radial-gradient(ellipse at 95% 35%,#c6e8ee,transparent 65%),#e8e4f6}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #siteHeader{font:300 54px Georgia,serif;letter-spacing:-.065em}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineNav{background:#ffffff99;border:0;border-radius:0;border-bottom:1px solid #c5b6d7}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineNav button{border-radius:50px;flex:0 1 auto}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineHero{display:grid;grid-template-columns:1.15fr 1fr;min-height:390px;border:0;border-radius:42px 8px 42px 8px;background:#faf8ff;box-shadow:0 15px 40px #72618d24}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineHero .cineHeroImage{position:relative;grid-column:1;grid-row:1;min-height:100%;object-position:center}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineHero .cineHeroShade{display:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineHero .cineHeroContent{grid-column:2;grid-row:1;width:auto;padding:35px 8% 62px;align-self:stretch;background:linear-gradient(160deg,#fbf5fc,#eee7fa)}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineHeroTitle{color:#36304c;font:400 clamp(32px,4.5vw,60px)/1.05 Georgia,serif;letter-spacing:-.045em;text-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineHeroFacts,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineHeroDescription{color:#51465f}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineHero .cineKicker{background:#ece0f5;color:#76518d;border:0;box-shadow:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineHero .cineSecondary{background:#fff;color:#36304c;border-color:#d3c8e7}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineShelf,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #results section,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineGridHeader,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #titleInfo,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #providerArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #subtitleArea,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineAppearance,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineLocalFilters,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineRelated,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineCalendar{border:0;border-radius:30px 6px 30px 6px;background:#faf8ffe8;box-shadow:0 9px 25px #72618d19;padding:22px}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineSectionHead h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #results section h2,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineGridTitle,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #providerHeading{font:400 28px Georgia,serif;letter-spacing:-.035em}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineShelf .cineSectionHead h2:before{display:none}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cinePoster,
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineResultArt{border:0;border-radius:25px 4px 25px 4px;box-shadow:0 8px 18px #6b5b8830}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineCardLabel{font:400 16px Georgia,serif;white-space:normal}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineGenreTile{border-radius:30px 6px 30px 6px;min-height:85px}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineGenreTile:nth-child(3n+1){background:#f3ddf0}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineGenreTile:nth-child(3n+2){background:#dceff0}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineGenreTile:nth-child(3n){background:#e8e0f8}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineHero{grid-template-columns:1fr;min-height:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineHero .cineHeroImage{grid-column:1;grid-row:1;aspect-ratio:16/9;height:auto;min-height:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineHero .cineHeroContent{grid-column:1;grid-row:2;padding:20px 18px 60px}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineHeroTitle{font-size:35px}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #siteHeader{font-size:34px;max-width:100%;letter-spacing:-.045em}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineNav{gap:4px;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineNav button{font-size:13px;min-height:39px}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineHero{max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineHeroTitle{overflow-wrap:break-word;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] .cineShelf{min-width:0;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineTools{flex-wrap:wrap}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineTools button{max-width:100%;white-space:normal}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineGridHeader{min-width:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineGridFilters{min-width:0}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineHero{min-height:360px}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineHero .cineHeroContent{width:100%;padding:100px 16px 56px;margin:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineHeroTitle{font-size:35px}
+body[data-mode="cinema"][data-layout][data-cine-theme="midnight"] #cineHeroControls{bottom:10px;right:12px}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #siteHeader{font-size:34px;max-width:100%;letter-spacing:-.045em}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineNav{gap:4px;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineNav button{font-size:13px;min-height:39px}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineHero{max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineHeroTitle{overflow-wrap:break-word;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] .cineShelf{min-width:0;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineTools{flex-wrap:wrap}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineTools button{max-width:100%;white-space:normal}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineGridHeader{min-width:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineGridFilters{min-width:0}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineHero{min-height:360px}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineHero .cineHeroContent{width:100%;padding:100px 16px 56px;margin:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineHeroTitle{font-size:35px}
+body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #cineHeroControls{bottom:10px;right:12px}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #siteHeader{font-size:34px;max-width:100%;letter-spacing:-.045em}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineNav{gap:4px;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineNav button{font-size:13px;min-height:39px}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineHero{max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineHeroTitle{overflow-wrap:break-word;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] .cineShelf{min-width:0;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineTools{flex-wrap:wrap}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineTools button{max-width:100%;white-space:normal}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineGridHeader{min-width:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="aurora"] #cineGridFilters{min-width:0}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #siteHeader{font-size:34px;max-width:100%;letter-spacing:-.045em}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineNav{gap:4px;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineNav button{font-size:13px;min-height:39px}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineHero{max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineHeroTitle{overflow-wrap:break-word;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] .cineShelf{min-width:0;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineTools{flex-wrap:wrap}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineTools button{max-width:100%;white-space:normal}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineGridHeader{min-width:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineGridFilters{min-width:0}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineHero{min-height:360px}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineHero .cineHeroContent{width:100%;padding:100px 16px 56px;margin:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineHeroTitle{font-size:35px}
+body[data-mode="cinema"][data-layout][data-cine-theme="vaporwave"] #cineHeroControls{bottom:10px;right:12px}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #siteHeader{font-size:34px;max-width:100%;letter-spacing:-.045em}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineNav{gap:4px;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineNav button{font-size:13px;min-height:39px}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineHero{max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineHeroTitle{overflow-wrap:break-word;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] .cineShelf{min-width:0;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineTools{flex-wrap:wrap}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineTools button{max-width:100%;white-space:normal}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineGridHeader{min-width:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineGridFilters{min-width:0}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineHero{min-height:360px}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineHero .cineHeroContent{width:100%;padding:100px 16px 56px;margin:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineHeroTitle{font-size:35px}
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineHeroControls{bottom:10px;right:12px}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] #siteHeader{font-size:34px;max-width:100%;letter-spacing:-.045em}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] #cineNav{gap:4px;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] #cineNav button{font-size:13px;min-height:39px}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] #cineHero{max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] #cineHeroTitle{overflow-wrap:break-word;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] .cineShelf{min-width:0;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] #cineTools{flex-wrap:wrap}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] #cineTools button{max-width:100%;white-space:normal}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] #cineGridHeader{min-width:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] #cineGridFilters{min-width:0}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] #cineHero{min-height:360px}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] #cineHero .cineHeroContent{width:100%;padding:100px 16px 56px;margin:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] #cineHeroTitle{font-size:35px}
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] #cineHeroControls{bottom:10px;right:12px}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #siteHeader{font-size:34px;max-width:100%;letter-spacing:-.045em}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineNav{gap:4px;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineNav button{font-size:13px;min-height:39px}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineHero{max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineHeroTitle{overflow-wrap:break-word;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .cineShelf{min-width:0;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineTools{flex-wrap:wrap}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineTools button{max-width:100%;white-space:normal}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineGridHeader{min-width:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineGridFilters{min-width:0}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineHero{min-height:360px}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineHero .cineHeroContent{width:100%;padding:100px 16px 56px;margin:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineHeroTitle{font-size:35px}
+body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #cineHeroControls{bottom:10px;right:12px}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #siteHeader{font-size:34px;max-width:100%;letter-spacing:-.045em}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineNav{gap:4px;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineNav button{font-size:13px;min-height:39px}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineHero{max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineHeroTitle{overflow-wrap:break-word;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] .cineShelf{min-width:0;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineTools{flex-wrap:wrap}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineTools button{max-width:100%;white-space:normal}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineGridHeader{min-width:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineGridFilters{min-width:0}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineHero{min-height:360px}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineHero .cineHeroContent{width:100%;padding:100px 16px 56px;margin:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineHeroTitle{font-size:35px}
+body[data-mode="cinema"][data-layout][data-cine-theme="emerald"] #cineHeroControls{bottom:10px;right:12px}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #siteHeader{font-size:34px;max-width:100%;letter-spacing:-.045em}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #cineNav{gap:4px;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #cineNav button{font-size:13px;min-height:39px}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #cineHero{max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #cineHeroTitle{overflow-wrap:break-word;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] .cineShelf{min-width:0;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #cineTools{flex-wrap:wrap}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #cineTools button{max-width:100%;white-space:normal}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #cineGridHeader{min-width:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #cineGridFilters{min-width:0}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #cineHero{min-height:360px}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #cineHero .cineHeroContent{width:100%;padding:100px 16px 56px;margin:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #cineHeroTitle{font-size:35px}
+body[data-mode="cinema"][data-layout][data-cine-theme="candy"] #cineHeroControls{bottom:10px;right:12px}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #siteHeader{font-size:34px;max-width:100%;letter-spacing:-.045em}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineNav{gap:4px;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineNav button{font-size:13px;min-height:39px}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineHero{max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineHeroTitle{overflow-wrap:break-word;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] .cineShelf{min-width:0;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineTools{flex-wrap:wrap}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineTools button{max-width:100%;white-space:normal}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineGridHeader{min-width:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineGridFilters{min-width:0}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineHero{min-height:360px}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineHero .cineHeroContent{width:100%;padding:100px 16px 56px;margin:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineHeroTitle{font-size:35px}
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineHeroControls{bottom:10px;right:12px}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #siteHeader{font-size:34px;max-width:100%;letter-spacing:-.045em}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineNav{gap:4px;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineNav button{font-size:13px;min-height:39px}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineHero{max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineHeroTitle{overflow-wrap:break-word;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] .cineShelf{min-width:0;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineTools{flex-wrap:wrap}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineTools button{max-width:100%;white-space:normal}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineGridHeader{min-width:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineGridFilters{min-width:0}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineHero{min-height:360px}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineHero .cineHeroContent{width:100%;padding:100px 16px 56px;margin:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineHeroTitle{font-size:35px}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineHeroControls{bottom:10px;right:12px}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #siteHeader{font-size:34px;max-width:100%;letter-spacing:-.045em}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineNav{gap:4px;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineNav button{font-size:13px;min-height:39px}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineHero{max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineHeroTitle{overflow-wrap:break-word;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] .cineShelf{min-width:0;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineTools{flex-wrap:wrap}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineTools button{max-width:100%;white-space:normal}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineGridHeader{min-width:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineGridFilters{min-width:0}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineHero{min-height:360px}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineHero .cineHeroContent{width:100%;padding:100px 16px 56px;margin:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineHeroTitle{font-size:35px}
+body[data-mode="cinema"][data-layout][data-cine-theme="tropical"] #cineHeroControls{bottom:10px;right:12px}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #siteHeader{font-size:34px;max-width:100%;letter-spacing:-.045em}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #cineNav{gap:4px;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #cineNav button{font-size:13px;min-height:39px}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #cineHero{max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #cineHeroTitle{overflow-wrap:break-word;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] .cineShelf{min-width:0;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #cineTools{flex-wrap:wrap}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #cineTools button{max-width:100%;white-space:normal}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #cineGridHeader{min-width:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #cineGridFilters{min-width:0}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #cineHero{min-height:360px}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #cineHero .cineHeroContent{width:100%;padding:100px 16px 56px;margin:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #cineHeroTitle{font-size:35px}
+body[data-mode="cinema"][data-layout][data-cine-theme="laser"] #cineHeroControls{bottom:10px;right:12px}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #siteHeader{font-size:34px;max-width:100%;letter-spacing:-.045em}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineNav{gap:4px;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineNav button{font-size:13px;min-height:39px}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineHero{max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineHeroTitle{overflow-wrap:break-word;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .cineShelf{min-width:0;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineTools{flex-wrap:wrap}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineTools button{max-width:100%;white-space:normal}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineGridHeader{min-width:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineGridFilters{min-width:0}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineHero{min-height:360px}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineHero .cineHeroContent{width:100%;padding:100px 16px 56px;margin:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineHeroTitle{font-size:35px}
+body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #cineHeroControls{bottom:10px;right:12px}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #siteHeader{font-size:34px;max-width:100%;letter-spacing:-.045em}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineNav{gap:4px;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineNav button{font-size:13px;min-height:39px}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineHero{max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineHeroTitle{overflow-wrap:break-word;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] .cineShelf{min-width:0;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineTools{flex-wrap:wrap}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineTools button{max-width:100%;white-space:normal}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineGridHeader{min-width:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineGridFilters{min-width:0}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineHero{min-height:360px}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineHero .cineHeroContent{width:100%;padding:100px 16px 56px;margin:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineHeroTitle{font-size:35px}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineHeroControls{bottom:10px;right:12px}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #siteHeader{font-size:34px;max-width:100%;letter-spacing:-.045em}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineNav{gap:4px;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineNav button{font-size:13px;min-height:39px}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineHero{max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineHeroTitle{overflow-wrap:break-word;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] .cineShelf{min-width:0;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineTools{flex-wrap:wrap}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineTools button{max-width:100%;white-space:normal}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineGridHeader{min-width:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineGridFilters{min-width:0}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineHero{min-height:360px}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineHero .cineHeroContent{width:100%;padding:100px 16px 56px;margin:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineHeroTitle{font-size:35px}
+body[data-mode="cinema"][data-layout][data-cine-theme="jungle"] #cineHeroControls{bottom:10px;right:12px}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #siteHeader{font-size:34px;max-width:100%;letter-spacing:-.045em}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #cineNav{gap:4px;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #cineNav button{font-size:13px;min-height:39px}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #cineHero{max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #cineHeroTitle{overflow-wrap:break-word;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] .cineShelf{min-width:0;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #cineTools{flex-wrap:wrap}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #cineTools button{max-width:100%;white-space:normal}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #cineGridHeader{min-width:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #cineGridFilters{min-width:0}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #cineHero{min-height:360px}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #cineHero .cineHeroContent{width:100%;padding:100px 16px 56px;margin:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #cineHeroTitle{font-size:35px}
+body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #cineHeroControls{bottom:10px;right:12px}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #siteHeader{font-size:34px;max-width:100%;letter-spacing:-.045em}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #cineNav{gap:4px;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #cineNav button{font-size:13px;min-height:39px}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #cineHero{max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #cineHeroTitle{overflow-wrap:break-word;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] .cineShelf{min-width:0;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #cineTools{flex-wrap:wrap}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #cineTools button{max-width:100%;white-space:normal}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #cineGridHeader{min-width:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #cineGridFilters{min-width:0}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #cineHero{min-height:360px}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #cineHero .cineHeroContent{width:100%;padding:100px 16px 56px;margin:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #cineHeroTitle{font-size:35px}
+body[data-mode="cinema"][data-layout][data-cine-theme="cherry"] #cineHeroControls{bottom:10px;right:12px}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #siteHeader{font-size:34px;max-width:100%;letter-spacing:-.045em}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineNav{gap:4px;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineNav button{font-size:13px;min-height:39px}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineHero{max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineHeroTitle{overflow-wrap:break-word;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .cineShelf{min-width:0;max-width:100%}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineTools{flex-wrap:wrap}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineTools button{max-width:100%;white-space:normal}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineGridHeader{min-width:0}
+body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #cineGridFilters{min-width:0}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="ruby"] #cineHero{min-height:420px}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="cosmic"] #cineHero{border-radius:80px 80px 16px 16px}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #cineHero{border-radius:45px 45px 4px 4px}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] .cineRail>.cineCard{width:220px;flex-basis:220px}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"] #cineEpisodeShelf .cineCard{width:158px;flex-basis:158px}
+}
+@media (max-width:700px){
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] .cineRail>.cineCard{width:190px;flex-basis:190px}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineEpisodeShelf .cineCard{width:158px;flex-basis:158px}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #cineGridList,
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #movies,
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #series,
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"] #aiResultList{grid-template-columns:repeat(auto-fill,minmax(115px,1fr))}
+}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"][data-cine-density="compact"] .cineRail>.cineCard{width:120px;flex-basis:120px}
+body[data-mode="cinema"][data-layout][data-cine-theme="chrome"][data-cine-density="large"] .cineRail>.cineCard{width:260px;flex-basis:260px}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"][data-cine-density="compact"] .cineRail>.cineCard{width:120px;flex-basis:120px}
+body[data-mode="cinema"][data-layout][data-cine-theme="indigo"][data-cine-density="large"] .cineRail>.cineCard{width:260px;flex-basis:260px}
+@media(max-width:700px){body[data-mode="cinema"][data-layout][data-cine-theme="warm"] #siteHeader,body[data-mode="cinema"][data-layout][data-cine-theme="gold"] #siteHeader,body[data-mode="cinema"][data-layout][data-cine-theme="sapphire"] #siteHeader{padding-right:48px;justify-content:flex-start}}
+/* Keep missing-title status visible in light art directions during keyboard navigation. */
+html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme="ice"] .result[data-availability="unconfirmed"]:focus,html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #choiceList button[data-availability="unconfirmed"]:focus{color:#a12727!important}
+html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme="peach"] .result[data-availability="unconfirmed"]:focus,html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #choiceList button[data-availability="unconfirmed"]:focus{color:#a12727!important}
+html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme="opal"] .result[data-availability="unconfirmed"]:focus,html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #choiceList button[data-availability="unconfirmed"]:focus{color:#a12727!important}
 /* No focus rings, including on legacy console browsers. Only intentional keyboard navigation gets a fill indicator. */
 html *:focus{outline:none!important}
 html{-webkit-tap-highlight-color:transparent}
@@ -1841,7 +3223,7 @@ html[data-keyboard-focus] body[data-mode="cinema"] #choiceList button[data-avail
 <h1 id="siteHeader"><a id="home" href="./" aria-label="Filmpje – terug naar begin">Filmpje</a><button type="button" id="modeDoor" aria-label="Wissel naar grafische weergave" aria-pressed="false" title="Draai naar de andere kant"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10a9.5 9.5 0 0 1 16-4l2 2M23 18A9.5 9.5 0 0 1 7 22l-2-2"/><path d="M18 8h5V3M10 20H5v5M14 4v20M8 9l6 5 6-5M8 19l6-5 6 5"/></svg></button></h1>
 <nav id="cineNav" aria-label="Ontdekken" hidden><button type="button" data-cine-tab="home" aria-pressed="true">Ontdek</button><button type="button" data-cine-tab="movie" aria-pressed="false">Films</button><button type="button" data-cine-tab="series" aria-pressed="false">Series</button><button type="button" data-cine-tab="list" aria-pressed="false">Mijn lijst</button><button type="button" data-cine-tab="history" aria-pressed="false">Geschiedenis</button><button type="button" data-cine-tab="library" aria-pressed="false">Mijn smaak</button><button type="button" data-cine-tab="calendar" aria-pressed="false">Kalender</button></nav>
 <div id="cineTools" hidden><button type="button" class="cineSecondary" id="cineSurprise">Verras me</button><button type="button" class="cineSecondary" id="cineAppearanceToggle" aria-expanded="false">Weergave ▾</button><button type="button" class="cineSecondary" id="cineThemeCycle" title="Volgende grafische stijl">Stijl 1/20 · Cinema MAX ↻</button><button type="button" id="cineSettings" aria-expanded="false">Instellingen</button><span id="cineToolsStatus" role="status"></span></div>
-<section id="cineAppearance" hidden><h2>Jouw bioscoop</h2><label>Posterformaat<select id="cineDensity"><option value="compact">Compact</option><option value="normal">Normaal</option><option value="large">Groot</option></select></label><label>Kleurstijl<select id="cineTheme"><option value="night">Cinema MAX</option><option value="midnight">Electric Midnight</option><option value="warm">Velvet Sunset</option><option value="aurora">Aurora</option><option value="vaporwave">Vaporwave</option><option value="gold">Gold Noir</option><option value="ruby">Ruby Lounge</option><option value="ice">Glacier</option><option value="emerald">Emerald Palace</option><option value="candy">Candy Pop</option><option value="cosmic">Cosmic Dust</option><option value="chrome">Liquid Chrome</option><option value="tropical">Tropical Night</option><option value="laser">Laser Club</option><option value="peach">Peach Fizz</option><option value="indigo">Indigo Silk</option><option value="jungle">Jungle Glow</option><option value="sapphire">Sapphire Deco</option><option value="cherry">Cherry Cola</option><option value="opal">Opal Dreams</option></select></label><label class="cineCheck"><input type="checkbox" id="cineHideSeen"> Verberg geziene titels bij ontdekken</label><p class="cineSectionMeta">Verborgen titels blijven vindbaar via zoeken en Mijn smaak.</p><p id="cineImageStatus" role="status"></p><button id="cineRetryImages" type="button" class="cineSecondary">Afbeeldingen opnieuw laden</button></section>
+<section id="cineAppearance" hidden><h2>Jouw bioscoop</h2><label>Posterformaat<select id="cineDensity"><option value="compact">Compact</option><option value="normal">Normaal</option><option value="large">Groot</option></select></label><label>Grafisch ontwerp<select id="cineTheme"><option value="night">Cinema MAX</option><option value="midnight">Control Room</option><option value="warm">Velvet Theatre</option><option value="aurora">Aurora Editorial</option><option value="vaporwave">Retro Arcade</option><option value="gold">Art Deco Palace</option><option value="ruby">Première</option><option value="ice">Glass Gallery</option><option value="emerald">Bento Garden</option><option value="candy">Pop Art</option><option value="cosmic">Planetarium</option><option value="chrome">Metal Works</option><option value="tropical">Resort Magazine</option><option value="laser">Laser Club</option><option value="peach">Pastel Studio</option><option value="indigo">Wide Screen</option><option value="jungle">Jungle Expedition</option><option value="sapphire">Sapphire Frames</option><option value="cherry">Drive-in</option><option value="opal">Opal Atelier</option></select></label><label class="cineCheck"><input type="checkbox" id="cineHideSeen"> Verberg geziene titels bij ontdekken</label><p class="cineSectionMeta">Verborgen titels blijven vindbaar via zoeken en Mijn smaak.</p><p id="cineImageStatus" role="status"></p><button id="cineRetryImages" type="button" class="cineSecondary">Afbeeldingen opnieuw laden</button></section>
 <form id="search">
 <input id="query" type="search" placeholder="" aria-label="Titel" autocomplete="off" aria-controls="searchSuggestions" aria-expanded="false" required>
 <button type="submit">Zoek</button>
@@ -1966,7 +3348,7 @@ html[data-keyboard-focus] body[data-mode="cinema"] #choiceList button[data-avail
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="51" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 51 · Laatst gewijzigd: <time datetime="2026-12-05T19:44:42+01:00">05-12-2026 19:44</time></p>
+<p id="versionTimestamp" data-revision="52" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 52 · Laatst gewijzigd: <time datetime="2026-12-05T19:50:31+01:00">05-12-2026 19:50</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
@@ -4585,7 +5967,7 @@ var cineBuiltPage='',cineBrowseReturn=null,cineQuickItem=null,cineQuickFocus=nul
 var cineCalendarToken=0,cineCalendarLimit=12,cineCalendarCache=Object.create(null),cineCalendarSignature='',cineCalendarBusy=false;
 var cineGenresList=[['Action','Actie'],['Adventure','Avontuur'],['Animation','Animatie'],['Biography','Biografie'],['Comedy','Komedie'],['Crime','Misdaad'],['Documentary','Documentaire'],['Drama','Drama'],['Family','Familie'],['Fantasy','Fantasy'],['History','Geschiedenis'],['Horror','Horror'],['Mystery','Mysterie'],['Romance','Romantiek'],['Sci-Fi','Sciencefiction'],['Sport','Sport'],['Thriller','Thriller'],['War','Oorlog'],['Western','Western'],['Reality-TV','Reality-tv'],['Talk-Show','Talkshow'],['Game-Show','Spelshow']];
 function cineYearMax(){return new Date().getFullYear();}
-var cineThemeStyles=[["night","Cinema MAX"],["midnight","Electric Midnight"],["warm","Velvet Sunset"],["aurora","Aurora"],["vaporwave","Vaporwave"],["gold","Gold Noir"],["ruby","Ruby Lounge"],["ice","Glacier"],["emerald","Emerald Palace"],["candy","Candy Pop"],["cosmic","Cosmic Dust"],["chrome","Liquid Chrome"],["tropical","Tropical Night"],["laser","Laser Club"],["peach","Peach Fizz"],["indigo","Indigo Silk"],["jungle","Jungle Glow"],["sapphire","Sapphire Deco"],["cherry","Cherry Cola"],["opal","Opal Dreams"]];
+var cineThemeStyles=[["night","Cinema MAX"],["midnight","Control Room"],["warm","Velvet Theatre"],["aurora","Aurora Editorial"],["vaporwave","Retro Arcade"],["gold","Art Deco Palace"],["ruby","Première"],["ice","Glass Gallery"],["emerald","Bento Garden"],["candy","Pop Art"],["cosmic","Planetarium"],["chrome","Metal Works"],["tropical","Resort Magazine"],["laser","Laser Club"],["peach","Pastel Studio"],["indigo","Wide Screen"],["jungle","Jungle Expedition"],["sapphire","Sapphire Frames"],["cherry","Drive-in"],["opal","Opal Atelier"]];
 function cineDefault(){return {mode:'classic',tab:'home',genre:'',order:'top',year:String(cineYearMax()),saved:{},opinions:{},density:'normal',theme:'night',hideSeen:false};}
 function cineNormalize(input){
  var out=cineDefault();if(!input||typeof input!=='object'||Array.isArray(input))return out;
