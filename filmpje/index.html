@@ -923,7 +923,7 @@ body[data-layout] h1{letter-spacing:normal}
 body[data-layout="4"] h1,body[data-layout="5"] h1,body[data-layout="17"] h1{letter-spacing:1px}
 
 #resultsToolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;grid-column:1/-1}
-#aiSearch{font-size:15px;min-height:40px;padding:8px 12px}
+#aiSearch,#regularSearch{font-size:15px;min-height:40px;padding:8px 12px}
 #aiResults{grid-column:1/-1;margin-top:12px}
 #aiSearchStatus{font-size:14px;opacity:.85;margin:8px 0}
 #aiTestFooter{margin:18px 0 0;text-align:right;font-size:12px}
@@ -1484,7 +1484,7 @@ html[data-keyboard-focus] body[data-mode="cinema"] #choiceList button[data-avail
  <section id="cineCalendar" hidden><div class="cineSectionHead"><div><p class="cineKicker">Series volgen</p><h2>Afleveringskalender</h2><p class="cineSectionMeta">Recente en aangekondigde afleveringen van series uit je favorieten, kijklijst en geschiedenis.</p></div><div class="cineSectionControls"><button type="button" class="cineSecondary" id="cineCalendarRefresh">Vernieuwen</button><button type="button" class="cineSecondary" id="cineCalendarMore" hidden>Meer series</button></div></div><p id="cineCalendarStatus" role="status" aria-live="polite"></p><div id="cineCalendarList"></div></section>
 </main>
 <main id="results" hidden>
-<div id="resultsToolbar"><button id="sortResults" type="button" aria-label="Sorteer zoekresultaten" disabled>Sortering: relevantie</button><button id="aiSearch" type="button" title="Verstuur de zoekopdracht naar een externe AI-dienst">AI-resultaten</button></div>
+<div id="resultsToolbar"><button id="sortResults" type="button" aria-label="Sorteer zoekresultaten" disabled>Sortering: relevantie</button><button id="regularSearch" type="button" hidden>Reguliere resultaten</button><button id="aiSearch" type="button" title="Verstuur de zoekopdracht naar een externe AI-dienst">AI-resultaten</button></div>
 <section id="regularSeries"><h2>Series</h2><ul id="series"></ul></section>
 <section id="regularMovies"><h2>Films</h2><ul id="movies"></ul></section>
 <section id="aiResults" hidden><h2>AI-resultaten</h2><p id="aiSearchStatus" role="status"></p><ul id="aiResultList"></ul><button id="aiMore" type="button" hidden>Meer AI-resultaten</button><pre id="aiDebug" aria-label="AI-diagnostiek" hidden></pre></section>
@@ -1587,7 +1587,7 @@ html[data-keyboard-focus] body[data-mode="cinema"] #choiceList button[data-avail
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="42" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 42 · Laatst gewijzigd: <time datetime="2026-12-05T18:15:14+01:00">05-12-2026 18:15</time></p>
+<p id="versionTimestamp" data-revision="43" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 43 · Laatst gewijzigd: <time datetime="2026-12-05T18:18:37+01:00">05-12-2026 18:18</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
@@ -3508,7 +3508,7 @@ function writeNav(view,extra,replace){
  rememberMirrorView(state);
 }
 function rememberResults(){
- if(!searchQuery)return;
+ if(!searchQuery||aiMode)return;
  if(!Object.prototype.hasOwnProperty.call(searchCaches,searchQuery)){
   searchOrder.push(searchQuery);
   if(searchOrder.length>10)delete searchCaches[searchOrder.shift()];
@@ -3754,11 +3754,24 @@ function touchAiSearchCache(q){
  aiSearchCache[q].at=Date.now();
  saveAiSearchCache();
 }
+function updateSearchModeControls(){
+ var saved=!!aiSearchCache[searchQuery];
+ el('regularSearch').hidden=!aiMode;
+ el('aiSearch').textContent=aiMode?'Meer AI-resultaten':saved?'Opgeslagen AI-resultaten':'AI-resultaten';
+ el('aiSearch').title=!aiMode&&saved?'Toon opgeslagen AI-resultaten zonder nieuwe AI-aanroep':'Verstuur de zoekopdracht naar een externe AI-dienst';
+ el('aiMore').hidden=!aiMode;
+}
 function setAiMode(on){
  aiMode=on;el('regularSeries').hidden=on;el('regularMovies').hidden=on;el('aiResults').hidden=!on;
- el('aiSearch').textContent=on?'Meer AI-resultaten':'AI-resultaten';el('aiMore').hidden=!on;
- updateSortButton();
+ updateSearchModeControls();updateSortButton();
 }
+el('regularSearch').onclick=function(){
+ if(!searchQuery||current||!aiMode)return;
+ var q=searchQuery,mode=sortMode,expanded=resultExpanded;
+ showSearch(q,true,mode,expanded,false);
+ writeNav('results',null,true);
+ if(document.documentElement.hasAttribute('data-keyboard-focus'))el('aiSearch').focus();
+};
 function stopAiSearch(){
  var run=aiRun;aiRun=null;
  if(run&&run.requests){run.requests.forEach(function(req){if(!req.done){req.done=true;try{req.xhr.abort();}catch(e){}}});}
@@ -3967,7 +3980,7 @@ function showSearch(q,useCache,mode,expanded,restoreAi){
  var token=++generation,pending=0;
  cancelCatalogRequests();
  searchQuery=q;sortMode=mode||0;resultExpanded=expanded||{};
- resultCache={};updateSortButton();
+ resultCache={};updateSearchModeControls();updateSortButton();
  current=null;fromHistory=false;resetAvailability();stop();el('detail').hidden=true;el('results').hidden=false;renderHistory();renderSearchHistory();
  displayActiveSearch(q);
  empty(el('movies'));empty(el('series'));cineRefreshPage();
