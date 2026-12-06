@@ -3291,7 +3291,7 @@ html[data-keyboard-focus] body[data-mode="cinema"] #choiceList button[data-avail
 <div id="providerArea">
 <h2 id="providerHeading">Providers</h2><p id="providerNetworkSummary"></p>
 <div id="providerAutoControl" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;font-size:13px"><button id="providerAutoChoose" type="button" style="min-height:36px;font-size:13px;padding:5px 9px">Automatisch kiezen</button><span id="providerAutoStatus" role="status" aria-live="polite"></span></div>
-<div id="providerPlatformControl" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;font-size:13px"><label for="providerPlatform">Platform:</label><select id="providerPlatform" style="font-size:13px;min-height:36px;padding:5px 9px"><option value="auto">Automatisch</option><option value="ps4">PlayStation 4</option><option value="ps5">PlayStation 5</option><option value="webos">LG webOS</option><option value="tizen">Samsung Tizen</option><option value="androidtv">Android / Google TV</option><option value="tv">Andere smart-tv</option><option value="xbox">Xbox</option><option value="android">Android</option><option value="ios">iOS / iPadOS</option><option value="windows">Windows</option><option value="mac">macOS</option><option value="linux">Linux</option><option value="chromeos">ChromeOS</option><option value="mobile">Andere mobiele browser</option><option value="other">Onbekend</option></select><span id="providerPlatformStatus" role="status"></span></div>
+<div id="providerPlatformControl" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;font-size:13px"><label for="providerPlatform">Platform:</label><select id="providerPlatform" style="font-size:13px;min-height:36px;padding:5px 9px"><option value="auto">Automatisch</option><option value="ps4">PlayStation 4</option><option value="ps5">PlayStation 5</option><option value="webos">LG webOS</option><option value="tizen">Samsung Tizen</option><option value="androidtv">Android / Google TV</option><option value="chromecast">Chromecast (casten)</option><option value="tv">Andere smart-tv</option><option value="xbox">Xbox</option><option value="android">Android</option><option value="ios">iOS / iPadOS</option><option value="windows">Windows</option><option value="mac">macOS</option><option value="linux">Linux</option><option value="chromeos">ChromeOS</option><option value="mobile">Andere mobiele browser</option><option value="other">Onbekend</option></select><span id="providerPlatformStatus" role="status"></span></div>
 <details id="providerCapabilities" style="font-size:13px;margin:0 0 12px"><summary>Browsercapaciteiten · compatibiliteit</summary><p id="providerCapabilitySummary"></p><pre id="providerCapabilityDetails" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit"></pre><small>Browserclaims zijn geen afspeeltest. Feedback over gelijke of vergelijkbare capaciteiten telt zwaarder dan het apparaatmerk. Geen volledige user-agent online gedeeld.</small></details>
 <select id="provider" hidden aria-hidden="true" tabindex="-1"><option value="sh" selected>VidSrc.sh — beste praktijktest, minder reclame · ondertiteling: taalvolgorde</option><option value="binge">BingeAPI — claimt reclamevrij · ondertiteling: 1 taal</option><option value="vidfast">VidFast — meerdere servers, instelbare player · ondertiteling: 1 taal</option><option value="apiplayer">APIPlayer — HLS, automatische serverwisseling · ondertiteling: EN bevestigd</option><option value="pk">VidSrc.pk — meer reclame · ondertiteling: handmatig</option><option value="auto">AutoEmbed — API beschikbaar, kwaliteit onbekend · taalvoorkeur onbekend</option><option value="viduki">Viduki — uitgebreide player, AI-upscaling optioneel · taalvoorkeur onbekend</option><option value="primesrc">PrimeSrc — instelbare bronvolgorde · taalvoorkeur onbekend</option></select>
 <div id="providerFeedback" hidden>
@@ -3360,7 +3360,7 @@ html[data-keyboard-focus] body[data-mode="cinema"] #choiceList button[data-avail
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="54" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 54 · Laatst gewijzigd: <time datetime="2026-12-05T20:17:40+01:00">05-12-2026 20:17</time></p>
+<p id="versionTimestamp" data-revision="55" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 55 · Laatst gewijzigd: <time datetime="2026-12-06T01:09:42+01:00">06-12-2026 01:09</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
@@ -4292,11 +4292,13 @@ function providerFeedbackInfo(){
  }
  var opt=el('provider').options[el('provider').selectedIndex],name=opt?opt.textContent.split(' — ')[0]:key;
  var stats=capabilityFeedbackStats(key,target);
- text(el('providerFeedbackLabel'),'Hoe werkte '+name+' voor deze '+(current.type==='movie'?'film':'aflevering')+'?');
+ var cast=currentFeedbackDevice()==='chromecast';
+ text(el('providerFeedbackLabel'),cast?'Kon je '+name+' daadwerkelijk naar Chromecast casten?':'Hoe werkte '+name+' voor deze '+(current.type==='movie'?'film':'aflevering')+'?');
+ text(el('providerWorked'),cast?'Cast werkt':'Werkt goed');text(el('providerFailed'),cast?'Cast mislukt':'Afspeelprobleem');
  var buttons={providerWorked:'good',providerMissing:'missing',providerFailed:'failed',providerSubtitleIssue:'subtitle'};
  Object.keys(buttons).forEach(function(id){el(id).setAttribute('aria-pressed',stats.reason===buttons[id]?'true':'false');});
  el('providerFeedbackClear').disabled=!(stats.editable||stats.oldEditable);
- text(el('providerFeedbackStatus'),'Gelijk capaciteitsprofiel: '+stats.exactGood+' goed, '+stats.exactFailed+' afspeelprobleem. Vergelijkbaar profiel: '+stats.nearGood+' goed. Oude feedback op dit platform: '+stats.legacyGood+' goed, '+stats.legacyBad+' probleem. '+(stats.oldEditable&&!stats.editable?'Voor deze titel bestaat oude feedback zonder capaciteitsprofiel.':''));
+ text(el('providerFeedbackStatus'),cast?'Chromecast: '+stats.exactGood+' geslaagd · '+stats.exactFailed+' mislukt. Niet getest is onbekend.':'Gelijk capaciteitsprofiel: '+stats.exactGood+' goed, '+stats.exactFailed+' afspeelprobleem. Vergelijkbaar profiel: '+stats.nearGood+' goed. Oude feedback op dit platform: '+stats.legacyGood+' goed, '+stats.legacyBad+' probleem. '+(stats.oldEditable&&!stats.editable?'Voor deze titel bestaat oude feedback zonder capaciteitsprofiel.':''));
 }
 // Public aggregate observations only. No IMDb IDs, episodes, notes, identifiers or raw user agents leave the browser.
 var sharedFeedbackUrl='https://mantledb.sh/v2/paltenburg-filmpje-feedback-20261204/votes';
@@ -4304,7 +4306,7 @@ var sharedFeedbackIncrementUrl='https://mantledb.sh/v2/increment/paltenburg-film
 // The hourly maintenance task replaces this snapshot with validated cumulative counts, never adds deltas twice.
 var sharedProviderFeedback={};
 // Device classification is a hint, not proof of hardware. Manual override is local to this browser.
-var feedbackPlatformLabels={ps4:'PlayStation 4',ps5:'PlayStation 5',webos:'LG webOS',tizen:'Samsung Tizen',androidtv:'Android / Google TV',tv:'Smart-tv (systeem onbekend)',xbox:'Xbox',android:'Android',ios:'iOS / iPadOS',windows:'Windows',mac:'macOS',linux:'Linux',chromeos:'ChromeOS',mobile:'Mobiel (systeem onbekend)',other:'Onbekend platform'};
+var feedbackPlatformLabels={ps4:'PlayStation 4',ps5:'PlayStation 5',webos:'LG webOS',tizen:'Samsung Tizen',androidtv:'Android / Google TV',chromecast:'Chromecast (casten)',tv:'Smart-tv (systeem onbekend)',xbox:'Xbox',android:'Android',ios:'iOS / iPadOS',windows:'Windows',mac:'macOS',linux:'Linux',chromeos:'ChromeOS',mobile:'Mobiel (systeem onbekend)',other:'Onbekend platform'};
 function feedbackDevice(ua,platform,touch){
  ua=String(ua||'');platform=String(platform||'');
  if(/PlayStation\s*4|\bPS4\b/i.test(ua))return 'ps4';
@@ -4332,7 +4334,7 @@ function feedbackPlatformName(device){return validFeedbackPlatform(device)?feedb
 function renderFeedbackPlatform(){
  var select=el('providerPlatform'),device=currentFeedbackDevice();
  select.value=feedbackPlatformOverride;
- text(el('providerPlatformStatus'),feedbackPlatformName(device)+(feedbackPlatformOverride==='auto'?' · automatisch gedetecteerd':' · handmatig ingesteld'));
+ text(el('providerPlatformStatus'),feedbackPlatformName(device)+(feedbackPlatformOverride==='auto'?' · automatisch gedetecteerd':' · handmatig ingesteld')+(device==='chromecast'?' · beoordeel beeld op de tv, niet de afspeelknop':''));
 }
 el('providerPlatform').onchange=function(){
  var value=this.value;feedbackPlatformOverride=validFeedbackPlatform(value)?value:'auto';
@@ -4399,13 +4401,21 @@ function renderBrowserCapabilities(){
  text(el('providerCapabilityDetails'),lines.join('\n'));
 }
 function sameFeedbackRecord(r,key,target,device,profile){return r.key===key&&r.target===target&&r.device===device&&(r.cap||'')===(profile||'');}
+function feedbackCapabilityProfile(){return currentFeedbackDevice()==='chromecast'?'':currentCapabilityProfile();}
 function capabilityFeedbackStats(key,target){
- var cap=currentCapabilityProfile(),device=currentFeedbackDevice(),usable=capabilityProfileUsable(cap),series=target&&target.indexOf(':')>=0?target.split(':')[0]:'';
+ var cap=feedbackCapabilityProfile(),device=currentFeedbackDevice(),usable=capabilityProfileUsable(cap),series=target&&target.indexOf(':')>=0?target.split(':')[0]:'';
  var st={value:0,reason:'',exactGood:0,exactFailed:0,exactTitle:0,exactTitleBad:false,exactSeries:0,nearGood:0,nearFailed:0,nearWeight:0,legacyGood:0,legacyBad:0,legacyTitleBad:false};
  var editable=null,oldEditable=null;
  providerFeedbackRecords.forEach(function(r){
   if(r.key!==key)return;
   var sameDevice=r.device===device,exact=usable&&r.cap===cap,sim=usable?capabilitySimilarity(cap,r.cap):0,good=r.value===1,failed=!good&&(r.reason==='failed'||!r.reason||r.reason==='bad'),sameTitle=r.target===target,sameSeries=series&&r.target.indexOf(series+':')===0&&!sameTitle;
+  if(device==='chromecast'){
+   if(!sameDevice)return;
+   if(sameTitle&&(!editable||r.at>=editable.at))editable=r;
+   if(good){st.exactGood++;if(sameTitle)st.exactTitle++;if(sameSeries)st.exactSeries++;}
+   else{if(failed)st.exactFailed++;if(sameTitle)st.exactTitleBad=true;}
+   return;
+  }
   if(sameTitle&&sameDevice){
    if((usable&&r.cap===cap)||(!usable&&!r.cap)){if(!editable||r.at>=editable.at)editable=r;}
    else if(!r.cap&&(!oldEditable||r.at>=oldEditable.at))oldEditable=r;
@@ -4440,12 +4450,17 @@ function sharedCapabilitiesFor(key,cap){
  return result;
 }
 function capabilityRankEvidence(key,type,target){
- var cap=currentCapabilityProfile(),device=currentFeedbackDevice(),st=capabilityFeedbackStats(key,target),shared=sharedCapabilitiesFor(key,cap),legacy=sharedPlatformStats(key,device),practice=practicalPlatformSuccess(key,type,device);
+ var cap=feedbackCapabilityProfile(),device=currentFeedbackDevice(),st=capabilityFeedbackStats(key,target),shared=sharedCapabilitiesFor(key,cap),legacy=sharedPlatformStats(key,device),practice=practicalPlatformSuccess(key,type,device);
  // Negative current-title feedback prevents promotion. Missing titles and subtitle problems are not generalized as codec failures.
  var blocked=st.value===-1||(!st.value&&st.exactTitleBad)||(!st.value&&!st.exactTitle&&st.legacyTitleBad);
  var tier=blocked?0:st.exactTitle>0?8:st.exactSeries>0?7:st.exactGood>0?6:shared.exactGood>0?5:st.nearGood>0?4:shared.nearGood>0?3:(st.legacyGood>0||practice)?2:preciseFeedbackPlatform(device)&&legacy.good>0?1:0;
  var good=st.exactGood+st.nearWeight+shared.exactGood+shared.nearWeight,failed=st.exactFailed+st.nearFailed+shared.exactFailed+shared.nearFailed;
  var label=blocked?'Negatieve feedback voor deze titel op dit of hetzelfde capaciteitsprofiel':tier>=6?'Eigen feedback · gelijk capaciteitsprofiel':tier===5?'Gedeelde feedback · gelijk capaciteitsprofiel':tier===4?'Eigen feedback · vergelijkbaar capaciteitsprofiel':tier===3?'Gedeelde feedback · vergelijkbaar capaciteitsprofiel':tier===2?'Eerdere praktijktest op hetzelfde platform (capaciteiten niet vastgelegd)':tier===1?'Gedeelde platformfeedback (capaciteiten niet vastgelegd)':'';
+ if(device==='chromecast'){
+  good=st.exactGood+legacy.good;failed=st.exactFailed+legacy.failed+legacy.bad;
+  label=blocked?'Chromecast: probleem bij deze titel':st.exactTitle?'Chromecast: deze titel eerder succesvol gecast':st.exactSeries?'Chromecast: andere aflevering eerder succesvol gecast':st.exactGood?'Chromecast: eerdere geslaagde cast':legacy.good?'Chromecast: gedeelde positieve praktijktest':failed?'Chromecast: eerdere castproblemen; nog geen succes bevestigd':'Chromecast: nog niet getest';
+  if(!st.exactGood&&!legacy.good&&failed)st.exactFailed=Math.max(st.exactFailed,failed);
+ }
  return {tier:tier,score:(good-failed)/(good+failed+3),blocked:blocked,label:label,local:st,shared:shared};
 }
 
@@ -4463,7 +4478,7 @@ function sharedFeedbackSummary(key,device){
  return 'Gedeelde feedback ('+feedbackPlatformName(device)+'): '+good+' goed'+(missing?', '+missing+' titel ontbreekt':'')+(failed?', '+failed+' afspeelprobleem':'')+(subtitle?', '+subtitle+' ondertitelprobleem':'')+(bad?', '+bad+' overig probleem':'');
 }
 function sendSharedFeedback(key,value,reason){
- var profile=currentCapabilityProfile(),field=sharedFeedbackField(key,capabilityProfileUsable(profile)?profile:currentFeedbackDevice(),value,reason);
+ var profile=feedbackCapabilityProfile(),field=sharedFeedbackField(key,capabilityProfileUsable(profile)?profile:currentFeedbackDevice(),value,reason);
  if(!field)return;
  var status=el('providerFeedbackSharedStatus'),xhr=new XMLHttpRequest(),finished=false;
  function finish(ok){
@@ -4481,7 +4496,7 @@ function sendSharedFeedback(key,value,reason){
  }catch(e){finish(false);}
 }
 function setProviderFeedback(value,reason){
- var key=el('provider').value,target=providerTarget(),device=currentFeedbackDevice(),cap=currentCapabilityProfile();
+ var key=el('provider').value,target=providerTarget(),device=currentFeedbackDevice(),cap=feedbackCapabilityProfile();
  if(!target)return;
  if(!capabilityProfileUsable(cap))cap='';
  var previous=capabilityFeedbackStats(key,target);
@@ -4634,7 +4649,7 @@ function autoSelectProvider(){
  }
  var specific=providerByTitle[titleProviderKey(current)]||'',candidate=pickAutomaticProvider(ranks,evidence,specific,lastChosenProvider);
  if(!candidate){text(el('providerAutoStatus'),'Geen geschikte automatische keuze op basis van de bekende gegevens. Kies handmatig.');return false;}
- var key=candidate.rank.key,reason=candidate.knownCompatible?'Positieve compatibiliteitsfeedback':'Browsercompatibiliteit niet bevestigd';
+ var key=candidate.rank.key,reason=candidate.knownCompatible?'Positieve compatibiliteitsfeedback':currentFeedbackDevice()==='chromecast'?'Castcompatibiliteit niet bevestigd':'Browsercompatibiliteit niet bevestigd';
  if(candidate.evidence.exactGood)reason+=' · eerder positief voor deze titel/aflevering';
  else if(candidate.evidence.catalogueGood)reason+=' · titel in catalogus gevonden';
  else if(candidate.evidence.seriesGood)reason+=' · andere aflevering eerder positief';
