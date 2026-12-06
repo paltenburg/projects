@@ -233,6 +233,22 @@ header .heading{flex:1;min-width:0}
   #colleague-filter{max-width:45vw}
   #list-controls .meta{flex-basis:100%}
 }
+#feature-request-section{margin:28px 0 0;padding-top:16px;border-top:1px solid var(--line)}
+#feature-request-heading{font-size:15px;margin:0 0 8px;font-weight:600}
+#feature-request-text{display:block;width:100%;resize:vertical;min-height:64px;font-size:14px}
+.request-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+.request-actions .muted{font-size:11px;line-height:1.4}
+#feature-request-send{font-size:13px;flex:none}
+#feature-request-status{font-size:12px;margin-top:8px;color:var(--muted)}
+#feature-request-status[data-kind=error]{color:var(--danger)}
+#feature-request-status[data-kind=ok]{color:var(--success)}
+.feature-history-intro{font-size:13px;margin:0 0 14px}
+.feature-change{display:flex;align-items:start;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.feature-change>div{flex:1;min-width:0}
+.feature-change strong{font-size:14px}
+.feature-change p{font-size:12px;color:var(--muted);margin:3px 0}
+.feature-change label{display:flex;align-items:center;gap:6px;flex:none;font-size:12px}
+.feature-change input{accent-color:var(--accent);width:18px;height:18px;margin:2px 0}
 </style>
 <style>
 .pwaInstallArea{text-align:center;margin:10px 0}
@@ -253,14 +269,22 @@ header .heading{flex:1;min-width:0}
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
+<section id="feature-request-section" aria-labelledby="feature-request-heading">
+<h2 id="feature-request-heading">Idee voor deze site?</h2>
+<form id="feature-request-form">
+<textarea id="feature-request-text" rows="2" maxlength="1200" required aria-label="Functieverzoek" placeholder="Welke functie of verbetering wil je?"></textarea>
+<div class="request-actions"><span class="muted">Openbaar verzoek. Geen wachtwoorden, lijstinhoud of persoonsgegevens.</span><button type="submit" id="feature-request-send">Versturen</button></div>
+<p id="feature-request-status" role="status" hidden></p>
+</form>
+</section>
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p class="build">v1.6.3 · 05-12-2026 18:37 CET</p>
+<p class="build">v1.7.0 · 06-12-2026 13:01 CET</p>
 </main>
 <main id="app" hidden>
 <header><div class="heading"><h1><button id="title-button" type="button" title="Lijsttitel wijzigen">Ontwikkelpunten</button><input id="title-input" aria-label="Lijsttitel" maxlength="120" autocomplete="off" hidden></h1></div>
 <details id="list-menu"><summary title="Lijstopties" aria-label="Lijstopties">⋯</summary>
 <div id="menu-panel">
-<div class="menu-actions"><button id="cards-toggle" type="button" aria-pressed="false">Kaartenweergave</button><button id="share-link" type="button">Deellink kopiëren</button><button id="rotate-code" type="button" hidden>Deellink vernieuwen</button><a id="new-list" href="./?new=1" target="_blank" rel="noopener noreferrer">Nieuwe lijst</a><button id="manage-team" type="button">Collega's beheren</button><button id="transfer" type="button">Importeren / exporteren</button><button id="logout" type="button">Lijst sluiten</button></div>
+<div class="menu-actions"><button id="cards-toggle" type="button" aria-pressed="false">Kaartenweergave</button><button id="share-link" type="button">Deellink kopiëren</button><button id="rotate-code" type="button" hidden>Deellink vernieuwen</button><a id="new-list" href="./?new=1" target="_blank" rel="noopener noreferrer">Nieuwe lijst</a><button id="manage-team" type="button">Collega's beheren</button><button id="feature-history-open" type="button">Functies en wijzigingen</button><button id="transfer" type="button">Importeren / exporteren</button><button id="logout" type="button">Lijst sluiten</button></div>
 </div></details></header>
 <div id="add-form-home"><form id="add-form">
 <input id="new-item" aria-label="Nieuw ontwikkelpunt" placeholder="Nieuw ontwikkelpunt…" maxlength="4000" required autocomplete="off">
@@ -291,8 +315,14 @@ header .heading{flex:1;min-width:0}
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Versleep via het handvat, of gebruik ↑ / ↓. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p class="build">v1.6.3 · 05-12-2026 18:37 CET</p>
+<p class="build">v1.7.0 · 06-12-2026 13:01 CET</p>
 </main>
+<dialog id="feature-history-dialog">
+<h2>Functies en wijzigingen</h2>
+<p class="muted feature-history-intro">Zet nieuwe functies aan of uit. Je keuze geldt direct in deze browser, voor alle lijsten. Je taken blijven behouden.</p>
+<div id="feature-history-list"></div>
+<div class="actions"><button type="button" id="feature-history-close">Sluiten</button></div>
+</dialog>
 <dialog id="team-dialog">
 <h2>Collega's beheren</h2>
 <p class="muted">Voeg de namen toe die bij de ontwikkelpunten gekozen kunnen worden.</p>
@@ -1416,6 +1446,60 @@ function extractLinkCode(href){
   url.searchParams.delete('code');
   return {supplied,code,clean:url.pathname+url.search+url.hash};
 }
+// Feature registry: trusted release metadata from GitHub, never from request storage.
+// Every implemented optional feature gets a stable ID and a synchronous apply function.
+const FEATURE_PREFS='paltenburg.projects.ontwikkelpunten.features.v1';
+const FEATURE_CHANGES=[
+  {id:'feature-request-form',requestId:null,version:'1.7.0',date:'2026-12-06',title:'Functieverzoeken',description:'Verzoekformulier onder de lijst.',defaultEnabled:true,apply(enabled){el('feature-request-section').hidden=!enabled;}}
+];
+function loadFeaturePrefs(){try{const p=JSON.parse(localStorage.getItem(FEATURE_PREFS)||'{}');return p&&typeof p==='object'&&!Array.isArray(p)?p:{};}catch{return {};}}
+let featurePrefs=loadFeaturePrefs();
+function featureEnabled(id){const f=FEATURE_CHANGES.find(x=>x.id===id);return f?typeof featurePrefs[id]==='boolean'?featurePrefs[id]:f.defaultEnabled===true:false;}
+function applyFeatures(){for(const f of FEATURE_CHANGES)f.apply(featureEnabled(f.id));}
+function renderFeatureHistory(){
+  const target=el('feature-history-list');target.replaceChildren();
+  for(const f of [...FEATURE_CHANGES].reverse()){
+    const row=document.createElement('div');row.className='feature-change';
+    const info=document.createElement('div'),heading=document.createElement('strong'),meta=document.createElement('p'),description=document.createElement('p');
+    heading.textContent=f.title;meta.textContent='v'+f.version+' · '+f.date;description.textContent=f.description;
+    info.append(heading,meta,description);
+    const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=featureEnabled(f.id);check.setAttribute('aria-label',f.title+' inschakelen');
+    const caption=document.createElement('span');caption.textContent=check.checked?'Aan':'Uit';
+    check.addEventListener('change',()=>{
+      const previous=featureEnabled(f.id);featurePrefs={...featurePrefs,[f.id]:check.checked};
+      try{f.apply(check.checked);localStorage.setItem(FEATURE_PREFS,JSON.stringify(featurePrefs));}
+      catch(e){featurePrefs[f.id]=previous;f.apply(previous);check.checked=previous;notice('Functiekeuze kon niet worden opgeslagen.');}
+      caption.textContent=check.checked?'Aan':'Uit';
+    });
+    label.append(check,caption);row.append(info,label);target.append(row);
+  }
+}
+el('feature-history-open').addEventListener('click',()=>{renderFeatureHistory();el('feature-history-dialog').showModal();});
+el('feature-history-close').addEventListener('click',()=>el('feature-history-dialog').close());
+window.addEventListener('storage',e=>{if(e.key===FEATURE_PREFS){featurePrefs=loadFeaturePrefs();applyFeatures();if(el('feature-history-dialog').open)renderFeatureHistory();}});
+let featureRequestPending=null,featureRequestBusy=false;
+function requestStatus(message,kind=''){const node=el('feature-request-status');node.textContent=message;node.dataset.kind=kind;node.hidden=!message;}
+function featureRequestURL(record){return 'https://mantledb.sh/v2/paltenburg-ontwikkelpunten-requests-'+record.createdAt.slice(0,7)+'/request-'+record.id;}
+el('feature-request-form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(featureRequestBusy||!state||!featureEnabled('feature-request-form'))return;
+  const field=el('feature-request-text'),value=field.value.trim();
+  if(!value||value.length>1200)return;
+  // Do not send the list ID, title, access code, user identity or task data.
+  if(token&&value.includes(token)||/#code=[a-f0-9]{64}/i.test(value)){requestStatus('Verwijder de toegangscode uit je verzoek.','error');return;}
+  if(!featureRequestPending||featureRequestPending.text!==value)featureRequestPending={id:crypto.randomUUID(),createdAt:new Date().toISOString(),text:value,siteVersion:'1.7.0'};
+  const record=featureRequestPending,url=featureRequestURL(record);
+  featureRequestBusy=true;el('feature-request-send').disabled=true;requestStatus('Versturen…');
+  try{
+    const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(record),credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
+    if(!res.ok)throw Error('HTTP '+res.status);
+    const ack=await res.json();if(ack.success!==true)throw Error('Opslag niet bevestigd');
+    if(field.value.trim()===value)field.value='';
+    featureRequestPending=null;requestStatus('Verzoek ontvangen.','ok');
+  }catch(e){requestStatus('Versturen niet bevestigd. Je tekst blijft staan. Probeer opnieuw ('+e.message+').','error');}
+  finally{featureRequestBusy=false;el('feature-request-send').disabled=false;}
+});
+applyFeatures();
 function startup(){
   migratePreviousCode();showPreviousButton();
   const link=extractLinkCode(location.href);
