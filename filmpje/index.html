@@ -3228,6 +3228,9 @@ html[data-keyboard-focus] body[data-mode="cinema"] #choiceList button[data-avail
 .pwaInstallArea [data-pwa-install]:hover{opacity:1;text-decoration:underline}
 .pwaInstallArea [data-pwa-hint]{font-size:12px;line-height:1.5;margin:6px auto;max-width:360px;opacity:.8}
 .pwaInstallArea [hidden]{display:none!important}
+
+/* Unknown availability is not a negative result. Preserve compact search rows, but use neutral text. */
+html body[data-layout] #results .result[data-availability="unconfirmed"],html body[data-layout] #choiceList button[data-availability="unconfirmed"],html[data-keyboard-focus] body[data-layout] #results .result[data-availability="unconfirmed"]:focus,html[data-keyboard-focus] body[data-layout] #choiceList button[data-availability="unconfirmed"]:focus{color:inherit!important;opacity:.72}
 </style>
 </head>
 <body>
@@ -3360,7 +3363,7 @@ html[data-keyboard-focus] body[data-mode="cinema"] #choiceList button[data-avail
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="55" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 55 · Laatst gewijzigd: <time datetime="2026-12-06T01:09:42+01:00">06-12-2026 01:09</time></p>
+<p id="versionTimestamp" data-revision="56" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 56 · Laatst gewijzigd: <time datetime="2026-12-06T02:02:09+01:00">06-12-2026 02:02</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
@@ -4505,6 +4508,8 @@ function setProviderFeedback(value,reason){
  providerFeedbackRecords=providerFeedbackRecords.slice(-500);
  var persisted=true;
  try{localStorage.setItem(providerFeedbackKey,JSON.stringify(providerFeedbackRecords));}catch(e){persisted=false;}
+ // Keep the manual selection intact, but immediately refresh the evidence and future automatic choices.
+ resultAvailabilityCache=Object.create(null);
  layoutProviderList();providerFeedbackInfo();
  if(!persisted)text(el('providerFeedbackStatus'),'Opslag niet beschikbaar; oordeel geldt alleen voor deze sessie.');
  if(value&&(value!==previous.value||reason!==previous.reason))sendSharedFeedback(key,value,reason);
@@ -4550,9 +4555,11 @@ function providerRanking(key,type,pref,target){
  var feedback=20*(stats.good-stats.bad)/(stats.good+stats.bad+3)+(stats.value===1?10:stats.value===-1?-10:0);
  // Capability-profile evidence is stronger than old platform labels. Never infer mandatory provider features from scripts alone.
  var compatibility=capabilityRankEvidence(key,type,target),confirmed=compatibility.tier;
- var platformScore=compatibility.score;
- if(confirmed>0)group='players';
- return {key:key,group:group,adTier:adTier,adBurden:adBurden,subtitleCount:subtitleCount,languageScore:languageScore,feedback:feedback,confirmed:confirmed,platformScore:platformScore,capabilityLabel:compatibility.label,capabilityBlocked:compatibility.blocked,capabilityShared:compatibility.shared,capabilityLocal:compatibility.local,practice:practice,sharedGood:shared.good,good:stats.good,bad:stats.bad,currentFeedback:stats.value,currentReason:stats.reason,seriesGood:stats.seriesGood,family:providerFamily(key,type)};
+ var platformScore=compatibility.score,titleEvidence=providerTitleEvidence(key,target,type);
+ // Exact negative title evidence takes precedence over general compatibility.
+ if(titleEvidence.missing||compatibility.blocked){confirmed=0;group='technical';}
+ else if(confirmed>0)group='players';
+ return {key:key,group:group,titleEvidence:titleEvidence,adTier:adTier,adBurden:adBurden,subtitleCount:subtitleCount,languageScore:languageScore,feedback:feedback,confirmed:confirmed,platformScore:platformScore,capabilityLabel:compatibility.label,capabilityBlocked:compatibility.blocked,capabilityShared:compatibility.shared,capabilityLocal:compatibility.local,practice:practice,sharedGood:shared.good,good:stats.good,bad:stats.bad,currentFeedback:stats.value,currentReason:stats.reason,seriesGood:stats.seriesGood,family:providerFamily(key,type)};
 }
 // Group only measured relationships; partial upstream overlap alone is not enough.
 var providerFamilyLabels={
@@ -4570,7 +4577,11 @@ var providerFamilyLabels={
 var providerRankGroupPriority={players:0,technical:1};
 function compareProviderRanks(a,b){
  // Atlantic is the manually chosen first player, independent of automatic ranking.
- if(!!a.capabilityBlocked!==!!b.capabilityBlocked)return a.capabilityBlocked?1:-1;
+ var an=!!(a.capabilityBlocked||a.titleEvidence&&a.titleEvidence.missing),bn=!!(b.capabilityBlocked||b.titleEvidence&&b.titleEvidence.missing);
+ if(an!==bn)return an?1:-1;
+ // Rank exact title evidence ahead of general ad/subtitle scores, without overriding the manual Atlantic preference for equal evidence.
+ var ae=a.titleEvidence?a.titleEvidence.level:0,be=b.titleEvidence?b.titleEvidence.level:0;
+ if(!an&&!bn&&ae!==be)return be-ae;
  if(a.key==='audit_atlantic'&&b.key!=='audit_atlantic')return -1;
  if(b.key==='audit_atlantic'&&a.key!=='audit_atlantic')return 1;
  return providerRankGroupPriority[a.group]-providerRankGroupPriority[b.group]||a.adTier-b.adTier||a.adBurden-b.adBurden||b.subtitleCount-a.subtitleCount||b.languageScore-a.languageScore||b.feedback-a.feedback||a.index-b.index;
@@ -4580,11 +4591,11 @@ function partitionProviderRanks(ranks,selected){
  var pinned=null,confirmed=[],remaining=[];
  ranks.forEach(function(rank){
   if(rank.key===selected)pinned=rank;
-  else if(rank.confirmed>0)confirmed.push(rank);
+  else if(rank.confirmed>0&&!rank.capabilityBlocked&&!(rank.titleEvidence&&rank.titleEvidence.missing))confirmed.push(rank);
   else remaining.push(rank);
  });
  confirmed.sort(function(a,b){
-  return b.confirmed-a.confirmed||b.platformScore-a.platformScore||compareProviderRanks(a,b);
+  return (b.titleEvidence?b.titleEvidence.level:0)-(a.titleEvidence?a.titleEvidence.level:0)||b.confirmed-a.confirmed||b.platformScore-a.platformScore||compareProviderRanks(a,b);
  });
  return {pinned:pinned,confirmed:confirmed,remaining:remaining};
 }
@@ -4599,10 +4610,10 @@ function providerTitleEvidence(key,target,type){
    if(!exact||r.at>exact.at||(r.at===exact.at&&r.reason==='missing'))exact=r;
   }else if(series&&r.target.indexOf(series+':')===0&&r.value===1)seriesGood++;
  });
- var live=providerLiveStatus[key],state=live?live.state:'unknown';
+ var live=target&&providerLiveStatus[key],state=live?live.state:'unknown';
  var exactGood=!!(exact&&exact.value===1),exactMissing=!!(exact&&exact.reason==='missing'),catalogueGood=state==='available',catalogueMissing=state==='missing';
  var conflict=(catalogueGood&&exactMissing)||(catalogueMissing&&exactGood);
- return {level:exactGood?3:catalogueGood?2:seriesGood?1:0,missing:exactMissing||catalogueMissing,conflict:conflict,exactGood:exactGood,catalogueGood:catalogueGood,seriesGood:seriesGood};
+ return {level:exactGood?3:catalogueGood?2:seriesGood?1:0,missing:exactMissing||catalogueMissing,conflict:conflict,exactGood:exactGood,exactMissing:exactMissing,catalogueGood:catalogueGood,catalogueMissing:catalogueMissing,seriesGood:seriesGood};
 }
 function providerSelectionCandidate(rank,evidence,specific,last){
  var local=rank.capabilityLocal||{},shared=rank.capabilityShared||{};
@@ -4612,7 +4623,8 @@ function providerSelectionCandidate(rank,evidence,specific,last){
  var weakCompatibility=knownCompatible&&strongFailure>strongSuccess&&strongFailure>0;
  var negativeOnly=strongFailure>0&&!strongSuccess;
  var avoid=rank.capabilityBlocked||evidence.missing?2:negativeOnly?1:0;
- var level=knownCompatible&&evidence.level>=2?5:knownCompatible&&evidence.level===1?4:knownCompatible?3:evidence.level>=2?2:evidence.level===1?1:0;
+ var localExact=local.exactTitle>0&&!rank.capabilityBlocked;
+ var level=localExact?8:knownCompatible&&evidence.exactGood?7:evidence.exactGood?6:knownCompatible&&evidence.level>=2?5:knownCompatible&&evidence.level===1?4:knownCompatible?3:evidence.level>=2?2:evidence.level===1?1:0;
  if(weakCompatibility)level=Math.max(0,level-1);
  var preference=rank.key===specific?2:rank.key===last?1:0;
  return {rank:rank,evidence:evidence,avoid:avoid,level:level,preference:preference,knownCompatible:knownCompatible};
@@ -4733,6 +4745,15 @@ function layoutProviderList(){
   if(sharedLabel){var cs=rank.capabilityShared,parts=[];if(cs.exactGood||cs.exactFailed)parts.push('Gelijk profiel: '+cs.exactGood+' goed, '+cs.exactFailed+' afspeelprobleem');if(cs.nearGood)parts.push('Vergelijkbaar profiel: '+cs.nearGood+' goed');var old=sharedFeedbackSummary(key,currentFeedbackDevice());if(old)parts.push(old);sharedLabel.textContent=parts.join(' · ');sharedLabel.hidden=!sharedLabel.textContent;}
   var feedbackLabel=providerRows[key].querySelector('[data-provider-feedback-summary]');
   if(feedbackLabel){feedbackLabel.textContent=rank.capabilityLabel;feedbackLabel.hidden=!rank.capabilityLabel;}
+  var titleLabel=providerRows[key].querySelector('.providerAvailability');
+  if(titleLabel&&target){var ev=rank.titleEvidence,live=providerLiveStatus[key],state=live?live.state:'unknown',parts=[];
+   if(ev.conflict){state='unknown';parts.push('Tegenstrijdige titelgegevens');}
+   else if(ev.exactMissing){state='missing';parts.push('Eerder gemeld: ontbreekt');}
+   else if(ev.exactGood){state='available';parts.push(rank.capabilityLocal.exactTitle?'Eerder afgespeeld op gelijk profiel/platform':'Eerder positief beoordeeld');}
+   if(live&&live.label!=='Niet vooraf te controleren')parts.push(live.label);
+   if(!parts.length)parts.push('Beschikbaarheid onbekend');
+   titleLabel.textContent=parts.join(' · ');titleLabel.setAttribute('data-state',state);
+  }
  }
  var ordered=partitionProviderRanks(ranks,select.value),families=groupProviderRanks(ordered.remaining);
  families.forEach(function(family){
@@ -4916,7 +4937,7 @@ function renderProviderList(){
  var movieLoaded=0,tvLoaded=0;
  Object.keys(measuredProviderAudit).forEach(function(k){var r=measuredProviderAudit[k];if(r[0]===0)movieLoaded++;if(r[1]===0)tvLoaded++;});
  renderFeedbackPlatform();renderBrowserCapabilities();
- text(el('providerNetworkSummary'),'Automatische keuze combineert browsercapaciteiten en titelbeschikbaarheid. De geselecteerde speler staat bovenaan; handmatig kiezen zet de keuze vast voor deze titel/aflevering. Overige rangorde: compatibiliteitsfeedback, reclame/pop-ups en ondertitels. Geen afspeelgarantie.');
+ text(el('providerNetworkSummary'),'Automatische keuze combineert eerdere praktijktests, titelgegevens en browsercapaciteiten. Bekende ontbrekende titels worden lager geplaatst. De geselecteerde speler blijft bovenaan; handmatig kiezen zet de keuze vast. Catalogusvermelding is geen afspeelgarantie.');
  text(el('providerCatalogueText'),providerCatalogueEvidence+'\n\nDe spelers zijn op één film en één aflevering onderzocht. Er is niet daadwerkelijk afgespeeld. Steekproef: Fight Club (film), Married… with Children S1E1 (serie). Windows/Chromium; video, manifesten, DRM, ondertitelbestanden en niet-GET/HEAD-verkeer geblokkeerd. Geen afspeeltest; reclame tijdens playback niet gemeten. HTTP-status, DNS, scripts en hosts zijn geen onafhankelijkheidsbewijs. De auditgegevens zijn een momentopname, de titelchecks hieronder zijn live.');
  Array.prototype.forEach.call(select.options,function(opt){
   var li=document.createElement('li'),b=document.createElement('button');
@@ -5049,12 +5070,12 @@ function checkAvailability(){
    else if(entries[i].state==='missing')missing++;
    else if(entries[i].state!=='pending')unknown++;
   }
-  text(el('availabilityStatus'),pending?'Titelcontrole bezig…':available||missing?'Titel gevonden bij '+available+' spelers; niet gevonden bij '+missing+'. Voor overige spelers onbekend.':'');
+  text(el('availabilityStatus'),pending?'Cataloguscontrole bezig…':'Catalogus/serververmelding bij '+available+' spelers · niet in catalogus bij '+missing+' · onbekend bij '+unknown+'. Geen afspeelgarantie.');
   if(!starting&&pending===0){providerAutoChecking=false;if(!autoSelectProvider())layoutProviderList();}
  }
  function status(entry,state,label){
   entry.state=state;providerLiveStatus[entry.key]={state:state,label:label};
-  if(entry.label){entry.label.textContent=label==='Niet vooraf te controleren'?'':'Titel: '+label;entry.label.setAttribute('data-state',state);}
+  if(entry.label){entry.label.textContent=label==='Niet vooraf te controleren'?'Beschikbaarheid onbekend':label;entry.label.setAttribute('data-state',state);}
  }
  function request(url,callback){
   pending++;
@@ -5189,7 +5210,7 @@ function setResultAvailability(button,state,target){
  var changed=button.getAttribute('data-availability')!==state;
  button.setAttribute('data-availability',state);
  var episode=target?' (S'+target.season+' E'+target.episode+')':'';
- var status=(state==='unconfirmed'?'Geen provider bevestigt beschikbaarheid':state==='pending'?'Beschikbaarheid controleren…':'Minstens één provider bevestigt beschikbaarheid')+episode;
+ var status=(state==='unconfirmed'?'Beschikbaarheid onbekend; geen catalogus/serververmelding bevestigd':state==='pending'?'Beschikbaarheid controleren…':'Catalogus/serververmelding bevestigd; afspelen niet getest')+episode;
  var label=button.getAttribute('data-choice-label');
  button.title=label?label+' · '+status:status;
  if(label)button.setAttribute('aria-label',button.title);
