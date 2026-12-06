@@ -43,7 +43,7 @@ jobs:
           keys = set(re.findall(r'<option value="([a-z0-9_]+)"', select))
           rows = source.split('var auditedPlayerRows=',1)[1].split('];',1)[0]
           keys.update('audit_'+x for x in re.findall(r'\["([a-z0-9_]+)",', rows))
-          platforms = 'ps4 ps5 webos tizen androidtv tv xbox android ios windows mac linux chromeos mobile other'.split()
+          platforms = 'ps4 ps5 webos tizen androidtv chromecast tv xbox android ios windows mac linux chromeos mobile other'.split()
           votes = {}
           for field, value in read('votes').items():
               m = re.fullmatch(r'([a-z0-9_]+)__(c1[012]{19}|[a-z0-9_]+)__(good|bad|missing|failed|subtitle)',field)
