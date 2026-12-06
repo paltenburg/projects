@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Filmpje · Spelerdiagnose</title>
 <style>body{max-width:760px;margin:auto;padding:20px;font:16px/1.5 system-ui,sans-serif;background:#fafafa;color:#252525}h1{font-size:27px;margin:12px 0}button{font:inherit;padding:12px 18px;border:0;border-radius:9px;cursor:pointer;background:#eee;color:inherit;margin:8px 0}#start{display:block;width:100%;background:#bc3479;color:white;font-weight:600}button:disabled{opacity:.55}progress{width:100%;height:12px}#summary{padding-left:22px}#screen iframe,#screen video{width:100%;aspect-ratio:16/9;border:0;background:#111}#screen audio{width:100%}details{margin:16px 0}textarea{width:100%;box-sizing:border-box;min-height:180px;font:12px/1.4 monospace}small{color:#555}a{color:inherit}</style></head>
-<body><a href="./episode-test.html">‹ Afleveringscontrole</a><h1>Automatische spelerdiagnose</h1><p>Druk op de knop. De pagina controleert automatisch de eventregistratie en het afspelen van een zelfgemaakte testvideo. Er is geen invoer nodig.</p>
-<button id="start" type="button">Start alle tests</button><progress id="progress" max="3" value="0"></progress><p id="status" role="status" aria-live="polite">Klaar om te testen.</p><ul id="summary"></ul><div id="screen"></div>
+<body><a href="./episode-test.html">‹ Afleveringscontrole</a><h1>Automatische spelerdiagnose</h1><p>Druk op de knop. De pagina controleert eerst de meetinstrumenten en daarna drie externe spelers met Big Buck Bunny (Blender Foundation, CC BY 3.0). Er is geen invoer nodig. Externe spelers kunnen een eigen playknop vereisen; zonder klik blijft hun resultaat dan onbekend.</p>
+<button id="start" type="button">Start alle tests</button><progress id="progress" max="6" value="0"></progress><p id="status" role="status" aria-live="polite">Klaar om te testen.</p><ul id="summary"></ul><div id="screen"></div>
 <button id="download" type="button" hidden>Volledig rapport opslaan</button>
 <details><summary>Technisch rapport</summary><textarea id="log" readonly aria-label="Technisch rapport"></textarea></details>
-<p><small>Spelerdiagnose v2 · De automatische test gebruikt alleen gesimuleerde berichten en lokaal gegenereerde media. Een geslaagde zelftest bevestigt niet dat een externe provider berichten verstuurt of een specifieke aflevering kan afspelen.</small></p>
+<p><small>Spelerdiagnose v3 · Externe tests gebruiken de open film Big Buck Bunny (© 2008 Blender Foundation, CC BY 3.0). Geen statusmeldingen betekent onbekend; afspeelvoortgang is een melding van de speler, geen onafhankelijke verificatie van de inhoud. Geen cookies, tokens, stream-URL’s of vrije payloads worden geëxporteerd.</small></p>
 <script>
 (function(){
 var el=function(id){return document.getElementById(id);},frame=null,report=null,running=false,stage=null,timer=null,seq=0;
@@ -13,14 +13,14 @@ var known=['ready','play','playing','timeupdate','pause','error','buffering','en
 function render(){el('log').value=JSON.stringify(report||{},null,2);}
 function add(name,state,detail,events){report.tests.push({name:name,state:state,detail:detail,events:events||[]});var li=document.createElement('li');li.textContent=name+': '+state+' — '+detail;el('summary').appendChild(li);el('progress').value=report.tests.length;render();}
 function clear(){if(timer){clearTimeout(timer);timer=null;}if(frame){frame.remove();frame=null;}if(stage&&stage.cleanup)stage.cleanup();stage=null;el('screen').textContent='';}
-function finish(){clear();running=false;report.finishedAt=new Date().toISOString();render();el('start').disabled=false;el('start').textContent='Tests opnieuw uitvoeren';el('download').hidden=false;el('status').textContent='Tests afgerond. Sla het rapport op en stuur het bestand terug.';try{localStorage.setItem('filmpje.playerEvents.last.v2',JSON.stringify(report));}catch(e){}}
-function synthetic(next){var events=[],done=false;stage={kind:'synthetic'};el('status').textContent='Test 1/3 · Eventregistratie';
+function finish(){clear();running=false;report.finishedAt=new Date().toISOString();render();el('start').disabled=false;el('start').textContent='Tests opnieuw uitvoeren';el('download').hidden=false;el('status').textContent='Tests afgerond. Sla het rapport op en stuur het bestand terug.';try{localStorage.setItem('filmpje.playerEvents.last.v3',JSON.stringify(report));}catch(e){}}
+function synthetic(next){var events=[],done=false;stage={kind:'synthetic'};el('status').textContent='Test 1/6 · Eventregistratie';
 function complete(){if(done)return;done=true;var expected=['ready','playing','timeupdate','error'],ok=expected.every(function(n){return events.some(function(v){return v.event===n;});});add('Gesimuleerde speler-events',ok?'Geslaagd':'Onvolledig',events.length+' ontvangen berichten',events);clear();next();}
 stage.receive=function(e){if(!frame||e.source!==frame.contentWindow||e.origin!=='null'||!e.data||e.data.test!==seq)return;var n=e.data.event;if(known.indexOf(n)<0)return;events.push({event:n,currentTime:Number(e.data.currentTime)||0});if(events.length>=4)complete();};
 frame=document.createElement('iframe');frame.title='Gesimuleerde speler';frame.setAttribute('sandbox','allow-scripts');frame.style.display='none';
 frame.srcdoc='<script>var target='+JSON.stringify(location.origin)+',id='+seq+';["ready","playing","timeupdate","error"].forEach(function(n,i){setTimeout(function(){parent.postMessage({test:id,event:n,currentTime:i},target)},i*100)})<\/script>';el('screen').appendChild(frame);timer=setTimeout(complete,4000);}
 window.addEventListener('message',function(e){if(stage&&stage.receive)stage.receive(e);});
-function actualVideo(next){el('status').textContent='Test 2/3 · Lokale testvideo';var events=[],video=document.createElement('video'),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),stream=null,interval=null,done=false,started=Date.now(),peak=0,frames=0;
+function actualVideo(next){el('status').textContent='Test 2/6 · Lokale testvideo';var events=[],video=document.createElement('video'),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),stream=null,interval=null,done=false,started=Date.now(),peak=0,frames=0;
 function complete(state,detail){if(done)return;done=true;add('Lokale video',state,detail,events);clear();next();}
 if(!ctx||typeof canvas.captureStream!=='function'){complete('Onbekend','Canvas captureStream wordt niet ondersteund');return;}
 try{canvas.width=320;canvas.height=180;stream=canvas.captureStream(12);video.muted=true;video.playsInline=true;video.autoplay=true;video.controls=false;video.srcObject=stream;stage={kind:'video',cleanup:function(){clearInterval(interval);video.pause();stream.getTracks().forEach(function(t){t.stop();});}};
@@ -28,9 +28,48 @@ function draw(){frames++;ctx.fillStyle='#13233a';ctx.fillRect(0,0,320,180);ctx.f
 ['loadedmetadata','canplay','play','playing','waiting','stalled','timeupdate','error'].forEach(function(n){video.addEventListener(n,function(){if(done)return;peak=Math.max(peak,video.currentTime||0);if(events.length<100)events.push({event:n,currentTime:video.currentTime||0,ms:Date.now()-started});if(n==='error')complete('Mislukt','Video-element meldt een fout');else if(peak>=2&&video.videoWidth>0)complete('Geslaagd','Lokale video toont voortgang en heeft afmetingen');});});
 el('screen').appendChild(video);timer=setTimeout(function(){complete('Onbekend','Geen voldoende videovoortgang binnen de testperiode');},7000);var p=video.play();if(p&&p.catch)p.catch(function(){complete('Onbekend','Browser blokkeert automatisch afspelen');});
 }catch(e){complete('Onbekend','Lokale videotest niet ondersteund');}}
-function capabilities(){el('status').textContent='Test 3/3 · Browsermogelijkheden';var v=document.createElement('video');var c={h264:v.canPlayType('video/mp4; codecs="avc1.42E01E"'),webm:v.canPlayType('video/webm; codecs="vp9"'),hls:v.canPlayType('application/vnd.apple.mpegurl'),mse:typeof MediaSource!=='undefined',presentation:!!navigator.presentation,remotePlayback:'remote' in v};add('Browsermogelijkheden','Gemeten','Codec- en API-indicaties; geen provider- of Chromecast-bewijs',c);finish();}
-el('start').onclick=function(){if(running)return;running=true;seq++;clear();report={version:2,startedAt:new Date().toISOString(),tests:[]};el('summary').textContent='';el('progress').value=0;el('download').hidden=true;el('start').disabled=true;el('start').textContent='Tests bezig…';synthetic(function(){actualVideo(capabilities);});};
+function capabilities(){el('status').textContent='Test 3/6 · Browsermogelijkheden';var v=document.createElement('video');var c={h264:v.canPlayType('video/mp4; codecs="avc1.42E01E"'),webm:v.canPlayType('video/webm; codecs="vp9"'),hls:v.canPlayType('application/vnd.apple.mpegurl'),mse:typeof MediaSource!=='undefined',presentation:!!navigator.presentation,remotePlayback:'remote' in v};add('Browsermogelijkheden','Gemeten','Codec- en API-indicaties; geen provider- of Chromecast-bewijs',c);external(0);}
+
+var externalSpecs=[
+ {name:'VSEmbed',origin:'https://vsembed.ru',url:'https://vsembed.ru/embed/movie/tt1254207?autoplay=1',kind:'vidsrc'},
+ {name:'VidLink',origin:'https://vidlink.pro',url:'https://vidlink.pro/movie/10378?autoplay=true',kind:'vidlink'},
+ {name:'CineSrc',origin:'https://cinesrc.st',url:'https://cinesrc.st/embed/movie/10378?autoplay=true&muted=true&autonext=false',kind:'cinesrc'}
+];
+function finiteTime(v){return typeof v==='number'&&isFinite(v)&&v>=0&&v<86400?Math.round(v*1000)/1000:undefined;}
+function providerEvent(raw,kind){
+ var d=raw;if(typeof d==='string'){if(d.length>16000)return null;try{d=JSON.parse(d);}catch(e){return null;}}
+ if(!d||typeof d!=='object'||Array.isArray(d))return null;
+ var type=d.type,p=d.data&&typeof d.data==='object'?d.data:{},event,time,duration;
+ if(kind==='vidsrc'&&type==='PLAYER_EVENT'){event=p.player_status;time=finiteTime(p.player_progress);}
+ else if(kind==='vidlink'&&type==='PLAYER_EVENT'){event=p.event;time=finiteTime(p.currentTime);duration=finiteTime(p.duration);}
+ else if(kind==='cinesrc'&&typeof type==='string'&&type.indexOf('cinesrc:')===0){event=type.slice(8);time=finiteTime(d.currentTime);duration=finiteTime(d.duration);}
+ else return null;
+ if(['ready','play','playing','paused','pause','timeupdate','seeked','seeking','ended','completed','error','loadedmetadata','buffering','waiting','stalled','canplay'].indexOf(event)<0)return null;
+ var out={event:event};if(time!==undefined)out.currentTime=time;if(duration!==undefined)out.duration=duration;
+ return out;
+}
+function external(i){
+ if(i>=externalSpecs.length){finish();return;}
+ var spec=externalSpecs[i],events=[],done=false,loads=0,other=0,foreign=0,started=Date.now(),first=null,last=null,progress=false,errorSeen=false;
+ el('status').textContent='Test '+(i+4)+'/6 · '+spec.name+' · automatisch meten; een eventuele playknop mag je bedienen.';
+ function complete(){if(done)return;done=true;
+ var state=progress?'Voortgang gemeld':errorSeen?'Fout gemeld':events.length?'Events ontvangen':'Onbekend';
+ var detail=progress?'Speler meldt toenemende afspeeltijd':errorSeen?'Speler meldt een fout; oorzaak onbekend':events.length?'Geen voldoende afspeelvoortgang gemeld':'Geen herkenbare events; mogelijk niet gestart, geblokkeerd of niet beschikbaar';
+ detail+=' · '+loads+' iframe-laadmeldingen, '+other+' overige berichten, '+foreign+' berichten met afwijkende origin';
+ add(spec.name,state,detail,events);clear();external(i+1);
+ }
+ stage={kind:'external',receive:function(e){if(!frame||e.source!==frame.contentWindow)return;if(e.origin!==spec.origin){foreign++;return;}var v=providerEvent(e.data,spec.kind);if(!v){other++;return;}v.ms=Date.now()-started;if(events.length<300)events.push(v);
+ if(v.event==='error')errorSeen=true;
+ if(v.event==='seeked'||v.event==='seeking'){first=null;last=null;}
+ if((v.event==='playing'||v.event==='timeupdate')&&typeof v.currentTime==='number'){if(first===null||last!==null&&v.currentTime<last){first=v.currentTime;}last=v.currentTime;if(last-first>=2)progress=true;}
+ if(progress)complete();
+ }};
+ frame=document.createElement('iframe');frame.title=spec.name+' · testspeler';frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');frame.setAttribute('allow','autoplay; fullscreen; encrypted-media; picture-in-picture');frame.setAttribute('allowfullscreen','');
+ frame.addEventListener('load',function(){if(!done)loads++;});frame.src=spec.url;el('screen').appendChild(frame);timer=setTimeout(complete,22000);
+}
+
+el('start').onclick=function(){if(running)return;running=true;seq++;clear();report={version:3,testMedia:{title:"Big Buck Bunny",imdb:"tt1254207",tmdb:10378,license:"CC BY 3.0",attribution:"© 2008 Blender Foundation"},startedAt:new Date().toISOString(),tests:[]};el('summary').textContent='';el('progress').value=0;el('download').hidden=true;el('start').disabled=true;el('start').textContent='Tests bezig…';synthetic(function(){actualVideo(capabilities);});};
 el('download').onclick=function(){if(!report||running)return;var a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));a.href=u;a.download='filmpje-player-events.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},30000);};
-try{var saved=JSON.parse(localStorage.getItem('filmpje.playerEvents.last.v2')||'null');if(saved&&saved.finishedAt&&Array.isArray(saved.tests)){report=saved;el('progress').value=saved.tests.length;el('status').textContent='Eerder voltooid rapport beschikbaar.';el('download').hidden=false;saved.tests.forEach(function(t){var li=document.createElement('li');li.textContent=t.name+': '+t.state+' — '+t.detail;el('summary').appendChild(li);});render();}}catch(e){}
+try{var saved=JSON.parse(localStorage.getItem('filmpje.playerEvents.last.v3')||'null');if(saved&&saved.finishedAt&&Array.isArray(saved.tests)){report=saved;el('progress').value=saved.tests.length;el('status').textContent='Eerder voltooid rapport beschikbaar.';el('download').hidden=false;saved.tests.forEach(function(t){var li=document.createElement('li');li.textContent=t.name+': '+t.state+' — '+t.detail;el('summary').appendChild(li);});render();}}catch(e){}
 })();
 </script></body></html>
