@@ -1,0 +1,74 @@
+name: Ontwikkelpunten feature inbox
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ontwikkelpunten-feature-inbox
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch public suggestions as data only
+        run: |
+          python3 - <<'PY'
+          import datetime, json, pathlib, re, urllib.request, urllib.error
+          base = 'https://mantledb.sh/v2/'
+          now = datetime.datetime.now(datetime.timezone.utc)
+          month = now.date().replace(day=1)
+          months = [month.strftime('%Y-%m'), (month-datetime.timedelta(days=1)).strftime('%Y-%m')]
+          def get(path):
+              req=urllib.request.Request(base+path, headers={'Accept':'application/json','User-Agent':'ontwikkelpunten-inbox/1'})
+              try:
+                  with urllib.request.urlopen(req,timeout=10) as res:
+                      raw=res.read(1000001)
+                      if len(raw)>1000000: raise ValueError('Response too large')
+                      return json.loads(raw)
+              except urllib.error.HTTPError as e:
+                  if e.code==404: return None
+                  raise
+          path=pathlib.Path('ontwikkelpunten/feature-inbox.json')
+          previous=json.loads(path.read_text()) if path.exists() else {'requests':[]}
+          records={x['id']:x for x in previous['requests']}
+          id_pattern=re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')
+          for m in months:
+              ns='paltenburg-ontwikkelpunten-requests-'+m
+              data=get('list/'+ns)
+              if data is None: continue
+              entries=data.get('entries',[])
+              if not isinstance(entries,list): raise ValueError('Unexpected listing')
+              for item in entries[:100]:
+                  name=item.get('path','') if isinstance(item,dict) else ''
+                  if not isinstance(name,str) or not name.startswith('request-') or not id_pattern.fullmatch(name[8:]): continue
+                  rid=name[8:]
+                  if rid in records: continue
+                  value=get(ns+'/'+name)
+                  if not isinstance(value,dict) or value.get('id')!=rid: continue
+                  text=value.get('text'); created=value.get('createdAt')
+                  if not isinstance(text,str) or not 1<=len(text.strip())<=1200 or not isinstance(created,str): continue
+                  try: datetime.datetime.fromisoformat(created.replace('Z','+00:00'))
+                  except ValueError: continue
+                  if not created.startswith(m): continue
+                  # Never mirror probable access codes or URLs with embedded credentials.
+                  if re.search(r'[0-9a-fA-F]{64}|#code=|[?&]code=',text): continue
+                  records[rid]={'id':rid,'createdAt':created,'text':text.strip()}
+          if records:
+              path.write_text(json.dumps({'requests':sorted(records.values(),key=lambda x:(x['createdAt'],x['id']))},ensure_ascii=False,indent=2)+'\n')
+          PY
+      - name: Save inbox snapshot if changed
+        run: |
+          if [ -f ontwikkelpunten/feature-inbox.json ]; then
+            git add -- ontwikkelpunten/feature-inbox.json
+            if ! git diff --cached --quiet; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git commit -m "Sync public feature requests"
+              git pull --rebase
+              git push
+            fi
+          fi
