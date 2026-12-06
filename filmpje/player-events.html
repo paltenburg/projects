@@ -5,7 +5,7 @@
 <button id="start" type="button">Start alle tests</button><progress id="progress" max="6" value="0"></progress><p id="status" role="status" aria-live="polite">Klaar om te testen.</p><ul id="summary"></ul><div id="screen"></div>
 <button id="download" type="button" hidden>Volledig rapport opslaan</button>
 <details><summary>Technisch rapport</summary><textarea id="log" readonly aria-label="Technisch rapport"></textarea></details>
-<p><small>Spelerdiagnose v3 · Externe tests gebruiken de open film Big Buck Bunny (© 2008 Blender Foundation, CC BY 3.0). Geen statusmeldingen betekent onbekend; afspeelvoortgang is een melding van de speler, geen onafhankelijke verificatie van de inhoud. Geen cookies, tokens, stream-URL’s of vrije payloads worden geëxporteerd.</small></p>
+<p><small>Spelerdiagnose v4 · Externe tests gebruiken de open film Big Buck Bunny (© 2008 Blender Foundation, CC BY 3.0). Geen statusmeldingen betekent onbekend; afspeelvoortgang is een melding van de speler, geen onafhankelijke verificatie van de inhoud. Geen cookies, tokens, stream-URL’s of vrije payloads worden geëxporteerd.</small></p>
 <script>
 (function(){
 var el=function(id){return document.getElementById(id);},frame=null,report=null,running=false,stage=null,timer=null,seq=0;
@@ -13,7 +13,7 @@ var known=['ready','play','playing','timeupdate','pause','error','buffering','en
 function render(){el('log').value=JSON.stringify(report||{},null,2);}
 function add(name,state,detail,events){report.tests.push({name:name,state:state,detail:detail,events:events||[]});var li=document.createElement('li');li.textContent=name+': '+state+' — '+detail;el('summary').appendChild(li);el('progress').value=report.tests.length;render();}
 function clear(){if(timer){clearTimeout(timer);timer=null;}if(frame){frame.remove();frame=null;}if(stage&&stage.cleanup)stage.cleanup();stage=null;el('screen').textContent='';}
-function finish(){clear();running=false;report.finishedAt=new Date().toISOString();render();el('start').disabled=false;el('start').textContent='Tests opnieuw uitvoeren';el('download').hidden=false;el('status').textContent='Tests afgerond. Sla het rapport op en stuur het bestand terug.';try{localStorage.setItem('filmpje.playerEvents.last.v3',JSON.stringify(report));}catch(e){}}
+function finish(){clear();running=false;report.finishedAt=new Date().toISOString();render();el('start').disabled=false;el('start').textContent='Tests opnieuw uitvoeren';el('download').hidden=false;el('status').textContent='Tests afgerond. Sla het rapport op en stuur het bestand terug.';try{localStorage.setItem('filmpje.playerEvents.last.v4',JSON.stringify(report));}catch(e){}}
 function synthetic(next){var events=[],done=false;stage={kind:'synthetic'};el('status').textContent='Test 1/6 · Eventregistratie';
 function complete(){if(done)return;done=true;var expected=['ready','playing','timeupdate','error'],ok=expected.every(function(n){return events.some(function(v){return v.event===n;});});add('Gesimuleerde speler-events',ok?'Geslaagd':'Onvolledig',events.length+' ontvangen berichten',events);clear();next();}
 stage.receive=function(e){if(!frame||e.source!==frame.contentWindow||e.origin!=='null'||!e.data||e.data.test!==seq)return;var n=e.data.event;if(known.indexOf(n)<0)return;events.push({event:n,currentTime:Number(e.data.currentTime)||0});if(events.length>=4)complete();};
@@ -40,36 +40,38 @@ function providerEvent(raw,kind){
  var d=raw;if(typeof d==='string'){if(d.length>16000)return null;try{d=JSON.parse(d);}catch(e){return null;}}
  if(!d||typeof d!=='object'||Array.isArray(d))return null;
  var type=d.type,p=d.data&&typeof d.data==='object'?d.data:{},event,time,duration;
- if(kind==='vidsrc'&&type==='PLAYER_EVENT'){event=p.player_status;time=finiteTime(p.player_progress);}
+ if(kind==='vidsrc'&&type==='PLAYER_EVENT'){event=p.player_status;time=finiteTime(p.player_progress);duration=finiteTime(p.player_duration);}
  else if(kind==='vidlink'&&type==='PLAYER_EVENT'){event=p.event;time=finiteTime(p.currentTime);duration=finiteTime(p.duration);}
+ else if(kind==='vidlink'&&type==='MEDIA_DATA'){return {event:'media_data'};}
+ else if(kind==='cinesrc'&&type==='cinesrc:response'){var n=finiteTime(d.result);if(d.command==='getCurrentTime'&&n!==undefined)return {event:'status_time',currentTime:n};if(d.command==='getDuration'&&n!==undefined)return {event:'status_duration',duration:n};if(d.command==='getPaused'&&typeof d.result==='boolean')return {event:'status_paused',paused:d.result};return null;}
  else if(kind==='cinesrc'&&typeof type==='string'&&type.indexOf('cinesrc:')===0){event=type.slice(8);time=finiteTime(d.currentTime);duration=finiteTime(d.duration);}
  else return null;
- if(['ready','play','playing','paused','pause','timeupdate','seeked','seeking','ended','completed','error','loadedmetadata','buffering','waiting','stalled','canplay'].indexOf(event)<0)return null;
+ if(['ready','play','playing','paused','pause','timeupdate','seeked','seeking','ended','completed','error','loadedmetadata','buffering','waiting','stalled','canplay','volumechange','ratechange','sourceused','close','nextepisode','skipintro'].indexOf(event)<0)return null;
  var out={event:event};if(time!==undefined)out.currentTime=time;if(duration!==undefined)out.duration=duration;
  return out;
 }
 function external(i){
  if(i>=externalSpecs.length){finish();return;}
- var spec=externalSpecs[i],events=[],done=false,loads=0,other=0,foreign=0,started=Date.now(),first=null,last=null,progress=false,errorSeen=false;
+ var spec=externalSpecs[i],events=[],done=false,loads=0,other=0,foreign=0,started=Date.now(),first=null,last=null,progress=false,errorSeen=false,poll=null,commandsSent=0,unrecognized={};
  el('status').textContent='Test '+(i+4)+'/6 · '+spec.name+' · automatisch meten; een eventuele playknop mag je bedienen.';
  function complete(){if(done)return;done=true;
- var state=progress?'Voortgang gemeld':errorSeen?'Fout gemeld':events.length?'Events ontvangen':'Onbekend';
+ var state=progress?'Voortgang gemeld':errorSeen?'Fout gemeld':events.some(function(v){return v.event!=='media_data';})?'Events ontvangen':events.length?'Alleen MEDIA_DATA':'Onbekend';
  var detail=progress?'Speler meldt toenemende afspeeltijd':errorSeen?'Speler meldt een fout; oorzaak onbekend':events.length?'Geen voldoende afspeelvoortgang gemeld':'Geen herkenbare events; mogelijk niet gestart, geblokkeerd of niet beschikbaar';
  detail+=' · '+loads+' iframe-laadmeldingen, '+other+' overige berichten, '+foreign+' berichten met afwijkende origin';
- add(spec.name,state,detail,events);clear();external(i+1);
+ add(spec.name,state,detail,events);var entry=report.tests[report.tests.length-1];entry.diagnostics={frameLoads:loads,otherMessages:other,unexpectedOriginCount:foreign,commandsSent:commandsSent,unrecognizedFormats:unrecognized};clear();external(i+1);
  }
- stage={kind:'external',receive:function(e){if(!frame||e.source!==frame.contentWindow)return;if(e.origin!==spec.origin){foreign++;return;}var v=providerEvent(e.data,spec.kind);if(!v){other++;return;}v.ms=Date.now()-started;if(events.length<300)events.push(v);
+ stage={kind:'external',cleanup:function(){if(poll)clearInterval(poll);},receive:function(e){if(!frame||e.source!==frame.contentWindow)return;if(e.origin!==spec.origin){foreign++;return;}var v=providerEvent(e.data,spec.kind);if(!v){other++;var raw=e.data,format=typeof raw;if(typeof raw==='string'){try{raw=JSON.parse(raw);format='json-string';}catch(ignore){format='plain-string';}}if(raw&&typeof raw==='object'){var knownType=['PLAYER_EVENT','MEDIA_DATA','cinesrc:response','cinesrc:ready','cinesrc:error'].indexOf(raw.type)>=0?raw.type:'other';format+=':'+knownType+':'+(Array.isArray(raw)?'array':'object');}unrecognized[format]=(unrecognized[format]||0)+1;return;}v.ms=Date.now()-started;if(events.length<300)events.push(v);
  if(v.event==='error')errorSeen=true;
  if(v.event==='seeked'||v.event==='seeking'){first=null;last=null;}
- if((v.event==='playing'||v.event==='timeupdate')&&typeof v.currentTime==='number'){if(first===null||last!==null&&v.currentTime<last){first=v.currentTime;}last=v.currentTime;if(last-first>=2)progress=true;}
+ if((v.event==='playing'||v.event==='timeupdate'||v.event==='status_time')&&typeof v.currentTime==='number'){if(first===null||last!==null&&v.currentTime<last){first=v.currentTime;}last=v.currentTime;if(last-first>=2)progress=true;}
  if(progress)complete();
  }};
  frame=document.createElement('iframe');frame.title=spec.name+' · testspeler';frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');frame.setAttribute('allow','autoplay; fullscreen; encrypted-media; picture-in-picture');frame.setAttribute('allowfullscreen','');
- frame.addEventListener('load',function(){if(!done)loads++;});frame.src=spec.url;el('screen').appendChild(frame);timer=setTimeout(complete,22000);
+ frame.addEventListener('load',function(){if(!done)loads++;});frame.src=spec.url;el('screen').appendChild(frame);if(spec.kind==='cinesrc'){poll=setInterval(function(){if(done||!frame||!frame.contentWindow||!loads)return;['getCurrentTime','getDuration','getPaused'].forEach(function(command){try{frame.contentWindow.postMessage({type:'cinesrc:command',command:command,args:[]},spec.origin);commandsSent++;}catch(e){}});},3000);}timer=setTimeout(complete,30000);
 }
 
-el('start').onclick=function(){if(running)return;running=true;seq++;clear();report={version:3,testMedia:{title:"Big Buck Bunny",imdb:"tt1254207",tmdb:10378,license:"CC BY 3.0",attribution:"© 2008 Blender Foundation"},startedAt:new Date().toISOString(),tests:[]};el('summary').textContent='';el('progress').value=0;el('download').hidden=true;el('start').disabled=true;el('start').textContent='Tests bezig…';synthetic(function(){actualVideo(capabilities);});};
+el('start').onclick=function(){if(running)return;running=true;seq++;clear();report={version:4,testMedia:{title:"Big Buck Bunny",imdb:"tt1254207",tmdb:10378,license:"CC BY 3.0",attribution:"© 2008 Blender Foundation"},startedAt:new Date().toISOString(),tests:[]};el('summary').textContent='';el('progress').value=0;el('download').hidden=true;el('start').disabled=true;el('start').textContent='Tests bezig…';synthetic(function(){actualVideo(capabilities);});};
 el('download').onclick=function(){if(!report||running)return;var a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));a.href=u;a.download='filmpje-player-events.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},30000);};
-try{var saved=JSON.parse(localStorage.getItem('filmpje.playerEvents.last.v3')||'null');if(saved&&saved.finishedAt&&Array.isArray(saved.tests)){report=saved;el('progress').value=saved.tests.length;el('status').textContent='Eerder voltooid rapport beschikbaar.';el('download').hidden=false;saved.tests.forEach(function(t){var li=document.createElement('li');li.textContent=t.name+': '+t.state+' — '+t.detail;el('summary').appendChild(li);});render();}}catch(e){}
+try{var saved=JSON.parse(localStorage.getItem('filmpje.playerEvents.last.v4')||'null');if(saved&&saved.finishedAt&&Array.isArray(saved.tests)){report=saved;el('progress').value=saved.tests.length;el('status').textContent='Eerder voltooid rapport beschikbaar.';el('download').hidden=false;saved.tests.forEach(function(t){var li=document.createElement('li');li.textContent=t.name+': '+t.state+' — '+t.detail;el('summary').appendChild(li);});render();}}catch(e){}
 })();
 </script></body></html>
