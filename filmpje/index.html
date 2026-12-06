@@ -3229,8 +3229,27 @@ html[data-keyboard-focus] body[data-mode="cinema"] #choiceList button[data-avail
 .pwaInstallArea [data-pwa-hint]{font-size:12px;line-height:1.5;margin:6px auto;max-width:360px;opacity:.8}
 .pwaInstallArea [hidden]{display:none!important}
 
-/* Unknown availability is not a negative result. Preserve compact search rows, but use neutral text. */
-html body[data-layout] #results .result[data-availability="unconfirmed"],html body[data-layout] #choiceList button[data-availability="unconfirmed"],html[data-keyboard-focus] body[data-layout] #results .result[data-availability="unconfirmed"]:focus,html[data-keyboard-focus] body[data-layout] #choiceList button[data-availability="unconfirmed"]:focus{color:inherit!important;opacity:.72}
+/* Availability status is semantic, not decorative. Red means no confirmed availability, not proven absence. Keep this after all theme and focus overrides. */
+html body[data-layout] #results .result[data-availability="unconfirmed"],
+html body[data-layout] #choiceList button[data-availability="unconfirmed"],
+html[data-keyboard-focus] body[data-layout] #results .result[data-availability="unconfirmed"]:focus,
+html[data-keyboard-focus] body[data-layout] #choiceList button[data-availability="unconfirmed"]:focus{color:#a12727!important;opacity:1}
+html body[data-mode="cinema"][data-layout] #results .result[data-availability="unconfirmed"],
+html body[data-mode="cinema"][data-layout] #choiceList button[data-availability="unconfirmed"],
+html[data-keyboard-focus] body[data-mode="cinema"][data-layout] #results .result[data-availability="unconfirmed"]:focus,
+html[data-keyboard-focus] body[data-mode="cinema"][data-layout] #choiceList button[data-availability="unconfirmed"]:focus{color:#efa59c!important}
+html body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #results .result[data-availability="unconfirmed"],
+html body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #choiceList button[data-availability="unconfirmed"],
+html body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #results .result[data-availability="unconfirmed"],
+html body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #choiceList button[data-availability="unconfirmed"],
+html body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #results .result[data-availability="unconfirmed"],
+html body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #choiceList button[data-availability="unconfirmed"],
+html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #results .result[data-availability="unconfirmed"]:focus,
+html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #choiceList button[data-availability="unconfirmed"]:focus,
+html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #results .result[data-availability="unconfirmed"]:focus,
+html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #choiceList button[data-availability="unconfirmed"]:focus,
+html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #results .result[data-availability="unconfirmed"]:focus,
+html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #choiceList button[data-availability="unconfirmed"]:focus{color:#a12727!important}
 </style>
 </head>
 <body>
@@ -3365,7 +3384,7 @@ html body[data-layout] #results .result[data-availability="unconfirmed"],html bo
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="57" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 57 · Laatst gewijzigd: <time datetime="2026-12-06T23:04:00+01:00">06-12-2026 23:04</time></p>
+<p id="versionTimestamp" data-revision="58" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 58 · Laatst gewijzigd: <time datetime="2026-12-06T23:31:38+01:00">06-12-2026 23:31</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
