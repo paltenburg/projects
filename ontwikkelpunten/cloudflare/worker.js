@@ -24,6 +24,36 @@ async function isLegacy(hash,env){
 // Automatic initialization; original backlog table is never modified.
 const CREATE_LISTS = "CREATE TABLE IF NOT EXISTS shared_lists (id TEXT PRIMARY KEY, revision INTEGER NOT NULL DEFAULT 0, items TEXT NOT NULL DEFAULT '{\"items\":[],\"colleagues\":[]}' CHECK(json_valid(items)), updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))";
 const MAX_LISTS=1000;
+const INVITE_TTL=7*24*60*60*1000;
+const INVITE_AAD=new TextEncoder().encode('ontwikkelpunten/invite/v1');
+const b64url=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+const unb64url=value=>Uint8Array.from(atob(value.replaceAll('-','+').replaceAll('_','/')+'='.repeat((4-value.length%4)%4)),c=>c.charCodeAt(0));
+async function inviteKey(db){
+  await db.prepare('CREATE TABLE IF NOT EXISTS invite_config (id INTEGER PRIMARY KEY CHECK(id=1), secret TEXT NOT NULL)').run();
+  const candidate=hex(crypto.getRandomValues(new Uint8Array(32)));
+  await db.prepare('INSERT OR IGNORE INTO invite_config(id,secret) VALUES(1,?)').bind(candidate).run();
+  const row=await db.prepare('SELECT secret FROM invite_config WHERE id=1').first();
+  if(!row||!/^[a-f0-9]{64}$/.test(row.secret))throw Error('Invite key unavailable');
+  return crypto.subtle.importKey('raw',Uint8Array.from(row.secret.match(/../g),v=>parseInt(v,16)),{name:'AES-GCM'},false,['encrypt','decrypt']);
+}
+async function issueInvite(db,code){
+  const expiresAt=Date.now()+INVITE_TTL,iv=crypto.getRandomValues(new Uint8Array(12));
+  const clear=new TextEncoder().encode(JSON.stringify({code,expiresAt}));
+  const encrypted=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:INVITE_AAD},await inviteKey(db),clear));
+  const packed=new Uint8Array(iv.length+encrypted.length);packed.set(iv);packed.set(encrypted,iv.length);
+  return {code:'op1.'+b64url(packed),expiresAt};
+}
+async function readInvite(db,value){
+  if(!/^op1\.[A-Za-z0-9_-]{100,300}$/.test(value??''))return null;
+  const key=await inviteKey(db);
+  try{
+    const bytes=unb64url(value.slice(4));
+    if('op1.'+b64url(bytes)!==value||bytes.length<29)return null;
+    const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:INVITE_AAD},key,bytes.slice(12));
+    const data=JSON.parse(new TextDecoder().decode(clear));
+    return /^[a-f0-9]{64}$/i.test(data.code??'')&&Number.isSafeInteger(data.expiresAt)&&data.expiresAt>Date.now()?data.code:null;
+  }catch{return null;}
+}
 const CREATE_KEYS="CREATE TABLE IF NOT EXISTS list_keys (list_id TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE)";
 async function ensureLists(db){await db.prepare(CREATE_LISTS).run();await db.prepare(CREATE_KEYS).run();}
 const AUTH_GUARD="COALESCE((SELECT code_hash FROM list_keys WHERE list_id=?),?)=?";
@@ -71,19 +101,25 @@ export default {
     const url=new URL(request.url);
     const creating=url.pathname==='/lists';
     const rotating=url.pathname==='/rotate';
-    if(!creating&&!rotating&&url.pathname!=='/items')return response({error:'Not found'},404);
+    const inviting=url.pathname==='/invite', unlocking=url.pathname==='/unlock';
+    if(!creating&&!rotating&&!inviting&&!unlocking&&url.pathname!=='/items')return response({error:'Not found'},404);
     const origin=request.headers.get('Origin');
     if(origin && origin!==ORIGIN) return response({error:'Forbidden'},403);
     if(request.method==='OPTIONS') return new Response(null,{status:204,headers:HEADERS});
-    if(!((creating||rotating)?request.method==='POST':['GET','PUT'].includes(request.method)))return response({error:'Method not allowed'},405);
+    if(!((creating||rotating||inviting||unlocking)?request.method==='POST':['GET','PUT'].includes(request.method)))return response({error:'Method not allowed'},405);
     if(!env.ACCESS_CODE||!env.DB)return response({error:'Server not configured'},503);
-    const code=bearer(request);
-    if(!code)return response({error:'Unauthorized'},401);
     try {
+      const code=unlocking?await readInvite(env.DB,request.headers.get('Authorization')?.match(/^Bearer (op1\.[A-Za-z0-9_-]{100,300})$/)?.[1]):bearer(request);
+      if(!code)return response({error:'Unauthorized'},401);
       const presented=hex(await digest(code)),original=hex(await digest(env.ACCESS_CODE));
       await ensureLists(env.DB);
       const access=await resolveAccess(env.DB,presented,original);
       const {id,legacy}=access;
+      if(inviting||unlocking){
+        const current=await state(env.DB,access);
+        if(!current)return response({error:'Unauthorized or unknown list'},401);
+        return inviting?response(await issueInvite(env.DB,code),201):response({sessionCode:code,state:current});
+      }
       if(creating){
         if(presented===original||id!==presented)return response({error:'Reserved list code'},409);
         // A rotated initial code must not recreate its old list.

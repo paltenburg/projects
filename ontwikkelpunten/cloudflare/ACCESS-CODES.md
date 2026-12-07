@@ -1,0 +1,9 @@
+# Toegangscodes v1.8.0
+
+De website accepteert geen deeplinks meer. Toegangscodes staan uitsluitend in het klembord, een gemaskeerd invoerveld of HTTPS Authorization-headers. Bestaande permanente sleutels blijven bruikbaar om bestaande lijsten niet kwijt te raken; de browser bewaart de permanente sessiesleutel in sessionStorage.
+
+Na deployment van cloudflare/worker.js maakt POST /invite bij iedere kopieeractie een nieuwe, willekeurig versleutelde toegangscode (AES-GCM met een nieuwe 96-bit nonce) die exact zeven dagen geldig is. POST /unlock controleert de vervaldatum op de server en wisselt de code om voor de bestaande sessiesleutel. Reeds geopende sessies verlopen daardoor niet automatisch; een verlopen uitnodiging kan geen nieuwe sessie openen. Meerdere uitnodigingen kunnen gelijktijdig geldig zijn. De bestaande permanente sleutel vervangen maakt ook alle uitnodigingen op basis van die sleutel ongeldig. Een gebruiker met een geldige uitnodiging krijgt dezelfde toegang als iedere andere lijstgebruiker.
+
+De Worker maakt zelf de D1-tabel invite_config aan met een willekeurige AES-256-sleutel; geen aparte configuratie of handmatige SQL-migratie nodig. Bescherm de D1-database en de Worker. Geen permanente sleutels in uitnodigings-URL's of in de invite_config-tabel. Tijdelijke codes staan niet in een lijst-ID of URL. Oude permanente sleutels blijven bewust geldig totdat ze worden vervangen.
+
+**Deployment:** GitHub Pages publiceert de interface; de Worker wordt niet automatisch vanuit deze repository gepubliceerd. Zolang de oude Worker draait, vraagt de interface expliciet om toestemming voordat een permanente, niet-verlopende sleutel wordt gekopieerd. Een fout anders dan HTTP 404/405 leidt niet tot fallback. De wekelijkse geldigheid is pas actief na deployment van de aangepaste Worker.

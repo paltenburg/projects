@@ -257,14 +257,25 @@ header .heading{flex:1;min-width:0}
 .pwaInstallArea [data-pwa-hint]{font-size:12px;line-height:1.5;margin:6px auto;max-width:360px;opacity:.8}
 .pwaInstallArea [hidden]{display:none!important}
 </style>
+<style>
+#list-access{position:sticky;bottom:0;z-index:4;background:var(--bg);border-top:1px solid var(--line);margin:18px 0 0;padding:10px 0 max(8px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;font-size:13px}
+#list-access>div,.access-new{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#list-access strong{overflow-wrap:anywhere}
+#list-access input,.access-new input{width:128px;padding:5px 8px;font-size:13px}
+#list-access button{padding:4px 8px;font-size:13px}
+#access-status{width:100%;font-size:12px;color:var(--muted)}
+#access-status[data-kind="error"]{color:var(--danger)}
+.access-new{margin:8px 0 16px;color:var(--muted);font-size:13px}
+#access-copy-value{width:100%;margin:12px 0}
+</style>
 </head>
 <body>
 <main id="login">
 <h1>Ontwikkelpunten</h1>
-<p class="muted">Maak een nieuwe lijst of open een bestaande lijst met de toegangscode of de volledige deellink.</p>
+<p class="muted">Maak een nieuwe lijst of plak de toegangscode van een bestaande lijst.</p>
 <form id="gate">
-<label for="code">Toegangscode of deellink</label>
-<input id="code" type="password" placeholder="Plak code of deellink" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+<label for="code">Toegangscode</label>
+<input id="code" type="password" placeholder="Plak toegangscode" autocomplete="off" autocapitalize="off" spellcheck="false" required>
 <button id="unlock" class="primary" type="submit">Openen</button>
 <p id="login-status" role="status"></p>
 </form>
@@ -278,14 +289,15 @@ header .heading{flex:1;min-width:0}
 </form>
 </section>
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p class="build">v1.7.0 · 06-12-2026 13:01 CET</p>
+<p class="build">v1.8.0 · 07-12-2026</p>
 </main>
 <main id="app" hidden>
 <header><div class="heading"><h1><button id="title-button" type="button" title="Lijsttitel wijzigen">Ontwikkelpunten</button><input id="title-input" aria-label="Lijsttitel" maxlength="120" autocomplete="off" hidden></h1></div>
 <details id="list-menu"><summary title="Lijstopties" aria-label="Lijstopties">⋯</summary>
 <div id="menu-panel">
-<div class="menu-actions"><button id="cards-toggle" type="button" aria-pressed="false">Kaartenweergave</button><button id="share-link" type="button">Deellink kopiëren</button><button id="rotate-code" type="button" hidden>Deellink vernieuwen</button><a id="new-list" href="./?new=1" target="_blank" rel="noopener noreferrer">Nieuwe lijst</a><button id="manage-team" type="button">Collega's beheren</button><button id="feature-history-open" type="button">Functies en wijzigingen</button><button id="transfer" type="button">Importeren / exporteren</button><button id="logout" type="button">Lijst sluiten</button></div>
+<div class="menu-actions"><button id="cards-toggle" type="button" aria-pressed="false">Kaartenweergave</button><button id="rotate-code" type="button" hidden>Permanente sleutel vervangen</button><a id="new-list" href="./?new=1" target="_blank" rel="noopener noreferrer">Nieuwe lijst</a><button id="manage-team" type="button">Collega's beheren</button><button id="feature-history-open" type="button">Functies en wijzigingen</button><button id="transfer" type="button">Importeren / exporteren</button><button id="logout" type="button">Lijst sluiten</button></div>
 </div></details></header>
+<section id="new-list-access" class="access-new" hidden><label for="new-list-code">Ga aan de slag met deze nieuwe lijst of plak hier de code van een bestaande lijst:</label> <input id="new-list-code" type="password" placeholder="Plak code" autocomplete="off" autocapitalize="off" spellcheck="false"></section>
 <div id="add-form-home"><form id="add-form">
 <input id="new-item" aria-label="Nieuw ontwikkelpunt" placeholder="Nieuw ontwikkelpunt…" maxlength="4000" required autocomplete="off">
 <button id="add" class="primary" type="submit">Toevoegen</button>
@@ -314,9 +326,19 @@ header .heading{flex:1;min-width:0}
 <div id="draft-recovery" hidden></div>
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Versleep via het handvat, of gebruik ↑ / ↓. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
+<section id="list-access" aria-label="Lijsttoegang">
+<div>Dit is het lijstje <strong id="access-list-title">Ontwikkelpunten</strong>. <button id="share-link" type="button">Code kopiëren</button></div>
+<div><label for="other-list-code">Ander lijstje openen:</label> <input id="other-list-code" type="password" placeholder="Plak code" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+<p id="access-status" role="status" hidden></p>
+</section>
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p class="build">v1.7.0 · 06-12-2026 13:01 CET</p>
+<p class="build">v1.8.0 · 07-12-2026</p>
 </main>
+<dialog id="access-copy-dialog">
+<h2>Toegangscode kopiëren</h2><p class="muted" id="access-copy-hint"></p>
+<input id="access-copy-value" type="password" readonly autocomplete="off" aria-label="Toegangscode">
+<div class="actions"><button id="access-copy-again" type="button" class="primary">Code kopiëren</button><button id="access-copy-close" type="button">Sluiten</button></div>
+</dialog>
 <dialog id="feature-history-dialog">
 <h2>Functies en wijzigingen</h2>
 <p class="muted feature-history-intro">Zet nieuwe functies aan of uit. Je keuze geldt direct in deze browser, voor alle lijsten. Je taken blijven behouden.</p>
@@ -343,7 +365,7 @@ header .heading{flex:1;min-width:0}
 const API='https://ontwikkelpunten-api.paltenburg.workers.dev/items';
 const AUTH='paltenburg.projects.ontwikkelpunten.worker.access.v1';
 const SESSION=AUTH+'.tab.v2';
-let rotationPending=null;
+let rotationPending=null,newListIntro=false,copyBusy=false;
 const LEGACY='paltenburg.projects.ontwikkelpunten.v1';
 const MIGRATED=LEGACY+'.imported';
 const el=id=>document.getElementById(id);
@@ -369,7 +391,8 @@ function setBusy(value){
   for(const id of ['unlock','logout','close-team','close-transfer','create-list','last-list','share-link'])el(id).disabled=value;
   for(const id of ['add','import','manage-team','add-person','import-text'])el(id).disabled=value||!writable()||!!bulk;
   el('transfer').disabled=value||!!bulk||!!rotationPending;
-  el('share-link').disabled=value||!!rotationPending;
+  el('share-link').disabled=value||!!rotationPending||copyBusy;
+  for(const id of ['other-list-code','new-list-code'])el(id).disabled=value||!!rotationPending;
   el('rotate-code').disabled=value||!state||!!preview||!!bulk||state.rotateCode!==true;
   el('logout').disabled=value||!!rotationPending;
   el('bulk-toggle').disabled=value||!writable();
@@ -427,18 +450,27 @@ async function request(items,colleagues,title=state?.title,accessCode=token){
   return validated(await res.json());
 }
 function validCode(value){return typeof value==='string'&&/^[0-9a-f]{64}$/i.test(value);}
+function validInvite(value){return typeof value==='string'&&/^op1\.[A-Za-z0-9_-]{100,300}$/.test(value);}
 function parseAccessInput(input){
   const value=input.trim();
-  if(validCode(value))return value;
-  try{
-    const url=new URL(value);
-    const normalizedPath=p=>p.replace(/\/index\.html$/,'/').replace(/\/+$/,'');
-    if(url.origin!==location.origin||url.username||url.password||normalizedPath(url.pathname)!==normalizedPath(location.pathname))return null;
-    const link=extractLinkCode(url.href);
-    const code=(link.code??'').trim();
-    return link.supplied&&validCode(code)?code:null;
-  }catch{return null;}
+  return validCode(value)||validInvite(value)?value:null;
 }
+async function resolveInput(value){
+  let access=value;
+  if(validInvite(value)){
+    const res=await fetch(API.replace(/\/items$/,'/unlock'),{method:'POST',headers:{Authorization:'Bearer '+value},cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+    if(res.status===401){const e=Error('Ongeldige of verlopen toegangscode.');e.code=401;throw e;}
+    if(!res.ok)throw Error('Toegangscode openen mislukt (HTTP '+res.status+').');
+    const data=await res.json();
+    if(!validCode(data.sessionCode))throw Error('Ongeldige sessiesleutel.');
+    return {access:data.sessionCode,data:validated(data.state)};
+  }
+  const res=await fetch(API,{method:'GET',headers:{Authorization:'Bearer '+access},cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+  if(res.status===401){const e=Error('Ongeldige toegangscode.');e.code=401;throw e;}
+  if(!res.ok)throw Error('Lijst openen mislukt (HTTP '+res.status+').');
+  return {access,data:validated(await res.json())};
+}
+function accessStatus(message='',kind=''){const n=el('access-status');n.textContent=message;n.dataset.kind=kind;n.hidden=!message;}
 function sessionRecord(){
   try{
     const record=JSON.parse(sessionStorage.getItem(SESSION)||'null');
@@ -461,7 +493,6 @@ function forget(){
 }
 function rememberedCode(){return sessionRecord()?.code??null;}
 function showPreviousButton(){el('last-list').hidden=!rememberedCode();}
-function shareURL(value){const url=new URL(location.pathname,location.origin);url.hash='code='+value;return url.toString();}
 function clearListURL(){try{history.replaceState(null,'',location.pathname);}catch{}}
 function saveSession(code,pending=null){
   try{
@@ -473,7 +504,8 @@ function saveSession(code,pending=null){
     return true;
   }catch{clearListURL();return false;}
 }
-function showApp(data,pending=null){
+function showApp(data,pending=null,fresh=false){
+  newListIntro=fresh;el('new-list-access').hidden=!fresh;el('new-list-code').value='';el('other-list-code').value='';accessStatus();
   rotationPending=pending;
   const remembered=saveSession(token,pending);
   el('code').value='';el('login').hidden=true;el('app').hidden=false;
@@ -481,8 +513,8 @@ function showApp(data,pending=null){
   el('title-input').hidden=true;el('title-button').hidden=false;
   state=null;documentView=true;bulk=null;el('list-menu').open=false;
   updateBulkView();showState(data);notice();
-  if(pending)notice('Codewijziging nog niet bevestigd. Kies Deellink vernieuwen om deze af te ronden.');
-  else if(!remembered)notice('Sessieopslag niet beschikbaar. Kopieer de deellink voordat je de pagina herlaadt.');
+  if(pending)notice('Codewijziging nog niet bevestigd. Kies Permanente sleutel vervangen om deze af te ronden.');
+  else if(!remembered)notice('Sessieopslag niet beschikbaar. Kopieer de permanente sleutel voordat je de pagina herlaadt.');
   refreshMantleTitle();startPresence();
 }
 async function createList(){
@@ -500,19 +532,51 @@ async function createList(){
     if(data.multiList!==true)throw Error('De Worker ondersteunt nog geen afzonderlijke lijsten.');
     token=pendingCreateCode;pendingCreateCode=null;
     // Keep an earlier remembered list accessible when creating a fresh list.
-    showApp(data);
+    showApp(data,null,true);
   }catch(e){loginStatus(e.message);showPreviousButton();}
   finally{setBusy(false);}
 }
 el('create-list').addEventListener('click',createList);
 el('last-list').addEventListener('click',()=>{const previous=sessionRecord();if(previous)resumeSession(previous);});
+function clearCopyDialog(){el('access-copy-value').value='';el('access-copy-hint').textContent='';}
+el('access-copy-dialog').addEventListener('close',clearCopyDialog);
+el('access-copy-close').addEventListener('click',()=>el('access-copy-dialog').close());
+el('access-copy-again').addEventListener('click',async()=>{
+  const field=el('access-copy-value');
+  try{await navigator.clipboard.writeText(field.value);el('access-copy-dialog').close();accessStatus('Code gekopieerd.');}
+  catch{field.focus();field.select();el('access-copy-hint').textContent='Kopiëren is geblokkeerd. Probeer Ctrl+C of de kopieerfunctie van je apparaat.';}
+});
 el('share-link').addEventListener('click',async()=>{
-  if(!token||!state||rotationPending)return;
-  const url=shareURL(token);
-  try{await navigator.clipboard.writeText(url);notice(preview?'Deellink van de centrale lijst gekopieerd (zonder testwijzigingen).':'Deellink gekopieerd.','ok');}
-  catch{prompt('Kopieer deze deellink:',url);}
+  if(!token||!state||rotationPending||copyBusy||busy)return;
+  const current=token;
+  copyBusy=true;el('share-link').disabled=true;accessStatus('Nieuwe toegangscode maken…');
+  try{
+    const res=await fetch(API.replace(/\/items$/,'/invite'),{method:'POST',headers:{Authorization:'Bearer '+current},cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+    let code,temporary=true;
+    if(res.status===404||res.status===405){
+      temporary=false;
+      if(token!==current||!state)return;
+      if(!confirm('De server ondersteunt nog geen tijdelijke codes. Wil je bij wijze van uitzondering de permanente sleutel kopiëren? Deze verloopt niet na zeven dagen.')){accessStatus('Geen code gekopieerd. Tijdelijke codes vereisen de nieuwe Worker.','error');return;}
+      code=current;
+    }else{
+      if(!res.ok)throw Error('Code aanmaken mislukt (HTTP '+res.status+').');
+      const data=await res.json();code=data.code;
+      if(!validInvite(code))throw Error('Ongeldige toegangscode ontvangen.');
+    }
+    if(token!==current||!state)return;
+    const message=temporary?'Nieuwe code gekopieerd · 7 dagen geldig.':'Permanente sleutel gekopieerd · verloopt niet.';
+    try{await navigator.clipboard.writeText(code);if(token===current)accessStatus(message);}
+    catch{
+      if(token!==current)return;
+      el('access-copy-value').value=code;el('access-copy-hint').textContent=temporary?'Deze code is zeven dagen geldig.':'Let op: deze permanente sleutel verloopt niet.';
+      el('access-copy-dialog').showModal();accessStatus('Klik op Code kopiëren in het venster.');
+    }
+  }catch(e){if(token===current)accessStatus(e.message,'error');}
+  finally{copyBusy=false;el('share-link').disabled=busy||!!rotationPending;}
 });
 function lock(message=''){
+  newListIntro=false;el('new-list-access').hidden=true;el('new-list-code').value='';el('other-list-code').value='';accessStatus();
+  if(el('access-copy-dialog').open)el('access-copy-dialog').close();
   clearDeleteHistory();
   stopPresence();el('list-menu').open=false;
   forget();token=null;state=null;drag=null;editing=null;filter=null;openAssignment=null;titleEditing=false;titleBlocked=false;
@@ -525,6 +589,7 @@ function lock(message=''){
 function showState(data){
   const changed=!state||state.revision!==data.revision||state.apiVersion!==data.apiVersion||state.multiList!==data.multiList||state.rotateCode!==data.rotateCode||state.listTitle!==data.listTitle||state.title!==data.title;
   state=data;
+  if(data.items.length){newListIntro=false;el('new-list-access').hidden=true;}
   renderTitle();
   if(changed){render();renderTeam();}
   updateBulkView();
@@ -534,23 +599,45 @@ function showState(data){
 }
 async function unlock(value,automatic=false){
   if(busy)return;
-  token=value;
+  el('code').value='';
   setBusy(true);loginStatus('Verbinding maken…');
   try{
-    const data=await request();
-    showApp(data);
+    const opened=await resolveInput(value);token=opened.access;
+    showApp(opened.data);
   }catch(e){
-    if(e.code===401)forget();
+    if(e.code===401&&sessionRecord()?.code===value){try{sessionStorage.removeItem(SESSION);}catch{}removePersistentCode();}
     token=null;showPreviousButton();
     loginStatus(e.code===401?(automatic?'Opgeslagen toegang is niet meer geldig.':e.message):'Geen verbinding met de centrale opslag. '+e.message);
   }finally{setBusy(false);}
 }
-el('gate').addEventListener('submit',e=>{
-  e.preventDefault();
-  const value=parseAccessInput(el('code').value);
-  if(!value){loginStatus('Vul een geldige toegangscode of deellink van Ontwikkelpunten in.');return;}
+function acceptGate(raw){
+  el('code').value='';
+  const value=parseAccessInput(raw);
+  if(!value){loginStatus('Plak alleen de toegangscode, geen link.');return;}
   unlock(value);
-});
+}
+el('gate').addEventListener('submit',e=>{e.preventDefault();acceptGate(el('code').value);});
+el('code').addEventListener('paste',e=>{e.preventDefault();acceptGate(e.clipboardData?.getData('text')??'');});
+async function switchList(raw){
+  const value=parseAccessInput(raw);
+  if(!value){accessStatus('Plak alleen de toegangscode, geen link.','error');return;}
+  if(busy||drag||editing||titleEditing||titleWriting||rotationPending){accessStatus('Rond de huidige wijziging af en plak opnieuw.','error');return;}
+  if((drafts.size||bulkDirty()||preview||titleDirty()||input.value.trim())&&!confirm('Niet-opgeslagen wijzigingen verwerpen bij het wisselen van lijst?'))return;
+  setBusy(true);accessStatus('Ander lijstje openen…');
+  try{
+    const opened=await resolveInput(value);
+    drafts.clear();preview=null;bulk=null;addDraft=null;input.value='';el('bulk-text').value='';el('bulk-server').value='';el('bulk-error').textContent='';
+    el('bulk-conflict').hidden=true;el('bulk-rebase').hidden=true;
+    lock();token=opened.access;showApp(opened.data);accessStatus('Lijst geopend.');
+    window.scrollTo(0,0);
+  }catch(e){accessStatus(e.message,'error');}
+  finally{setBusy(false);}
+}
+for(const id of ['other-list-code','new-list-code']){
+  const field=el(id);
+  field.addEventListener('paste',e=>{e.preventDefault();const raw=e.clipboardData?.getData('text')??'';field.value='';switchList(raw);});
+  field.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const raw=field.value;field.value='';switchList(raw);}});
+}
 el('logout').addEventListener('click',()=>{
   if(busy||drag||rotationPending)return;
   if((drafts.size||bulkDirty()||preview||titleDirty())&&!confirm('Er zijn niet-opgeslagen tekstwijzigingen. Toch uitloggen en deze verwerpen?'))return;
@@ -592,7 +679,7 @@ function updateCompatibility(){
   const upgrade=el('upgrade'),v=serverVersion();
   el('new-list').hidden=state?.multiList!==true;
   el('rotate-code').hidden=state?.rotateCode!==true;
-  el('rotate-code').title='Oude deellink ongeldig maken';
+  el('rotate-code').title='Oude permanente sleutel ongeldig maken';
   upgrade.hidden=!!preview||(v===3&&state?.multiList===true);
   upgrade.textContent=!writable()?'Onbekende Worker-versie. Wijzigen niet mogelijk.':v===1?'Oude Worker: tekst en volgorde worden centraal opgeslagen. Collega’s zijn alleen beschikbaar in de tijdelijke testmodus.':v===2?'Huidige Worker: tekst, volgorde en één collega per punt worden centraal opgeslagen. Meerdere collega’s per punt kun je tijdelijk testen.':'Werk de Worker bij om meerdere afzonderlijke lijsten te maken.';
   el('preview-banner').hidden=!preview;
@@ -648,6 +735,7 @@ function renderTitle(){
   const title=effectiveTitle();
   if(el('title-button').textContent!==title)el('title-button').textContent=title;
   if(document.title!==title)document.title=title;
+  el('access-list-title').textContent=title;
   if(!titleEditing)el('title-input').value=title;
 }
 function closeTitle(){
@@ -823,10 +911,10 @@ async function resumeSession(record){
   setBusy(true);loginStatus('Codewijziging controleren…');
   try{
     const next=await probeCode(record.pending);
-    if(next){token=record.pending;showApp(next);notice('De nieuwe deellink is actief. Kopieer deze via het menu.','ok');return;}
+    if(next){token=record.pending;showApp(next);notice('De nieuwe permanente sleutel is actief. Kopieer deze via Code kopiëren onderaan.','ok');return;}
     const current=await probeCode(record.code);
     if(current){token=record.code;showApp(current,record.pending);return;}
-    loginStatus('Geen van beide codes is geldig. Open een actuele deellink.');
+    loginStatus('Geen van beide codes is geldig. Open een actuele permanente sleutel.');
   }catch(e){loginStatus('Codewijziging nog niet gecontroleerd. Probeer Vorige lijst openen. '+e.message);}
   finally{setBusy(false);}
 }
@@ -835,12 +923,12 @@ async function activateRotatedCode(next,data){
   const remembered=saveSession(token);
   mantleTitle=null;showState(data);
   refreshMantleTitle();startPresence();
-  notice(remembered?'De oude deellink is ongeldig. Kopieer de nieuwe deellink via het menu.':'De oude deellink is ongeldig. Sessieopslag ontbreekt: kopieer de nieuwe link nu.','ok');
+  notice(remembered?'De oude permanente sleutel is ongeldig. Kopieer de nieuwe permanente sleutel via Code kopiëren onderaan.':'De oude permanente sleutel is ongeldig. Sessieopslag ontbreekt: kopieer de nieuwe code nu.','ok');
 }
 async function rotateAccess(){
   if(!state||busy||drag||editing||titleEditing||bulk||preview||state.rotateCode!==true)return;
   if(drafts.size||titleWriting){notice('Sla de losse wijzigingen eerst op.');return;}
-  if(!rotationPending&&!confirm('De huidige deellink voor iedereen ongeldig maken? Alle gebruikers moeten daarna de nieuwe link krijgen. Iedereen met de huidige link kan dit doen.'))return;
+  if(!rotationPending&&!confirm('De huidige permanente sleutel voor iedereen ongeldig maken? Alle gebruikers moeten daarna de nieuwe code krijgen. Iedereen met de huidige sleutel kan dit doen.'))return;
   const old=token;
   let next=rotationPending;
   setBusy(true);notice();
@@ -872,7 +960,7 @@ async function rotateAccess(){
     }
     throw Error('Codewijziging niet bevestigd (HTTP '+res.status+').');
   }catch(e){
-    notice(rotationPending?'Codewijziging nog niet bevestigd. Beide codes zijn in dit tabblad behouden. Kies Deellink vernieuwen om opnieuw te controleren. '+e.message:'Deellink niet gewijzigd. '+e.message);
+    notice(rotationPending?'Codewijziging nog niet bevestigd. Beide codes zijn in dit tabblad behouden. Kies Permanente sleutel vervangen om opnieuw te controleren. '+e.message:'Permanente sleutel niet gewijzigd. '+e.message);
   }finally{setBusy(false);if(!rotationPending)refresh();}
 }
 el('rotate-code').addEventListener('click',rotateAccess);
@@ -1434,18 +1522,6 @@ setInterval(refresh,5000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
 // Keep the list code in the URL fragment so refresh and sharing open the same list.
 // Accept old ?code= links and move the credential to the fragment.
-function extractLinkCode(href){
-  const url=new URL(href);
-  const fragment=new URLSearchParams(url.hash.slice(1));
-  const supplied=fragment.has('code')||url.searchParams.has('code');
-  const code=fragment.get('code')??url.searchParams.get('code');
-  if(fragment.has('code')){
-    fragment.delete('code');
-    url.hash=fragment.toString();
-  }
-  url.searchParams.delete('code');
-  return {supplied,code,clean:url.pathname+url.search+url.hash};
-}
 // Feature registry: trusted release metadata from GitHub, never from request storage.
 // Every implemented optional feature gets a stable ID and a synchronous apply function.
 const FEATURE_PREFS='paltenburg.projects.ontwikkelpunten.features.v1';
@@ -1486,8 +1562,8 @@ el('feature-request-form').addEventListener('submit',async e=>{
   const field=el('feature-request-text'),value=field.value.trim();
   if(!value||value.length>1200)return;
   // Do not send the list ID, title, access code, user identity or task data.
-  if(token&&value.includes(token)||/#code=[a-f0-9]{64}/i.test(value)){requestStatus('Verwijder de toegangscode uit je verzoek.','error');return;}
-  if(!featureRequestPending||featureRequestPending.text!==value)featureRequestPending={id:crypto.randomUUID(),createdAt:new Date().toISOString(),text:value,siteVersion:'1.7.0'};
+  if((token&&value.includes(token))||/[a-f0-9]{64}|op1\.[A-Za-z0-9_-]{100,300}/i.test(value)){requestStatus('Verwijder de toegangscode uit je verzoek.','error');return;}
+  if(!featureRequestPending||featureRequestPending.text!==value)featureRequestPending={id:crypto.randomUUID(),createdAt:new Date().toISOString(),text:value,siteVersion:'1.8.0'};
   const record=featureRequestPending,url=featureRequestURL(record);
   featureRequestBusy=true;el('feature-request-send').disabled=true;requestStatus('Versturen…');
   try{
@@ -1502,19 +1578,17 @@ el('feature-request-form').addEventListener('submit',async e=>{
 applyFeatures();
 function startup(){
   migratePreviousCode();showPreviousButton();
-  const link=extractLinkCode(location.href);
-  if(link.supplied){
+  const url=new URL(location.href);
+  if(url.searchParams.has('code')||new URLSearchParams(url.hash.slice(1)).has('code')||url.hash){
     clearListURL();
-    const value=(link.code??'').trim();
-    if(!validCode(value)){loginStatus('Ongeldige toegangscode in de link.');return;}
-    el('code').value=value;unlock(value);return;
+    loginStatus('Deeplinks worden niet meer ondersteund. Plak de toegangscode in het invulvak.');
+    return;
   }
   const record=sessionRecord();
-  // Only reload / history navigation with the matching tab marker restores an open list.
-  // A fresh bare URL shows the choice to open or create a list.
-  if(new URL(location.href).searchParams.get('new')==='1'){clearListURL();createList();return;}
+  if(url.searchParams.get('new')==='1'){clearListURL();createList();return;}
   if(record&&history.state?.opSession===record.marker){resumeSession(record);return;}
 }
+
 startup();
 </script>
 <script src="./pwa-install.js"></script>
