@@ -3384,7 +3384,7 @@ html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme=
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="59" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 59 · Laatst gewijzigd: <time datetime="2026-12-07T08:28:00+01:00">07-12-2026 08:28</time></p>
+<p id="versionTimestamp" data-revision="60" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 60 · Laatst gewijzigd: <time datetime="2026-12-07T13:19:00+01:00">07-12-2026 13:19</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
@@ -5000,7 +5000,7 @@ function renderProviderList(){
  });
  layoutProviderList();syncProviderList();
 }
-function syncProviderList(){
+function syncProviderList(selectionOnly){
  var buttons=el('providerList').querySelectorAll('button[data-provider]'),value=el('provider').value;
  text(el('selectedPlayerName'),providerSelectionName(value)||'—');
  el('selectedPlayerPlay').disabled=!value;
@@ -5010,7 +5010,8 @@ function syncProviderList(){
   buttons[i].setAttribute('aria-pressed',selected?'true':'false');
   buttons[i].firstChild.textContent=selected?'✓':'';
  }
- layoutProviderList();
+ // Selection alone does not affect ranking. Do not detach/reinsert rows or restore focus.
+ if(!selectionOnly)layoutProviderList();
  updateProviderAuditDetails();providerFeedbackInfo();cineUpdateProvider();
 }
 el('providerWorked').onclick=function(){setProviderFeedback(1,'good');};
@@ -5940,7 +5941,13 @@ function fillEpisodes(selected){
 }
 el('season').onchange=function(){stop();fillEpisodes();updateHistoryStatus();resetAvailability();syncDetailNav();};
 el('episode').onchange=function(){stop();updateHistoryStatus();resetAvailability();syncDetailNav();};
-el('provider').onchange=function(){stop();rememberProviderChoice(el('provider').value,current);syncProviderList();updateSubtitleSupport();};
+el('provider').onchange=function(){
+ // Keep the clicked row at the same viewport position even if the feedback text above it wraps differently.
+ var row=providerRows[el('provider').value],top=row&&!row.hidden?row.getBoundingClientRect().top:null;
+ var visible=top!==null&&row.getBoundingClientRect().bottom>0&&top<(window.innerHeight||document.documentElement.clientHeight);
+ stop();rememberProviderChoice(el('provider').value,current);syncProviderList(true);updateSubtitleSupport();
+ if(visible){var delta=row.getBoundingClientRect().top-top;if(Math.abs(delta)>1)window.scrollBy(0,delta);}
+};
 function moveEpisode(direction){
  if(!current||current.type!=='series'||el('play').disabled)return;
  var s=Number(el('season').value),n=Number(el('episode').value);
