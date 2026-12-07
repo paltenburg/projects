@@ -266,7 +266,7 @@ header .heading{flex:1;min-width:0}
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
-<p class="build">v1.8.13 · 07-12-2026 13:28 CET</p>
+<p class="build">v1.8.14 · 07-12-2026 13:32 CET</p>
 </main>
 <nav id="list-tabs" aria-label="Mijn lijsten" hidden></nav>
 <main id="app" hidden>
@@ -303,14 +303,14 @@ header .heading{flex:1;min-width:0}
 <p id="empty" class="empty" hidden>Nog geen ontwikkelpunten.</p>
 <div id="draft-recovery" hidden></div>
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
-<p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Versleep via het handvat, of gebruik ↑ / ↓. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
+<p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Gebruik ↑ / ↓ om een punt te verplaatsen en Tab / Shift+Tab om naar het volgende / vorige punt te gaan. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
 <section id="list-access" aria-label="Lijsttoegang">
 <div>Dit is het lijstje <strong id="access-list-title">Ontwikkelpunten</strong>. <button id="share-link" type="button">Code kopiëren</button></div>
 <div><label for="other-list-code">Ander lijstje openen:</label> <input id="other-list-code" type="password" placeholder="Plak code" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
 <button id="new-list-footer" type="button">Nieuwe lijst openen</button>
 <p id="access-status" role="status" hidden></p>
 </section>
-<p class="build">v1.8.13 · 07-12-2026 13:28 CET</p>
+<p class="build">v1.8.14 · 07-12-2026 13:32 CET</p>
 </main>
 <dialog id="access-copy-dialog">
 <h2>Toegangscode kopiëren</h2><p class="muted" id="access-copy-hint"></p>
@@ -1135,7 +1135,7 @@ function render(){
     if(!matchesFilter(item))continue;
     const row=document.createElement('li');row.dataset.id=item.id;row.dataset.rank=String(index+1);row.classList.toggle('document-row',documentView);
     const handle=document.createElement('button');handle.type='button';handle.className='handle';handle.textContent='⠿';handle.title='Verslepen of pijltjestoetsen';handle.setAttribute('aria-label','Verplaats ontwikkelpunt');
-    const edit=document.createElement('textarea');edit.rows=1;edit.maxLength=4000;edit.className='item-text';edit.value=drafts.get(item.id)?.text??item.text;edit.title='Direct bewerken · ↑ / ↓ verplaatsen';edit.setAttribute('aria-label','Ontwikkelpunt bewerken');
+    const edit=document.createElement('textarea');edit.rows=1;edit.maxLength=4000;edit.className='item-text';edit.value=drafts.get(item.id)?.text??item.text;edit.title='Direct bewerken · ↑ / ↓ verplaatsen · Tab / Shift+Tab volgend / vorig punt';edit.setAttribute('aria-label','Ontwikkelpunt bewerken');
     edit.readOnly=busy||!writable();
     edit.classList.toggle('pending',drafts.has(item.id));
     edit.addEventListener('focus',()=>{
@@ -1155,7 +1155,12 @@ function render(){
       if(pending&&!pending.blocked)commitDraft(item.id);
     });
     edit.addEventListener('keydown',e=>{
-      if(e.key==='Escape'){
+      if(e.key==='Tab'&&!e.isComposing&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+        const neighbour=e.shiftKey?row.previousElementSibling:row.nextElementSibling;
+        if(neighbour||e.shiftKey&&documentView&&!row.previousElementSibling){
+          e.preventDefault();navigateEditingItem(row,edit,neighbour?.dataset.id??null);
+        }
+      }else if(e.key==='Escape'){
         e.preventDefault();drafts.delete(item.id);edit.value=state?.items.find(x=>x.id===item.id)?.text??item.text;
         edit.classList.remove('pending');editing=null;fit(edit);renderDrafts();edit.blur();
       }else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();edit.blur();}
@@ -1280,6 +1285,19 @@ async function saveOrder(){
   await save(order);
   if(state){render();setBusy(false);}
 }
+async function navigateEditingItem(row,edit,nextId){
+  if(busy||drag||bulk||!writable()||editing?.field!==edit)return;
+  const id=row.dataset.id,code=token;
+  const start=edit.selectionStart,end=edit.selectionEnd,direction=edit.selectionDirection;
+  editing=null;
+  if(drafts.has(id))await commitDraft(id);
+  if(token!==code||!state)return;
+  if(drafts.has(id)){restoreItemFocus(id,start,end,direction);return;}
+  if(nextId===null){input.focus();return;}
+  const next=Array.from(list.children).find(row=>row.dataset.id===nextId)?.querySelector('.item-text');
+  if(next)restoreItemFocus(nextId,next.value.length,next.value.length,'none');
+  else restoreItemFocus(id,start,end,direction);
+}
 function restoreItemFocus(id,start,end,direction){
   const field=Array.from(list.children).find(row=>row.dataset.id===id)?.querySelector('.item-text');
   if(!field)return;
@@ -1309,6 +1327,14 @@ async function moveEditingItem(key,row,edit){
   render();setBusy(false);restoreItemFocus(id,start,end,direction);
 }
 input.addEventListener('keydown',async e=>{
+  if(e.key==='Tab'&&!e.isComposing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&documentView&&!input.value.trim()&&list.firstElementChild){
+    e.preventDefault();
+    if(!busy&&!drag&&!bulk&&writable()){
+      const row=list.firstElementChild,field=row.querySelector('.item-text');
+      if(field)restoreItemFocus(row.dataset.id,field.value.length,field.value.length,'none');
+    }
+    return;
+  }
   if(e.isComposing||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||!['ArrowUp','ArrowDown'].includes(e.key)||!input.value.trim())return;
   e.preventDefault();
   if(busy||drag||editing||bulk||!writable())return;
