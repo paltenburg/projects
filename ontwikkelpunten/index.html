@@ -281,7 +281,7 @@ li.document-row .item-actions .remove{opacity:.55}
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
-<p class="build">v1.8.16 · 07-12-2026 13:36 CET</p>
+<p class="build">v1.8.17 · 07-12-2026 13:38 CET</p>
 </main>
 <nav id="list-tabs" aria-label="Mijn lijsten" hidden></nav>
 <main id="app" hidden>
@@ -326,7 +326,7 @@ li.document-row .item-actions .remove{opacity:.55}
 <button id="new-list-footer" type="button">Nieuwe lijst openen</button>
 <p id="access-status" role="status" hidden></p>
 </section>
-<p class="build">v1.8.16 · 07-12-2026 13:36 CET</p>
+<p class="build">v1.8.17 · 07-12-2026 13:38 CET</p>
 </main>
 <dialog id="access-copy-dialog">
 <h2>Toegangscode kopiëren</h2><p class="muted" id="access-copy-hint"></p>
@@ -609,7 +609,7 @@ el('access-copy-again').addEventListener('click',async()=>{
 el('share-link').addEventListener('click',async()=>{
   if(!token||!state||rotationPending||copyBusy||busy)return;
   const code=token;
-  const copied=effectiveTitle().trim().replace(/\s+/gu,'_')+'-'+code;
+  const copied=effectiveTitle().trim().replace(/[^\p{L}\p{N}_]+/gu,'_').replace(/_+/g,'_').replace(/^_|_$/g,'')+'_'+code;
   copyBusy=true;el('share-link').disabled=true;accessStatus();
   try{
     await navigator.clipboard.writeText(copied);
