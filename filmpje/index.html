@@ -3221,19 +3221,22 @@ html[data-keyboard-focus] body .result[data-availability="unconfirmed"]:focus,
 html[data-keyboard-focus] body #choiceList button[data-availability="unconfirmed"]:focus{color:#a12727!important}
 html[data-keyboard-focus] body[data-mode="cinema"] .result[data-availability="unconfirmed"]:focus,
 html[data-keyboard-focus] body[data-mode="cinema"] #choiceList button[data-availability="unconfirmed"]:focus{color:#e8a29b!important}
-#syncPairBox{position:fixed;inset:0;top:0;right:0;bottom:0;left:0;z-index:11000;background:rgba(14,18,26,.65);display:flex;align-items:center;justify-content:center;padding:16px}
+#syncPairBox{position:fixed;inset:0;top:0;right:0;bottom:0;left:0;z-index:11000;background:rgba(14,18,26,.65)}
+#syncPairViewport{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;padding:12px}
+#syncPairViewport[data-visual-viewport]{top:var(--pair-vv-top);left:var(--pair-vv-left);right:auto;bottom:auto;width:var(--pair-vv-width);height:var(--pair-vv-height)}
 body.syncPairOpen{overflow:hidden}body.syncPairOpen #siteSurface{pointer-events:none}
-#syncPairCard{width:100%;max-width:410px;max-height:90vh;overflow:auto;padding:22px;border-radius:16px;background:#fff;color:#23242a;box-shadow:0 12px 45px rgba(0,0,0,.26);font:16px/1.45 'Allo',Arial,sans-serif}
+#syncPairCard{width:100%;max-width:350px;max-height:100%;min-width:0;overflow:auto;padding:18px;border-radius:14px;background:#fff;color:#23242a;box-shadow:0 12px 45px rgba(0,0,0,.26);font:16px/1.45 'Allo',Arial,sans-serif}
 #syncPairCard h2{margin:0 0 12px;color:inherit;font-size:18px;text-transform:none;letter-spacing:0}
 #syncCodeDisplay{font:700 29px/1.4 monospace;letter-spacing:.15em}
-#syncPairStatus{min-height:1.45em;margin:10px 0 15px}
-#syncCodeInputBox{display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:12px;row-gap:8px}
-#syncCodeInput{display:block;width:8em;text-transform:uppercase;letter-spacing:.12em}
+#syncPairStatus{margin:12px 0;font-size:14px;color:#424650}
+#syncCodeInputBox{display:flex;align-items:center}
+#syncPairCard #syncCodeInput{display:block;flex:1 1 0;width:0;min-width:0;height:44px;min-height:44px;margin:0 10px 0 0;padding:0 10px;border:1px solid #838791;border-radius:8px;background:#fff;color:#23242a;font:600 16px/1 monospace;text-transform:uppercase;letter-spacing:.12em}
 #syncPairDecisions{display:flex;justify-content:space-between;margin-top:18px}
 #syncPairCard button{font:600 14px/1.25 'Allo',Arial,sans-serif;min-height:44px;padding:8px 11px;background:#eff1f4;color:#23242a;border:0;border-radius:8px}
 #syncPairDecisions button{margin:0 0 12px;min-width:0}
 #syncPairCard #syncRejectPair{background:#a8262e;color:#fff;margin-left:18px}
-#syncPairCard #syncApprovePair{background:#252b3a;color:#fff}
+#syncPairCard #syncSubmitCode{height:44px;flex-shrink:0;margin:0}
+#syncPairCard #syncSubmitCode,#syncPairCard #syncApprovePair{background:#252b3a;color:#fff}
 #syncPairCard button:focus,#syncPairCard input:focus{outline:2px solid #3773bc;outline-offset:3px}
 </style>
 <style>
@@ -3392,17 +3395,19 @@ html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme=
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="62" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 62 · Laatst gewijzigd: <time datetime="2026-12-07T18:43:00+01:00">07-12-2026 18:43</time></p>
+<p id="versionTimestamp" data-revision="63" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 63 · Laatst gewijzigd: <time datetime="2026-12-07T18:46:00+01:00">07-12-2026 18:46</time></p>
 </div>
 <div id="syncPairBox" hidden>
+ <div id="syncPairViewport">
  <section id="syncPairCard" role="dialog" aria-modal="true" aria-labelledby="syncPairTitle" aria-describedby="syncPairStatus">
   <h2 id="syncPairTitle" tabindex="-1">Apparaat koppelen</h2>
-  <div id="syncCodeInputBox" hidden><label>Koppelcode <input id="syncCodeInput" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button type="button" id="syncSubmitCode">Koppel</button></div>
+  <div id="syncCodeInputBox" hidden><input id="syncCodeInput" type="text" aria-label="Koppelcode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button type="button" id="syncSubmitCode">Koppel</button></div>
   <div id="syncCodeDisplay"></div>
   <p id="syncPairStatus" role="status" aria-live="polite"></p>
   <button type="button" id="syncCancelPair">Annuleren</button>
   <div id="syncPairDecisions" hidden><button type="button" id="syncApprovePair">Oké, gelukt</button><button type="button" id="syncRejectPair">Nee, dat was ik niet</button></div>
  </section>
+ </div>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
@@ -7118,10 +7123,20 @@ function mirrorPairControls(stage){
  el('syncCancelPair').hidden=confirm||stage==='sending';
  text(el('syncCancelPair'),stage==='result'?'Sluiten':'Annuleren');
 }
+function mirrorPairFitViewport(){
+ var v=window.visualViewport;
+ if(!v||!v.width||!v.height||el('syncPairBox').hidden)return;
+ var frame=el('syncPairViewport');
+ frame.style.setProperty('--pair-vv-top',v.offsetTop+'px');
+ frame.style.setProperty('--pair-vv-left',v.offsetLeft+'px');
+ frame.style.setProperty('--pair-vv-width',v.width+'px');
+ frame.style.setProperty('--pair-vv-height',v.height+'px');
+ frame.setAttribute('data-visual-viewport','');
+}
 function mirrorPairOpen(input){
  var overlay=el('syncPairBox'),surface=el('siteSurface');
  if(overlay.hidden)mirrorPairFocus=document.activeElement;
- overlay.hidden=false;document.body.classList.add('syncPairOpen');
+ overlay.hidden=false;document.body.classList.add('syncPairOpen');mirrorPairFitViewport();
  text(el('syncPairTitle'),input?'Koppelcode invoeren':'Koppelcode tonen');
  text(el('syncCodeDisplay'),'');mirrorPairText('');
  mirrorPairControls(input?'enter':'waiting');
@@ -7222,7 +7237,7 @@ function mirrorShowCode(){
 function mirrorEnterCode(){
  if(!mirrorCrypto||!window.Promise)return;
  mirrorPairEnd('',true);el('syncCodeInput').value='';mirrorPairOpen(true);
- mirrorPairText('Voer de code van het bronapparaat in. Na bevestiging vervangt het gedeelde profiel de lokale voorkeuren.');
+ mirrorPairText('Neem de code over van het andere apparaat. Na bevestiging vervangt het gedeelde profiel je lokale voorkeuren.');
 }
 function mirrorSubmitCode(){
  if(el('syncPairBox').hidden||el('syncCodeInputBox').hidden||mirrorPair)return;
@@ -7297,6 +7312,10 @@ function mirrorInit(){
  el('syncCodeInput').onkeydown=function(e){if(e.key==='Enter'||e.keyCode===13){e.preventDefault();mirrorSubmitCode();}};
  el('syncCancelPair').onclick=mirrorCancelPair;el('syncRejectPair').onclick=mirrorCancelPair;el('syncApprovePair').onclick=mirrorApprovePair;
  document.addEventListener('keydown',mirrorPairKeyboard,true);
+ if(window.visualViewport&&window.visualViewport.addEventListener){
+  window.visualViewport.addEventListener('resize',mirrorPairFitViewport);
+  window.visualViewport.addEventListener('scroll',mirrorPairFitViewport);
+ }
  el('syncNow').onclick=function(){mirrorTick(true);};
  el('syncDisconnect').onclick=function(){
   if(!window.confirm('Alleen dit apparaat ontkoppelen? Lokale gegevens blijven bewaard. Andere apparaten blijven gekoppeld.'))return;

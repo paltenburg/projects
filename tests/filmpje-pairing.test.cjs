@@ -16,13 +16,14 @@ function device(){
   const nodes = {}, document = { body: { classList: { add(){}, remove(){} } } };
   function el(id){
     if (nodes[id]) return nodes[id];
-    const attributes = new Map();
+    const attributes = new Map(), css = new Map();
     return nodes[id] = { id, hidden:id==='syncPairBox', textContent:'', disabled:false,
+      style:{setProperty:(k,v)=>css.set(k,v),getPropertyValue:k=>css.get(k)},
       focus(){ document.activeElement=this; },
       setAttribute(k,v){ attributes.set(k,v); }, removeAttribute(k){ attributes.delete(k); },
       hasAttribute(k){ return attributes.has(k); } };
   }
-  const context = vm.createContext({ window:{Promise}, document, el, btoa, atob, mirrorPair:null,
+  const context = vm.createContext({ window:{Promise,visualViewport:{width:320,height:240,offsetTop:10,offsetLeft:12}}, document, el, btoa, atob, mirrorPair:null,
     mirrorConfig:null, mirrorCrypto:webcrypto, setTimeout(){}, setInterval(){return 1;}, clearInterval(){},
     Date:{now:()=>now}, mirrorError:e=>e.message,
     mirrorStatus:msg=>el('syncStatus').textContent=msg,
@@ -48,6 +49,12 @@ async function request(host, phone){
   assert.match(c,/^[A-Z]{6}$/);
   phone.mirrorEnterCode();
   assert.equal(phone.el('syncCodeInputBox').hidden,false);
+  const frame=phone.el('syncPairViewport');
+  assert.equal(frame.style.getPropertyValue('--pair-vv-width'),'320px');
+  assert.equal(frame.style.getPropertyValue('--pair-vv-left'),'12px');
+  phone.window.visualViewport.height=175;
+  phone.mirrorPairFitViewport();
+  assert.equal(frame.style.getPropertyValue('--pair-vv-height'),'175px');
   phone.el('syncCodeInput').value=c;
   await phone.mirrorSubmitCode();
   await host.mirrorPairPoll(host.mirrorPair);
