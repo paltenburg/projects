@@ -283,7 +283,7 @@ header .heading{flex:1;min-width:0}
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p class="build">v1.8.5 · 07-12-2026 11:20 CET</p>
+<p class="build">v1.8.6 · 07-12-2026 11:21 CET</p>
 </main>
 <main id="app" hidden>
 <header><div class="heading"><h1><button id="title-button" type="button" title="Lijsttitel wijzigen">Ontwikkelpunten</button><input id="title-input" aria-label="Lijsttitel" maxlength="120" autocomplete="off" hidden></h1></div>
@@ -335,7 +335,7 @@ header .heading{flex:1;min-width:0}
 <p id="access-status" role="status" hidden></p>
 </section>
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p class="build">v1.8.5 · 07-12-2026 11:20 CET</p>
+<p class="build">v1.8.6 · 07-12-2026 11:21 CET</p>
 </main>
 <dialog id="access-copy-dialog">
 <h2>Toegangscode kopiëren</h2><p class="muted" id="access-copy-hint"></p>
@@ -585,31 +585,17 @@ el('access-copy-again').addEventListener('click',async()=>{
 });
 el('share-link').addEventListener('click',async()=>{
   if(!token||!state||rotationPending||copyBusy||busy)return;
-  const current=token;
-  copyBusy=true;el('share-link').disabled=true;accessStatus('Nieuwe toegangscode maken…');
+  const code=token;
+  copyBusy=true;el('share-link').disabled=true;accessStatus();
   try{
-    const res=await fetch(API.replace(/\/items$/,'/invite'),{method:'POST',headers:{Authorization:'Bearer '+current},cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
-    let code,temporary=true;
-    if(res.status===404||res.status===405){
-      temporary=false;
-      if(token!==current||!state)return;
-      if(!confirm('De server ondersteunt nog geen tijdelijke codes. Wil je bij wijze van uitzondering de permanente sleutel kopiëren? Deze verloopt niet na zeven dagen.')){accessStatus('Geen code gekopieerd. Tijdelijke codes vereisen de nieuwe Worker.','error');return;}
-      code=current;
-    }else{
-      if(!res.ok)throw Error('Code aanmaken mislukt (HTTP '+res.status+').');
-      const data=await res.json();code=data.code;
-      if(!validInvite(code))throw Error('Ongeldige toegangscode ontvangen.');
-    }
-    if(token!==current||!state)return;
-    const message=temporary?'Nieuwe code gekopieerd · 7 dagen geldig.':'Permanente sleutel gekopieerd · verloopt niet.';
-    try{await navigator.clipboard.writeText(code);if(token===current)accessStatus(message);}
-    catch{
-      if(token!==current)return;
-      el('access-copy-value').value=code;el('access-copy-hint').textContent=temporary?'Deze code is zeven dagen geldig.':'Let op: deze permanente sleutel verloopt niet.';
-      el('access-copy-dialog').showModal();accessStatus('Klik op Code kopiëren in het venster.');
-    }
-  }catch(e){if(token===current)accessStatus(e.message,'error');}
-  finally{copyBusy=false;el('share-link').disabled=busy||!!rotationPending;}
+    await navigator.clipboard.writeText(code);
+    if(token===code)accessStatus('Code gekopieerd.');
+  }catch{
+    if(token!==code)return;
+    el('access-copy-value').value=code;
+    el('access-copy-hint').textContent='Dit is de permanente toegangscode van deze lijst.';
+    el('access-copy-dialog').showModal();accessStatus('Klik op Code kopiëren in het venster.');
+  }finally{copyBusy=false;el('share-link').disabled=busy||!!rotationPending;}
 });
 function lock(message='',keepSaved=false){
   newListIntro=false;el('new-list-access').hidden=true;el('new-list-code').value='';el('other-list-code').value='';accessStatus();
@@ -1624,7 +1610,7 @@ el('feature-request-form').addEventListener('submit',async e=>{
   if(!value||value.length>1200)return;
   // Do not send the list ID, title, access code, user identity or task data.
   if((token&&value.includes(token))||/[a-f0-9]{64}|op1\.[A-Za-z0-9_-]{100,300}/i.test(value)){requestStatus('Verwijder de toegangscode uit je verzoek.','error');return;}
-  if(!featureRequestPending||featureRequestPending.text!==value)featureRequestPending={id:crypto.randomUUID(),createdAt:new Date().toISOString(),text:value,siteVersion:'1.8.5'};
+  if(!featureRequestPending||featureRequestPending.text!==value)featureRequestPending={id:crypto.randomUUID(),createdAt:new Date().toISOString(),text:value,siteVersion:'1.8.6'};
   const record=featureRequestPending,url=featureRequestURL(record);
   featureRequestBusy=true;el('feature-request-send').disabled=true;requestStatus('Versturen…');
   try{
