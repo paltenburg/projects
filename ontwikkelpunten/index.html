@@ -258,6 +258,14 @@ li.document-row .item-actions .remove{opacity:.55}
 #qr-image canvas{max-width:100%;height:auto;image-rendering:pixelated;background:white}
 #qr-video{display:block;width:100%;max-height:55vh;object-fit:contain;background:#111;border-radius:8px;margin:12px 0}
 #qr-scan-status{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+#history-dialog{width:min(720px,94vw);max-height:85dvh}
+#history-entries{display:grid;gap:12px;margin:12px 0;max-height:52dvh;overflow:auto}
+.history-group{border-bottom:1px solid var(--line);padding:0 0 10px}
+.history-date{font-size:11px;color:var(--muted);margin-bottom:5px}
+.history-event{margin:5px 0;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.history-event strong{font-weight:600}
+#history-status,#history-warning{font-size:12px;color:var(--muted)}
+#history-warning{margin:4px 0}
 </style>
 <style>
 </style>
@@ -286,14 +294,14 @@ li.document-row .item-actions .remove{opacity:.55}
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
-<p class="build">v1.8.22 · 07-12-2026 14:48 CET</p>
+<p class="build">v1.8.23 · 07-12-2026 17:35 CET</p>
 </main>
 <nav id="list-tabs" aria-label="Mijn lijsten" hidden></nav>
 <main id="app" hidden>
 <header><div class="heading"><h1><button id="title-button" type="button" title="Lijsttitel wijzigen">Ontwikkelpunten</button><input id="title-input" aria-label="Lijsttitel" maxlength="120" autocomplete="off" hidden></h1></div>
 <details id="list-menu"><summary title="Lijstopties" aria-label="Lijstopties">⋯</summary>
 <div id="menu-panel">
-<div class="menu-actions"><button id="my-lists-open" type="button">Mijn lijsten</button><button id="cards-toggle" type="button" aria-pressed="false">Kaartenweergave</button><button id="rotate-code" type="button" hidden>Permanente sleutel vervangen</button><button id="manage-team" type="button">Collega's beheren</button><button id="logout" type="button">Lijst sluiten</button></div>
+<div class="menu-actions"><button id="my-lists-open" type="button">Mijn lijsten</button><button id="cards-toggle" type="button" aria-pressed="false">Kaartenweergave</button><button id="rotate-code" type="button" hidden>Permanente sleutel vervangen</button><button id="manage-team" type="button">Collega's beheren</button><button id="history-open" type="button">Wijzigingsgeschiedenis</button><button id="logout" type="button">Lijst sluiten</button></div>
 </div></details></header>
 <section id="new-list-access" class="access-new" hidden><label for="new-list-code">Ga aan de slag met deze nieuwe lijst of plak hier de code van een bestaande:</label> <input id="new-list-code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="qr-scan-intro" class="qr-control" type="button" title="QR-code scannen" aria-label="QR-code scannen"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 2H2v5m15-5h5v5M2 17v5h5m10 0h5v-5"/><path d="M6 6h4v4H6zm8 0h4v4h-4zM6 14h4v4H6z"/><path stroke-linecap="square" d="M14 14h2v2m2-2v4h-4v-1"/></svg><span>Scan</span></button></section>
 <div id="add-form-home"><form id="add-form">
@@ -310,7 +318,7 @@ li.document-row .item-actions .remove{opacity:.55}
 <p><strong>Lokale testmodus — niet centraal opgeslagen.</strong></p><p class="muted">Je werkt in een tijdelijke kopie. Ook meerdere collega's kunnen worden getest. Kopieer de tekst of maak een export om deze te bewaren.</p>
 <button id="exit-preview" type="button" style="margin-top:8px">Testmodus verlaten</button></div>
 
-<p id="notice" role="status" hidden></p>
+<p id="notice" role="status" hidden></p><p id="history-warning" role="status" hidden></p>
 <div id="undo-toast" hidden><span id="undo-message" role="status" aria-live="polite"></span><button id="undo-delete" type="button">Ongedaan maken</button><button id="undo-dismiss" type="button" aria-label="Melding sluiten" title="Melding sluiten">×</button></div>
 <section id="bulk-panel" hidden>
 <p class="hint">Alle actieve punten, ook als je hiervoor op een collega filterde. Afgehandelde punten blijven behouden. Eén punt per regel, met een lege regel ertussen. Eindig met <code> - Naam, Naam</code> of <code> - </code> voor een niet-toegewezen punt.</p>
@@ -331,7 +339,7 @@ li.document-row .item-actions .remove{opacity:.55}
 <button id="new-list-footer" type="button">Nieuwe lijst openen</button>
 <p id="access-status" role="status" hidden></p>
 </section>
-<p class="build">v1.8.22 · 07-12-2026 14:48 CET</p>
+<p class="build">v1.8.23 · 07-12-2026 17:35 CET</p>
 </main>
 <dialog id="qr-show-dialog"><h2>QR-code van deze lijst</h2><p id="qr-list-name"></p><div id="qr-image"></div><p class="muted">Open deze site op je telefoon en scan de code. Iedereen met deze QR-code heeft toegang tot de lijst.</p><div class="actions"><button id="qr-show-close" type="button">Sluiten</button></div></dialog>
 <dialog id="qr-scan-dialog"><h2>QR-code scannen</h2><p class="muted">Richt de camera op de QR-code van de andere lijst.</p><video id="qr-video" playsinline muted></video><p id="qr-scan-status" role="status" aria-live="polite"></p><div class="actions"><button id="qr-scan-close" type="button">Sluiten</button></div></dialog>
@@ -341,6 +349,7 @@ li.document-row .item-actions .remove{opacity:.55}
 <div class="actions"><button id="access-copy-again" type="button" class="primary">Code kopiëren</button><button id="access-copy-close" type="button">Sluiten</button></div>
 </dialog>
 <dialog id="my-lists-dialog"><h2>Mijn lijsten</h2><p class="muted">Lijsten die in deze browser zijn onthouden.</p><div id="my-lists-items" style="display:grid;gap:8px;margin:12px 0"></div><div class="actions"><button id="my-lists-close" type="button">Sluiten</button></div></dialog>
+<dialog id="history-dialog"><h2>Wijzigingsgeschiedenis</h2><p class="muted">Centraal opgeslagen wijzigingen, nieuwste bovenaan.</p><div id="history-entries"></div><p id="history-status" role="status"></p><div class="actions"><button id="history-older" type="button">Oudere wijzigingen</button><button id="history-reload" type="button">Vernieuwen</button><button id="history-close" type="button">Sluiten</button></div></dialog>
 <dialog id="team-dialog">
 <h2>Collega's beheren</h2>
 <p class="muted">Voeg de namen toe die bij de ontwikkelpunten gekozen kunnen worden.</p>
@@ -383,6 +392,7 @@ function setBusy(value){
   for(const id of ['unlock','logout','close-team','create-list','last-list','share-link'])el(id).disabled=value;
   for(const id of ['add','import','manage-team','add-person'])el(id).disabled=value||!writable()||!!bulk;
   el('share-link').disabled=value||!!rotationPending||copyBusy;
+  el('history-open').disabled=value||!state||!!preview||!!rotationPending;
   for(const id of ['qr-show','qr-scan-footer','qr-scan-intro','qr-scan-gate'])el(id).disabled=value||!!rotationPending;
   for(const id of ['other-list-code','new-list-code'])el(id).disabled=value||!!rotationPending;
   el('rotate-code').disabled=value||!state||!!preview||!!bulk||state.rotateCode!==true;
@@ -594,6 +604,7 @@ async function createList(showIntro=false){
     token=pendingCreateCode;pendingCreateCode=null;
     // Keep an earlier remembered list accessible when creating a fresh list.
     showApp(data,null,showIntro===true);
+    await recordHistory(token,data.revision,[{label:'Lijst aangemaakt'}]);
   }catch(e){loginStatus(readableError(e));showPreviousButton();}
   finally{setBusy(false);}
 }
@@ -700,7 +711,8 @@ function lock(message='',keepSaved=false){
   forget(keepSaved);token=null;state=null;drag=null;editing=null;filter=null;openAssignment=null;titleEditing=false;titleBlocked=false;
   titleEpoch++;mantleTitle=null;titleBaseline=null;
   el('title-input').hidden=true;el('title-button').hidden=false;el('title-input').value='';el('title-button').textContent=TITLE_DEFAULT;document.title=TITLE_DEFAULT;
-  for(const id of ['team-dialog','my-lists-dialog'])if(el(id).open)el(id).close();
+  for(const id of ['team-dialog','my-lists-dialog','history-dialog'])if(el(id).open)el(id).close();
+  el('history-entries').replaceChildren();el('history-warning').hidden=true;
   list.replaceChildren();el('draft-recovery').replaceChildren();el('draft-recovery').hidden=true;el('app').hidden=true;el('login').hidden=false;el('list-tabs').hidden=true;
   el('code').value='';loginStatus(message);showPreviousButton();el('code').focus();
 }
@@ -880,7 +892,7 @@ el('exit-preview').addEventListener('click',()=>{
   for(const id of ['team-dialog'])if(el(id).open)el(id).close();
   state=null;notice();showState(original);setBusy(false);refresh();
 });
-async function save(items,colleagues=state?.colleagues,title=state?.title){
+async function save(items,colleagues=state?.colleagues,title=state?.title,eventKind=''){
   if(busy||!writable())return {ok:false};
   dismissNewListIntro();
   if(preview)return savePreview(items,colleagues,title);
@@ -888,6 +900,7 @@ async function save(items,colleagues=state?.colleagues,title=state?.title){
     if(!confirm('De huidige Worker ondersteunt deze toewijzing nog niet. Verder testen in een tijdelijke lokale kopie? Er wordt dan niets centraal opgeslagen.'))return {ok:false,cancelled:true};
     return savePreview(items,colleagues,title);
   }
+  const before=state,code=token;
   setBusy(true);status('Opslaan…');notice();
   try{
     const result=await request(items,colleagues,title);
@@ -896,6 +909,7 @@ async function save(items,colleagues=state?.colleagues,title=state?.title){
       notice('Een collega heeft de lijst ondertussen gewijzigd. De nieuwste lijst is geladen. Jouw wijziging is niet opgeslagen.');
       return {ok:false,conflict:true};
     }
+    await recordHistory(code,result.revision,historyDiff(before,result,eventKind));
     return {ok:true};
   }catch(e){
     if(e.code===401)lock(e.message);
@@ -903,6 +917,174 @@ async function save(items,colleagues=state?.colleagues,title=state?.title){
     return {ok:false};
   }finally{setBusy(false);}
 }
+
+const HISTORY_GROUP=20,HISTORY_QUEUE=AUTH+'.history.outbox.v1.';
+let historyLoading=false,historyCursor=null,historyEpoch=0,historySending=false,historyEntries=[];
+const volatileHistory=new Map();
+function historyDiff(before,after,kind=''){
+  const events=[],old=new Map(before.items.map(x=>[x.id,x])),next=new Map(after.items.map(x=>[x.id,x]));
+  const oldPeople=new Map(before.colleagues.map(p=>[p.id,p.name])),newPeople=new Map(after.colleagues.map(p=>[p.id,p.name]));
+  const names=(x,map)=>assignees(x).map(id=>map.get(id)??id).join(', ')||'Niet toegewezen';
+  for(const x of before.items)if(!next.has(x.id))events.push({label:'Punt verwijderd',detail:x.text});
+  for(const x of after.items){
+    const y=old.get(x.id);
+    if(!y){events.push({label:kind==='restore'?'Punt hersteld':'Nieuw punt',detail:x.text+(assignees(x).length?' — '+names(x,newPeople):'')});continue;}
+    if(y.text!==x.text)events.push({label:'Punt gewijzigd',detail:y.text+' → '+x.text});
+    if(!!y.settled!==!!x.settled)events.push({label:x.settled?'Punt afgehandeld':'Punt opnieuw geopend',detail:x.text});
+    if(JSON.stringify([...assignees(y)].sort())!==JSON.stringify([...assignees(x)].sort()))events.push({label:'Toewijzing gewijzigd',detail:x.text+'\n'+names(y,oldPeople)+' → '+names(x,newPeople)});
+  }
+  // Compare only surviving active points. Adding, deleting or settling a point alone
+  // is not a reorder of the remaining points.
+  const comparable=x=>!x.settled&&old.has(x.id)&&next.has(x.id)&&!old.get(x.id).settled&&!next.get(x.id).settled;
+  const oldOrder=before.items.filter(comparable),newOrder=after.items.filter(comparable);
+  const oldRank=new Map(oldOrder.map((x,i)=>[x.id,i+1]));
+  for(const [i,x] of newOrder.entries())if(oldRank.get(x.id)!==i+1)events.push({label:'Volgorde gewijzigd',detail:x.text+' ('+oldRank.get(x.id)+' → '+(i+1)+')'});
+  for(const [id,name] of oldPeople)if(!newPeople.has(id))events.push({label:'Collega verwijderd',detail:name});
+  for(const [id,name] of newPeople){
+    if(!oldPeople.has(id))events.push({label:'Collega toegevoegd',detail:name});
+    else if(oldPeople.get(id)!==name)events.push({label:'Collega hernoemd',detail:oldPeople.get(id)+' → '+name});
+  }
+  if(before.title!==after.title)events.push({label:'Lijsttitel gewijzigd',detail:before.title+' → '+after.title});
+  return events;
+}
+async function historyContext(code,group){
+  const enc=new TextEncoder();
+  const [ns,keyBytes]=await Promise.all([
+    crypto.subtle.digest('SHA-256',enc.encode('ontwikkelpunten/history/namespace/v1:'+code+':'+group)),
+    crypto.subtle.digest('SHA-256',enc.encode('ontwikkelpunten/history/key/v1:'+code))
+  ]);
+  const namespace='ontwikkelpunten-history-'+bytesHex(ns).slice(0,32);
+  const key=await crypto.subtle.importKey('raw',keyBytes,{name:'AES-GCM'},false,['encrypt','decrypt']);
+  return {namespace,key,url:'https://mantledb.sh/v2/'+namespace};
+}
+function historyBase64(bytes){
+  const array=new Uint8Array(bytes);let str='';
+  for(let i=0;i<array.length;i+=8192)str+=String.fromCharCode(...array.subarray(i,i+8192));
+  return btoa(str);
+}
+async function historyEncrypt(context,path,value){
+  const enc=new TextEncoder(),iv=crypto.getRandomValues(new Uint8Array(12));
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(context.namespace+'/'+path)},context.key,enc.encode(JSON.stringify(value)));
+  return {v:1,iv:historyBase64(iv),data:historyBase64(data)};
+}
+async function historyDecrypt(context,path,envelope){
+  if(envelope?.v!==1||typeof envelope.iv!=='string'||typeof envelope.data!=='string'||envelope.data.length>65000)throw Error('Ongeldig logrecord');
+  const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:titleUnb64(envelope.iv),additionalData:new TextEncoder().encode(context.namespace+'/'+path)},context.key,titleUnb64(envelope.data));
+  const value=JSON.parse(new TextDecoder().decode(bytes));
+  if(!Number.isSafeInteger(value.revision)||!Number.isFinite(value.at)||!Array.isArray(value.events)||!value.events.every(x=>typeof x.label==='string'&&(x.detail===undefined||typeof x.detail==='string')))throw Error('Ongeldig logrecord');
+  return value;
+}
+function historyChunks(events){
+  const chunks=[];let chunk=[],size=0;const enc=new TextEncoder();
+  for(const event of events){
+    const len=enc.encode(JSON.stringify(event)).length+1;
+    if(chunk.length&&size+len>36000){chunks.push(chunk);chunk=[];size=0;}
+    chunk.push(event);size+=len;
+  }
+  if(chunk.length)chunks.push(chunk);return chunks;
+}
+function historyWarn(message){
+  const elWarn=el('history-warning');elWarn.textContent=message;elWarn.hidden=!message;
+}
+function historyPending(){
+  const records=new Map(volatileHistory);
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const key=localStorage.key(i);if(!key?.startsWith(HISTORY_QUEUE))continue;
+      try{const entry=JSON.parse(localStorage.getItem(key));if(/^https:\/\/mantledb\.sh\/v2\/ontwikkelpunten-history-[a-f0-9]{32}\/r_[a-f0-9_]+$/.test(entry.url))records.set(key,entry);}catch{}
+    }
+  }catch{}
+  return records;
+}
+async function flushHistory(){
+  if(historySending)return;
+  historySending=true;
+  let failed=false;
+  try{
+    for(const [key,entry] of historyPending()){
+      try{
+        const res=await fetch(entry.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(entry.envelope),credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
+        if(!res.ok)throw Error('Logopslag HTTP '+res.status);
+        volatileHistory.delete(key);try{localStorage.removeItem(key);}catch{}
+      }catch{failed=true;}
+    }
+    if(failed)historyWarn('Wijzigingen opgeslagen; sommige logrecords wachten nog op synchronisatie.');
+    else if(!historyPending().size)historyWarn('');
+  }finally{historySending=false;}
+}
+async function recordHistory(code,revision,events){
+  if(!validCode(code)||!events.length)return;
+  try{
+    const context=await historyContext(code,Math.floor(revision/HISTORY_GROUP));
+    const at=Date.now(),id=crypto.randomUUID().replaceAll('-','');
+    for(const [index,chunk] of historyChunks(events).entries()){
+      const path='r_'+revision.toString(16)+'_'+id+'_'+index.toString(16);
+      const envelope=await historyEncrypt(context,path,{at,revision,events:chunk});
+      const key=HISTORY_QUEUE+id+'_'+index,entry={url:context.url+'/'+path,envelope};
+      volatileHistory.set(key,entry);
+      try{localStorage.setItem(key,JSON.stringify(entry));}catch{historyWarn('Logwachtrij kan niet lokaal worden bewaard. Houd deze pagina open tot synchronisatie.');}
+    }
+    flushHistory();
+  }catch{historyWarn('Wijziging opgeslagen, maar het logrecord kon niet worden gemaakt.');}
+}
+function paintHistory(){
+  const target=el('history-entries');target.replaceChildren();
+  const records=[...historyEntries].sort((a,b)=>b.at-a.at||b.revision-a.revision||a.path.localeCompare(b.path));
+  for(const record of records){
+    const group=document.createElement('div');group.className='history-group';
+    const date=document.createElement('div');date.className='history-date';
+    date.textContent=new Date(record.at).toLocaleString('nl-NL',{dateStyle:'short',timeStyle:'short'})+' · revisie '+record.revision;
+    group.append(date);
+    for(const event of record.events){
+      const row=document.createElement('div');row.className='history-event';
+      const label=document.createElement('strong');label.textContent=event.label;row.append(label);
+      if(event.detail)row.append(document.createTextNode(' — '+event.detail));
+      group.append(row);
+    }
+    target.append(group);
+  }
+  el('history-older').hidden=historyCursor===null||historyCursor<0;
+}
+async function loadHistory(reset=false){
+  if(!state||!token||!el('history-dialog').open)return;
+  if(historyLoading&&!reset)return;
+  if(reset){historyEpoch++;historyEntries=[];historyCursor=Math.floor(state.revision/HISTORY_GROUP);paintHistory();}
+  if(historyCursor===null||historyCursor<0)return;
+  const epoch=historyEpoch,code=token,group=historyCursor;
+  historyLoading=true;el('history-older').disabled=true;el('history-reload').disabled=true;
+  el('history-status').textContent='Geschiedenis laden…';
+  let errors=0;
+  try{
+    const context=await historyContext(code,group);
+    const opts={cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)};
+    const res=await fetchRead('https://mantledb.sh/v2/list/'+context.namespace,opts);
+    if(res.status!==404&&!res.ok)throw Error('Logopslag HTTP '+res.status);
+    const data=res.status===404?{entries:[]}:await res.json();
+    if(!Array.isArray(data.entries))throw Error('Ongeldige geschiedenisindex');
+    const paths=data.entries.map(x=>x.path).filter(x=>typeof x==='string'&&/^r_[a-f0-9_]+$/.test(x));
+    const records=[];
+    for(let i=0;i<paths.length;i+=6){
+      await Promise.all(paths.slice(i,i+6).map(async path=>{
+        try{
+          const r=await fetchRead(context.url+'/'+path,opts);if(!r.ok)throw Error('Logrecord niet beschikbaar');
+          records.push({...await historyDecrypt(context,path,await r.json()),path});
+        }catch{errors++;}
+      }));
+    }
+    if(epoch!==historyEpoch||token!==code)return;
+    historyEntries.push(...records);historyCursor=group-1;paintHistory();
+    el('history-status').textContent=errors?errors+' logrecords konden niet worden gelezen. Vernieuw om opnieuw te proberen.':historyEntries.length?'':historyCursor>=0?'Geen wijzigingen in dit revisieblok. Kies Oudere wijzigingen.':'Nog geen geschiedenis beschikbaar.';
+  }catch(e){if(epoch===historyEpoch&&token===code)el('history-status').textContent='Geschiedenis niet beschikbaar: '+readableError(e);}
+  finally{if(epoch===historyEpoch){historyLoading=false;el('history-older').disabled=false;el('history-reload').disabled=false;}}
+}
+el('history-open').addEventListener('click',()=>{if(!state||busy||preview||rotationPending)return;el('list-menu').open=false;el('history-dialog').showModal();flushHistory();loadHistory(true);});
+el('history-older').addEventListener('click',()=>loadHistory());
+el('history-reload').addEventListener('click',()=>{flushHistory();loadHistory(true);});
+el('history-close').addEventListener('click',()=>el('history-dialog').close());
+el('history-dialog').addEventListener('close',()=>{historyEpoch++;historyLoading=false;historyCursor=null;historyEntries=[];el('history-entries').replaceChildren();});
+setInterval(flushHistory,30000);
+window.addEventListener('online',flushHistory);
+
 // Separate title storage. The bearer code is NEVER sent to MantleDB.
 // Domain-separated SHA-256 derives an opaque namespace and AES-GCM key.
 function effectiveTitle(){return mantleTitle??state?.title??TITLE_DEFAULT;}
@@ -990,7 +1172,7 @@ async function writeMantleTitle(title,expected){
     const res=await fetch(context.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(envelope),credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
     if(!res.ok)throw Error('Titelopslag HTTP '+res.status);
     if(token!==code||!state)throw Error('De lijst is gesloten.');
-    mantleTitle=title;renderTitle();return true;
+    mantleTitle=title;renderTitle();await recordHistory(code,state.revision,[{label:'Lijsttitel gewijzigd',detail:current+' → '+title}]);return true;
   }finally{titleWriting=false;}
 }
 async function commitTitle(explicit=false){
@@ -1102,6 +1284,7 @@ async function activateRotatedCode(next,data){
   if(old!==next)removeSavedList(old);rememberList(next,oldTitle);
   const remembered=saveSession(token);
   mantleTitle=null;showState(data);
+  if(old!==next)await recordHistory(next,data.revision,[{label:'Toegangscode vervangen',detail:'Eerdere geschiedenis is gekoppeld aan de vorige code.'}]);
   refreshMantleTitle();startPresence();
   notice(remembered?'De oude permanente sleutel is ongeldig. Kopieer de nieuwe permanente sleutel via Code kopiëren onderaan.':'De oude permanente sleutel is ongeldig. Sessieopslag ontbreekt: kopieer de nieuwe code nu.','ok');
 }
@@ -1218,7 +1401,7 @@ async function undoDelete(){
   if(state.items.some(x=>x.id===entry.item.id)){
     deletedTasks.pop();renderDeleteHistory();notice('Dit punt staat al in de lijst.','ok');return;
   }
-  const result=await save(restoreDeletedItem(state.items,entry,state.colleagues));
+  const result=await save(restoreDeletedItem(state.items,entry,state.colleagues),state.colleagues,state.title,'restore');
   if(!result.ok||!state||token!==entry.token)return;
   deletedTasks.pop();
   if(entry.draft){drafts.set(entry.item.id,entry.draft);render();}
