@@ -281,7 +281,7 @@ li.document-row .item-actions .remove{opacity:.55}
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
-<p class="build">v1.8.18 · 07-12-2026 13:47 CET</p>
+<p class="build">v1.8.19 · 07-12-2026 13:59 CET</p>
 </main>
 <nav id="list-tabs" aria-label="Mijn lijsten" hidden></nav>
 <main id="app" hidden>
@@ -326,7 +326,7 @@ li.document-row .item-actions .remove{opacity:.55}
 <button id="new-list-footer" type="button">Nieuwe lijst openen</button>
 <p id="access-status" role="status" hidden></p>
 </section>
-<p class="build">v1.8.18 · 07-12-2026 13:47 CET</p>
+<p class="build">v1.8.19 · 07-12-2026 13:59 CET</p>
 </main>
 <dialog id="access-copy-dialog">
 <h2>Toegangscode kopiëren</h2><p class="muted" id="access-copy-hint"></p>
@@ -576,7 +576,7 @@ function showApp(data,pending=null,fresh=false){
   else if(!remembered)notice('Sessieopslag niet beschikbaar. Kopieer de permanente sleutel voordat je de pagina herlaadt.');
   refreshMantleTitle();startPresence();refreshListTabs();
 }
-async function createList(){
+async function createList(showIntro=false){
   if(busy)return;
   if(!pendingCreateCode)pendingCreateCode=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
   setBusy(true);loginStatus('Nieuwe lijst aanmaken…');
@@ -591,11 +591,11 @@ async function createList(){
     if(data.multiList!==true)throw Error('De Worker ondersteunt nog geen afzonderlijke lijsten.');
     token=pendingCreateCode;pendingCreateCode=null;
     // Keep an earlier remembered list accessible when creating a fresh list.
-    showApp(data,null,true);
+    showApp(data,null,showIntro===true);
   }catch(e){loginStatus(readableError(e));showPreviousButton();}
   finally{setBusy(false);}
 }
-el('create-list').addEventListener('click',createList);
+el('create-list').addEventListener('click',()=>createList(false));
 el('new-list-footer').addEventListener('click',()=>{window.open('./?new=1','_blank','noopener,noreferrer');});
 el('last-list').addEventListener('click',()=>{const previous=sessionRecord();if(previous)resumeSession(previous);});
 function clearCopyDialog(){el('access-copy-value').value='';el('access-copy-hint').textContent='';}
@@ -1769,11 +1769,11 @@ function startup(){
     loginStatus('Deeplinks worden niet meer ondersteund. Plak de toegangscode in het invulvak.');
     return;
   }
-  if(url.searchParams.get('new')==='1'){clearListURL();createList();return;}
+  if(url.searchParams.get('new')==='1'){clearListURL();createList(false);return;}
   const tab=tabRecord();
   const record=tab&&history.state?.opSession===tab.marker?tab:persistentRecord()??tab;
   if(record){resumeSession(record);return;}
-  createList();
+  createList(true);
 }
 
 startup();
