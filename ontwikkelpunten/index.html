@@ -283,7 +283,7 @@ header .heading{flex:1;min-width:0}
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p class="build">v1.8.6 · 07-12-2026 11:21 CET</p>
+<p class="build">v1.8.7 · 07-12-2026 11:23 CET</p>
 </main>
 <main id="app" hidden>
 <header><div class="heading"><h1><button id="title-button" type="button" title="Lijsttitel wijzigen">Ontwikkelpunten</button><input id="title-input" aria-label="Lijsttitel" maxlength="120" autocomplete="off" hidden></h1></div>
@@ -320,6 +320,13 @@ header .heading{flex:1;min-width:0}
 <div id="draft-recovery" hidden></div>
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Versleep via het handvat, of gebruik ↑ / ↓. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
+<section id="list-access" aria-label="Lijsttoegang">
+<div>Dit is het lijstje <strong id="access-list-title">Ontwikkelpunten</strong>. <button id="share-link" type="button">Code kopiëren</button></div>
+<div><label for="other-list-code">Ander lijstje openen:</label> <input id="other-list-code" type="password" placeholder="Plak code" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+<button id="new-list-footer" type="button">Nieuwe lijst openen</button>
+<p id="access-status" role="status" hidden></p>
+</section>
+<div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
 <section id="feature-request-section" aria-labelledby="feature-request-heading">
 <h2 id="feature-request-heading">Idee voor deze site?</h2>
 <form id="feature-request-form">
@@ -328,14 +335,7 @@ header .heading{flex:1;min-width:0}
 <p id="feature-request-status" role="status" hidden></p>
 </form>
 </section>
-<section id="list-access" aria-label="Lijsttoegang">
-<div>Dit is het lijstje <strong id="access-list-title">Ontwikkelpunten</strong>. <button id="share-link" type="button">Code kopiëren</button></div>
-<div><label for="other-list-code">Ander lijstje openen:</label> <input id="other-list-code" type="password" placeholder="Plak code" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-<button id="new-list-footer" type="button">Nieuwe lijst openen</button>
-<p id="access-status" role="status" hidden></p>
-</section>
-<div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p class="build">v1.8.6 · 07-12-2026 11:21 CET</p>
+<p class="build">v1.8.7 · 07-12-2026 11:23 CET</p>
 </main>
 <dialog id="access-copy-dialog">
 <h2>Toegangscode kopiëren</h2><p class="muted" id="access-copy-hint"></p>
@@ -380,7 +380,7 @@ const drafts=new Map();
 const deletedTasks=[];
 let documentView=true;
 let bulk=null,openAssignment=null,preview=null,pendingCreateCode=null;
-let polling=false,operationEpoch=0,titleEditing=false,titleBlocked=false;
+let polling=false,pollFailures=0,operationEpoch=0,titleEditing=false,titleBlocked=false;
 let mantleTitle=null,titleEpoch=0,titleReading=false,titleWriting=false,titleBaseline=null;
 const TITLE_INTERVAL=60000;
 const TITLE_DEFAULT='Ontwikkelpunten';
@@ -439,12 +439,31 @@ function encodeWrite(version,revision,items,colleagues){
   }
   throw Error('Onbekende API-versie');
 }
+function transientNetworkError(error){
+  return error?.name==='TypeError'||error?.name==='TimeoutError'||error?.name==='AbortError';
+}
+function retryableHTTP(status){return [408,429,500,502,503,504].includes(status);}
+const retryDelay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function fetchRead(url,options={},attempts=3){
+  for(let i=0;i<attempts;i++){
+    try{
+      const response=await fetch(url,{...options,signal:AbortSignal.timeout(12000)});
+      if(!retryableHTTP(response.status)||i===attempts-1)return response;
+    }catch(error){
+      if(!transientNetworkError(error)||i===attempts-1)throw error;
+    }
+    await retryDelay(350*(2**i));
+  }
+}
+function readableError(error){
+  return transientNetworkError(error)?'Verbinding tijdelijk niet beschikbaar. Probeer opnieuw.':error.message;
+}
 async function request(items,colleagues,title=state?.title,accessCode=token){
   const writing=items!==undefined;
   if(preview)throw Error('Geen serververkeer in testmodus.');
   const payload=writing?encodeWrite(serverVersion(),state.revision,items,colleagues):null;
   if(writing&&state.listTitle===true)payload.title=title;
-  const res=await fetch(API,{method:writing?'PUT':'GET',cache:'no-store',credentials:'omit',
+  const res=await (writing?fetch:fetchRead)(API,{method:writing?'PUT':'GET',cache:'no-store',credentials:'omit',
     headers:{Authorization:'Bearer '+accessCode,...(writing?{'Content-Type':'application/json'}:{})},
     ...(writing?{body:JSON.stringify(payload)}:{}),
     signal:AbortSignal.timeout(12000)});
@@ -470,7 +489,7 @@ async function resolveInput(value){
     if(!validCode(data.sessionCode))throw Error('Ongeldige sessiesleutel.');
     return {access:data.sessionCode,data:validated(data.state)};
   }
-  const res=await fetch(API,{method:'GET',headers:{Authorization:'Bearer '+access},cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+  const res=await fetchRead(API,{method:'GET',headers:{Authorization:'Bearer '+access},cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
   if(res.status===401){const e=Error('Ongeldige toegangscode.');e.code=401;throw e;}
   if(!res.ok)throw Error('Lijst openen mislukt (HTTP '+res.status+').');
   return {access,data:validated(await res.json())};
@@ -541,6 +560,7 @@ function dismissNewListIntro(){
   newListIntro=false;el('new-list-access').hidden=true;el('new-list-code').value='';
 }
 function showApp(data,pending=null,fresh=false){
+  pollFailures=0;
   newListIntro=fresh;el('new-list-access').hidden=!fresh;el('new-list-code').value='';el('other-list-code').value='';accessStatus();
   rotationPending=pending;
   const remembered=saveSession(token,pending);
@@ -569,7 +589,7 @@ async function createList(){
     token=pendingCreateCode;pendingCreateCode=null;
     // Keep an earlier remembered list accessible when creating a fresh list.
     showApp(data,null,true);
-  }catch(e){loginStatus(e.message);showPreviousButton();}
+  }catch(e){loginStatus(readableError(e));showPreviousButton();}
   finally{setBusy(false);}
 }
 el('create-list').addEventListener('click',createList);
@@ -630,7 +650,7 @@ async function unlock(value,automatic=false){
   }catch(e){
     if(e.code===401){if(tabRecord()?.code===value)try{sessionStorage.removeItem(SESSION);}catch{}removeSavedList(value);}
     token=null;showPreviousButton();
-    loginStatus(e.code===401?(automatic?'Opgeslagen toegang is niet meer geldig.':e.message):'Geen verbinding met de centrale opslag. '+e.message);
+    loginStatus(e.code===401?(automatic?'Opgeslagen toegang is niet meer geldig.':e.message):readableError(e));
   }finally{setBusy(false);}
 }
 function acceptGate(raw){
@@ -653,7 +673,7 @@ async function switchList(raw){
     el('bulk-conflict').hidden=true;el('bulk-rebase').hidden=true;
     lock('',true);token=opened.access;showApp(opened.data);accessStatus('Lijst geopend.');
     window.scrollTo(0,0);
-  }catch(e){if(e.code===401)removeSavedList(value);accessStatus(e.message,'error');}
+  }catch(e){if(e.code===401)removeSavedList(value);accessStatus(readableError(e),'error');}
   finally{setBusy(false);}
 }
 for(const id of ['other-list-code','new-list-code']){
@@ -700,6 +720,7 @@ async function refresh(){
   try{
     const data=await request();
     if(!pollStillCurrent(snapshot,code,epoch))return;
+    pollFailures=0;
     if(data.revision<snapshot.revision)return;
     const changed=data.revision!==snapshot.revision||data.apiVersion!==snapshot.apiVersion||data.multiList!==snapshot.multiList||data.rotateCode!==snapshot.rotateCode||data.listTitle!==snapshot.listTitle||data.title!==snapshot.title;
     if(changed){
@@ -710,7 +731,9 @@ async function refresh(){
     }
   }catch(e){
     if(!pollStillCurrent(snapshot,code,epoch))return;
-    if(e.code===401)lock(e.message);else status('Offline / verbinding mislukt','error');
+    if(e.code===401){lock(e.message);return;}
+    pollFailures++;
+    if(pollFailures>=3)status('Verbinding onderbroken · opnieuw verbinden…');
   }finally{polling=false;}
 }
 // All writes use the revision of the displayed snapshot; the Worker updates it atomically.
@@ -764,7 +787,7 @@ async function save(items,colleagues=state?.colleagues,title=state?.title){
     return {ok:true};
   }catch(e){
     if(e.code===401)lock(e.message);
-    else{status('Opslag niet bevestigd','error');notice('Opslaan niet bevestigd. Controleer de nieuwe serverstatus voordat je opnieuw probeert. '+e.message);}
+    else{status('Opslag niet bevestigd','error');notice('Opslaan niet bevestigd. Controleer de nieuwe serverstatus voordat je opnieuw probeert. '+readableError(e));}
     return {ok:false};
   }finally{setBusy(false);}
 }
@@ -815,7 +838,7 @@ async function decryptTitle(context,envelope){
   return value.title;
 }
 async function readMantleTitle(context){
-  const res=await fetch(context.url+'?_='+Date.now(),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
+  const res=await fetchRead(context.url+'?_='+Date.now(),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
   if(res.status===404)return null;
   if(!res.ok)throw Error('Titelopslag HTTP '+res.status);
   return decryptTitle(context,await res.json());
@@ -869,7 +892,7 @@ async function commitTitle(explicit=false){
     if(ok){closeTitle();notice('Lijsttitel opgeslagen.','ok');}
     else{titleBlocked=true;titleBaseline=effectiveTitle();notice('Titel niet gewijzigd. Enter om opnieuw te proberen; Escape om te annuleren.');}
   }catch(e){
-    titleBlocked=true;notice('Titel niet opgeslagen: '+e.message+'. Enter om opnieuw te proberen; Escape om te annuleren.');
+    titleBlocked=true;notice('Titel niet opgeslagen: '+readableError(e)+'. Enter om opnieuw te proberen; Escape om te annuleren.');
   }finally{setBusy(false);}
 }
 el('title-button').addEventListener('click',()=>{
@@ -1610,7 +1633,7 @@ el('feature-request-form').addEventListener('submit',async e=>{
   if(!value||value.length>1200)return;
   // Do not send the list ID, title, access code, user identity or task data.
   if((token&&value.includes(token))||/[a-f0-9]{64}|op1\.[A-Za-z0-9_-]{100,300}/i.test(value)){requestStatus('Verwijder de toegangscode uit je verzoek.','error');return;}
-  if(!featureRequestPending||featureRequestPending.text!==value)featureRequestPending={id:crypto.randomUUID(),createdAt:new Date().toISOString(),text:value,siteVersion:'1.8.6'};
+  if(!featureRequestPending||featureRequestPending.text!==value)featureRequestPending={id:crypto.randomUUID(),createdAt:new Date().toISOString(),text:value,siteVersion:'1.8.7'};
   const record=featureRequestPending,url=featureRequestURL(record);
   featureRequestBusy=true;el('feature-request-send').disabled=true;requestStatus('Versturen…');
   try{
@@ -1619,7 +1642,7 @@ el('feature-request-form').addEventListener('submit',async e=>{
     const ack=await res.json();if(ack.success!==true)throw Error('Opslag niet bevestigd');
     if(field.value.trim()===value)field.value='';
     featureRequestPending=null;requestStatus('Verzoek ontvangen.','ok');
-  }catch(e){requestStatus('Versturen niet bevestigd. Je tekst blijft staan. Probeer opnieuw ('+e.message+').','error');}
+  }catch(e){requestStatus('Versturen niet bevestigd. Je tekst blijft staan. '+readableError(e),'error');}
   finally{featureRequestBusy=false;el('feature-request-send').disabled=false;}
 });
 applyFeatures();
