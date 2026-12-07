@@ -283,13 +283,13 @@ header .heading{flex:1;min-width:0}
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p class="build">v1.8.4 · 07-12-2026 10:39 CET</p>
+<p class="build">v1.8.5 · 07-12-2026 11:20 CET</p>
 </main>
 <main id="app" hidden>
 <header><div class="heading"><h1><button id="title-button" type="button" title="Lijsttitel wijzigen">Ontwikkelpunten</button><input id="title-input" aria-label="Lijsttitel" maxlength="120" autocomplete="off" hidden></h1></div>
 <details id="list-menu"><summary title="Lijstopties" aria-label="Lijstopties">⋯</summary>
 <div id="menu-panel">
-<div class="menu-actions"><button id="cards-toggle" type="button" aria-pressed="false">Kaartenweergave</button><button id="rotate-code" type="button" hidden>Permanente sleutel vervangen</button><button id="manage-team" type="button">Collega's beheren</button><button id="feature-history-open" type="button">Functies en wijzigingen</button><button id="transfer" type="button">Importeren / exporteren</button><button id="logout" type="button">Lijst sluiten</button></div>
+<div class="menu-actions"><button id="my-lists-open" type="button">Mijn lijsten</button><button id="cards-toggle" type="button" aria-pressed="false">Kaartenweergave</button><button id="rotate-code" type="button" hidden>Permanente sleutel vervangen</button><button id="manage-team" type="button">Collega's beheren</button><button id="feature-history-open" type="button">Functies en wijzigingen</button><button id="transfer" type="button">Importeren / exporteren</button><button id="logout" type="button">Lijst sluiten</button></div>
 </div></details></header>
 <section id="new-list-access" class="access-new" hidden><label for="new-list-code">Ga aan de slag met deze nieuwe lijst of plak hier de code van een bestaande:</label> <input id="new-list-code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></section>
 <div id="add-form-home"><form id="add-form">
@@ -335,13 +335,14 @@ header .heading{flex:1;min-width:0}
 <p id="access-status" role="status" hidden></p>
 </section>
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p class="build">v1.8.4 · 07-12-2026 10:39 CET</p>
+<p class="build">v1.8.5 · 07-12-2026 11:20 CET</p>
 </main>
 <dialog id="access-copy-dialog">
 <h2>Toegangscode kopiëren</h2><p class="muted" id="access-copy-hint"></p>
 <input id="access-copy-value" type="password" readonly autocomplete="off" aria-label="Toegangscode">
 <div class="actions"><button id="access-copy-again" type="button" class="primary">Code kopiëren</button><button id="access-copy-close" type="button">Sluiten</button></div>
 </dialog>
+<dialog id="my-lists-dialog"><h2>Mijn lijsten</h2><p class="muted">Lijsten die in deze browser zijn onthouden.</p><div id="my-lists-items" style="display:grid;gap:8px;margin:12px 0"></div><div class="actions"><button id="my-lists-close" type="button">Sluiten</button></div></dialog>
 <dialog id="feature-history-dialog">
 <h2>Functies en wijzigingen</h2>
 <p class="muted feature-history-intro">Zet nieuwe functies aan of uit. Je keuze geldt direct in deze browser, voor alle lijsten. Je taken blijven behouden.</p>
@@ -368,6 +369,7 @@ header .heading{flex:1;min-width:0}
 const API='https://ontwikkelpunten-api.paltenburg.workers.dev/items';
 const AUTH='paltenburg.projects.ontwikkelpunten.worker.access.v1';
 const SESSION=AUTH+'.tab.v2';
+const ACTIVE=AUTH+'.active.v3', SAVED=AUTH+'.saved.v3';
 let rotationPending=null,newListIntro=false,copyBusy=false;
 const LEGACY='paltenburg.projects.ontwikkelpunten.v1';
 const MIGRATED=LEGACY+'.imported';
@@ -474,38 +476,65 @@ async function resolveInput(value){
   return {access,data:validated(await res.json())};
 }
 function accessStatus(message='',kind=''){const n=el('access-status');n.textContent=message;n.dataset.kind=kind;n.hidden=!message;}
-function sessionRecord(){
+function readAccessRecord(storage,key){
   try{
-    const record=JSON.parse(sessionStorage.getItem(SESSION)||'null');
+    const record=JSON.parse(storage.getItem(key)||'null');
     if(!record||!validCode(record.code)||typeof record.marker!=='string')return null;
     if(record.pending&&!validCode(record.pending))return null;
     return record;
   }catch{return null;}
 }
-function removePersistentCode(){try{localStorage.removeItem(AUTH);}catch{}}
+function tabRecord(){try{return readAccessRecord(sessionStorage,SESSION);}catch{return null;}}
+function persistentRecord(){try{return readAccessRecord(localStorage,ACTIVE);}catch{return null;}}
+function sessionRecord(){return tabRecord()??persistentRecord();}
+function savedLists(){
+  try{const rows=JSON.parse(localStorage.getItem(SAVED)||'[]');return Array.isArray(rows)?rows.filter(r=>r&&validCode(r.code)&&typeof r.title==='string'):[];}catch{return [];}
+}
+function rememberList(code,title){
+  if(!validCode(code))return;
+  try{
+    const rows=savedLists(),i=rows.findIndex(r=>r.code===code);
+    const name=typeof title==='string'&&title.trim()?title:rows[i]?.title??TITLE_DEFAULT;
+    if(i>=0&&rows[i].title===name)return;
+    if(i>=0)rows[i]={code,title:name};else rows.push({code,title:name});
+    localStorage.setItem(SAVED,JSON.stringify(rows));
+  }catch{}
+}
+function removePersistentCode(code){
+  try{if(persistentRecord()?.code===code)localStorage.removeItem(ACTIVE);}catch{}
+}
+function removeSavedList(code){
+  try{localStorage.setItem(SAVED,JSON.stringify(savedLists().filter(r=>r.code!==code)));}catch{}
+  removePersistentCode(code);
+}
 function migratePreviousCode(){
   try{
     const previous=localStorage.getItem(AUTH);
-    if(validCode(previous)&&!sessionRecord())sessionStorage.setItem(SESSION,JSON.stringify({code:previous,marker:'previous',pending:null}));
-  }catch{}finally{removePersistentCode();}
+    const existing=tabRecord();
+    if(!persistentRecord()){
+      const record=existing??(validCode(previous)?{code:previous,marker:'previous',pending:null}:null);
+      if(record){localStorage.setItem(ACTIVE,JSON.stringify(record));rememberList(record.code);}
+    }
+    if(existing)rememberList(existing.code);
+    localStorage.removeItem(AUTH);
+  }catch{}
 }
-function forget(){
-  const record=sessionRecord();
+function forget(keepSaved=false){
+  const record=tabRecord();
   if(record?.code===token)try{sessionStorage.removeItem(SESSION);}catch{}
-  removePersistentCode();rotationPending=null;
+  if(!keepSaved&&token)removeSavedList(token);
+  rotationPending=null;
 }
 function rememberedCode(){return sessionRecord()?.code??null;}
 function showPreviousButton(){el('last-list').hidden=!rememberedCode();}
 function clearListURL(){try{history.replaceState(null,'',location.pathname);}catch{}}
 function saveSession(code,pending=null){
-  try{
-    const marker=crypto.randomUUID();
-    const record={code,marker,pending};
-    sessionStorage.setItem(SESSION,JSON.stringify(record));
-    history.replaceState({opSession:marker},'',location.pathname);
-    removePersistentCode();
-    return true;
-  }catch{clearListURL();return false;}
+  const marker=crypto.randomUUID(),record={code,marker,pending};
+  let stored=false;
+  try{sessionStorage.setItem(SESSION,JSON.stringify(record));stored=true;}catch{}
+  try{localStorage.setItem(ACTIVE,JSON.stringify(record));rememberList(code);stored=true;}catch{}
+  try{history.replaceState({opSession:marker},'',location.pathname);}catch{clearListURL();}
+  return stored;
 }
 function dismissNewListIntro(){
   if(!newListIntro)return;
@@ -582,15 +611,15 @@ el('share-link').addEventListener('click',async()=>{
   }catch(e){if(token===current)accessStatus(e.message,'error');}
   finally{copyBusy=false;el('share-link').disabled=busy||!!rotationPending;}
 });
-function lock(message=''){
+function lock(message='',keepSaved=false){
   newListIntro=false;el('new-list-access').hidden=true;el('new-list-code').value='';el('other-list-code').value='';accessStatus();
   if(el('access-copy-dialog').open)el('access-copy-dialog').close();
   clearDeleteHistory();
   stopPresence();el('list-menu').open=false;
-  forget();token=null;state=null;drag=null;editing=null;filter=null;openAssignment=null;titleEditing=false;titleBlocked=false;
+  forget(keepSaved);token=null;state=null;drag=null;editing=null;filter=null;openAssignment=null;titleEditing=false;titleBlocked=false;
   titleEpoch++;mantleTitle=null;titleBaseline=null;
   el('title-input').hidden=true;el('title-button').hidden=false;el('title-input').value='';el('title-button').textContent=TITLE_DEFAULT;document.title=TITLE_DEFAULT;
-  for(const id of ['team-dialog','transfer-dialog'])if(el(id).open)el(id).close();
+  for(const id of ['team-dialog','transfer-dialog','my-lists-dialog'])if(el(id).open)el(id).close();
   list.replaceChildren();el('draft-recovery').replaceChildren();el('draft-recovery').hidden=true;el('app').hidden=true;el('login').hidden=false;
   el('code').value='';loginStatus(message);showPreviousButton();el('code').focus();
 }
@@ -613,7 +642,7 @@ async function unlock(value,automatic=false){
     const opened=await resolveInput(value);token=opened.access;
     showApp(opened.data);
   }catch(e){
-    if(e.code===401&&sessionRecord()?.code===value){try{sessionStorage.removeItem(SESSION);}catch{}removePersistentCode();}
+    if(e.code===401){if(tabRecord()?.code===value)try{sessionStorage.removeItem(SESSION);}catch{}removeSavedList(value);}
     token=null;showPreviousButton();
     loginStatus(e.code===401?(automatic?'Opgeslagen toegang is niet meer geldig.':e.message):'Geen verbinding met de centrale opslag. '+e.message);
   }finally{setBusy(false);}
@@ -636,9 +665,9 @@ async function switchList(raw){
     const opened=await resolveInput(value);
     drafts.clear();preview=null;bulk=null;addDraft=null;input.value='';el('bulk-text').value='';el('bulk-server').value='';el('bulk-error').textContent='';
     el('bulk-conflict').hidden=true;el('bulk-rebase').hidden=true;
-    lock();token=opened.access;showApp(opened.data);accessStatus('Lijst geopend.');
+    lock('',true);token=opened.access;showApp(opened.data);accessStatus('Lijst geopend.');
     window.scrollTo(0,0);
-  }catch(e){accessStatus(e.message,'error');}
+  }catch(e){if(e.code===401)removeSavedList(value);accessStatus(e.message,'error');}
   finally{setBusy(false);}
 }
 for(const id of ['other-list-code','new-list-code']){
@@ -646,6 +675,23 @@ for(const id of ['other-list-code','new-list-code']){
   field.addEventListener('paste',e=>{e.preventDefault();const raw=e.clipboardData?.getData('text')??'';field.value='';switchList(raw);});
   field.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const raw=field.value;field.value='';switchList(raw);}});
 }
+function renderMyLists(){
+  const target=el('my-lists-items');target.replaceChildren();
+  const rows=savedLists();
+  if(token&&!rows.some(r=>r.code===token))rows.push({code:token,title:effectiveTitle()});
+  for(const record of rows){
+    const button=document.createElement('button');button.type='button';
+    const current=record.code===token;
+    button.textContent=(current?effectiveTitle():record.title)+(current?' · actief':'');
+    button.disabled=current||busy||!!rotationPending;
+    button.style.textAlign='left';
+    button.addEventListener('click',()=>{el('my-lists-dialog').close();switchList(record.code);});
+    target.append(button);
+  }
+  if(!rows.length)target.textContent='Geen onthouden lijsten.';
+}
+el('my-lists-open').addEventListener('click',()=>{el('list-menu').open=false;renderMyLists();el('my-lists-dialog').showModal();});
+el('my-lists-close').addEventListener('click',()=>el('my-lists-dialog').close());
 el('logout').addEventListener('click',()=>{
   if(busy||drag||rotationPending)return;
   if((drafts.size||bulkDirty()||preview||titleDirty())&&!confirm('Er zijn niet-opgeslagen tekstwijzigingen. Toch uitloggen en deze verwerpen?'))return;
@@ -745,6 +791,7 @@ function renderTitle(){
   if(el('title-button').textContent!==title)el('title-button').textContent=title;
   if(document.title!==title)document.title=title;
   el('access-list-title').textContent=title;
+  if(token&&state&&(mantleTitle!==null||!savedLists().some(r=>r.code===token&&r.title!==TITLE_DEFAULT)))rememberList(token,title);
   if(!titleEditing)el('title-input').value=title;
 }
 function closeTitle(){
@@ -920,7 +967,7 @@ async function resumeSession(record){
   setBusy(true);loginStatus('Codewijziging controleren…');
   try{
     const next=await probeCode(record.pending);
-    if(next){token=record.pending;showApp(next);notice('De nieuwe permanente sleutel is actief. Kopieer deze via Code kopiëren onderaan.','ok');return;}
+    if(next){const oldTitle=savedLists().find(r=>r.code===record.code)?.title;removeSavedList(record.code);rememberList(record.pending,oldTitle);token=record.pending;showApp(next);notice('De nieuwe permanente sleutel is actief. Kopieer deze via Code kopiëren onderaan.','ok');return;}
     const current=await probeCode(record.code);
     if(current){token=record.code;showApp(current,record.pending);return;}
     loginStatus('Geen van beide codes is geldig. Open een actuele permanente sleutel.');
@@ -928,7 +975,9 @@ async function resumeSession(record){
   finally{setBusy(false);}
 }
 async function activateRotatedCode(next,data){
+  const old=token,oldTitle=effectiveTitle();
   stopPresence();titleEpoch++;token=next;rotationPending=null;
+  if(old!==next)removeSavedList(old);rememberList(next,oldTitle);
   const remembered=saveSession(token);
   mantleTitle=null;showState(data);
   refreshMantleTitle();startPresence();
@@ -1575,7 +1624,7 @@ el('feature-request-form').addEventListener('submit',async e=>{
   if(!value||value.length>1200)return;
   // Do not send the list ID, title, access code, user identity or task data.
   if((token&&value.includes(token))||/[a-f0-9]{64}|op1\.[A-Za-z0-9_-]{100,300}/i.test(value)){requestStatus('Verwijder de toegangscode uit je verzoek.','error');return;}
-  if(!featureRequestPending||featureRequestPending.text!==value)featureRequestPending={id:crypto.randomUUID(),createdAt:new Date().toISOString(),text:value,siteVersion:'1.8.4'};
+  if(!featureRequestPending||featureRequestPending.text!==value)featureRequestPending={id:crypto.randomUUID(),createdAt:new Date().toISOString(),text:value,siteVersion:'1.8.5'};
   const record=featureRequestPending,url=featureRequestURL(record);
   featureRequestBusy=true;el('feature-request-send').disabled=true;requestStatus('Versturen…');
   try{
@@ -1596,9 +1645,10 @@ function startup(){
     loginStatus('Deeplinks worden niet meer ondersteund. Plak de toegangscode in het invulvak.');
     return;
   }
-  const record=sessionRecord();
   if(url.searchParams.get('new')==='1'){clearListURL();createList();return;}
-  if(record&&history.state?.opSession===record.marker){resumeSession(record);return;}
+  const tab=tabRecord();
+  const record=tab&&history.state?.opSession===tab.marker?tab:persistentRecord()??tab;
+  if(record){resumeSession(record);return;}
   createList();
 }
 
