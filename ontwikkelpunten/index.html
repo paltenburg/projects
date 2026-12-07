@@ -253,7 +253,7 @@ li.document-row .item-actions{grid-column:5;grid-row:1}
 li.document-row .item-actions .remove{opacity:.55}
 @media(max-width:520px){li,li.drag-ghost{grid-template-columns:18px 26px minmax(0,1fr) 52px}li.document-row,li.document-row.drag-ghost{grid-template-columns:24px 18px minmax(0,1fr) 52px}li .item-actions,li.document-row .item-actions{grid-column:4;grid-row:1}}
  .qr-input-row{display:flex;align-items:center;gap:6px}.qr-input-row input{flex:1}
-.qr-control,#list-access .qr-control{display:inline-grid;place-items:center;vertical-align:middle;padding:4px;min-width:30px;min-height:30px;color:var(--muted)}
+.qr-control,#list-access .qr-control{display:inline-flex;align-items:center;justify-content:center;gap:5px;vertical-align:middle;padding:5px 8px;min-height:34px;color:var(--text);font-size:12px;font-weight:600;white-space:nowrap}.qr-control svg{flex:none}
 #qr-image{display:grid;place-items:center;margin:14px auto;max-width:100%}
 #qr-image canvas{max-width:100%;height:auto;image-rendering:pixelated;background:white}
 #qr-video{display:block;width:100%;max-height:55vh;object-fit:contain;background:#111;border-radius:8px;margin:12px 0}
@@ -281,12 +281,12 @@ li.document-row .item-actions .remove{opacity:.55}
 <p class="muted">Maak een nieuwe lijst of plak de toegangscode van een bestaande lijst.</p>
 <form id="gate">
 <label for="code">Toegangscode</label>
-<div class="qr-input-row"><input id="code" type="password" placeholder="Plak toegangscode" autocomplete="off" autocapitalize="off" spellcheck="false" required><button id="qr-scan-gate" class="qr-control" type="button" title="QR-code scannen" aria-label="QR-code scannen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M4 12h16"/></svg></button></div>
+<div class="qr-input-row"><input id="code" type="password" placeholder="Plak toegangscode" autocomplete="off" autocapitalize="off" spellcheck="false" required><button id="qr-scan-gate" class="qr-control" type="button" title="QR-code scannen" aria-label="QR-code scannen"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 2H2v5m15-5h5v5M2 17v5h5m10 0h5v-5"/><path d="M6 6h4v4H6zm8 0h4v4h-4zM6 14h4v4H6z"/><path stroke-linecap="square" d="M14 14h2v2m2-2v4h-4v-1"/></svg><span>Scan</span></button></div>
 <button id="unlock" class="primary" type="submit">Openen</button>
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
-<p class="build">v1.8.21 · 07-12-2026 14:18 CET</p>
+<p class="build">v1.8.22 · 07-12-2026 14:48 CET</p>
 </main>
 <nav id="list-tabs" aria-label="Mijn lijsten" hidden></nav>
 <main id="app" hidden>
@@ -295,7 +295,7 @@ li.document-row .item-actions .remove{opacity:.55}
 <div id="menu-panel">
 <div class="menu-actions"><button id="my-lists-open" type="button">Mijn lijsten</button><button id="cards-toggle" type="button" aria-pressed="false">Kaartenweergave</button><button id="rotate-code" type="button" hidden>Permanente sleutel vervangen</button><button id="manage-team" type="button">Collega's beheren</button><button id="logout" type="button">Lijst sluiten</button></div>
 </div></details></header>
-<section id="new-list-access" class="access-new" hidden><label for="new-list-code">Ga aan de slag met deze nieuwe lijst of plak hier de code van een bestaande:</label> <input id="new-list-code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="qr-scan-intro" class="qr-control" type="button" title="QR-code scannen" aria-label="QR-code scannen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M4 12h16"/></svg></button></section>
+<section id="new-list-access" class="access-new" hidden><label for="new-list-code">Ga aan de slag met deze nieuwe lijst of plak hier de code van een bestaande:</label> <input id="new-list-code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="qr-scan-intro" class="qr-control" type="button" title="QR-code scannen" aria-label="QR-code scannen"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 2H2v5m15-5h5v5M2 17v5h5m10 0h5v-5"/><path d="M6 6h4v4H6zm8 0h4v4h-4zM6 14h4v4H6z"/><path stroke-linecap="square" d="M14 14h2v2m2-2v4h-4v-1"/></svg><span>Scan</span></button></section>
 <div id="add-form-home"><form id="add-form">
 <input id="new-item" aria-label="Nieuw ontwikkelpunt" placeholder="Nieuw ontwikkelpunt…" maxlength="4000" required autocomplete="off">
 <button id="add" class="primary" type="submit">Toevoegen</button>
@@ -326,12 +326,12 @@ li.document-row .item-actions .remove{opacity:.55}
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Gebruik ↑ / ↓ om een punt te verplaatsen en Tab / Shift+Tab om naar het volgende / vorige punt te gaan. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
 <section id="list-access" aria-label="Lijsttoegang">
-<div>Dit is het lijstje <strong id="access-list-title">Ontwikkelpunten</strong>. <button id="share-link" type="button">Code kopiëren</button> <button id="qr-show" class="qr-control" type="button" title="QR-code tonen" aria-label="QR-code tonen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v4h-3v3m-4 0h1m6 0h1"/></svg></button></div>
-<div><label for="other-list-code">Andere bestaande lijst openen:</label> <input id="other-list-code" type="password" placeholder="Plak code" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="qr-scan-footer" class="qr-control" type="button" title="QR-code scannen" aria-label="QR-code scannen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M4 12h16"/></svg></button></div>
+<div>Dit is het lijstje <strong id="access-list-title">Ontwikkelpunten</strong>. <button id="share-link" type="button">Code kopiëren</button> <button id="qr-show" class="qr-control" type="button" title="QR-code tonen" aria-label="QR-code tonen"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M2 2h8v8H2zm2 2v4h4V4zM14 2h8v8h-8zm2 2v4h4V4zM2 14h8v8H2zm2 2v4h4v-4z"/><path d="M5 5h2v2H5zm12 0h2v2h-2zM5 17h2v2H5zm7-5h3v3h-3zm5 0h5v2h-5zm-5 5h2v5h-2zm4-1h3v3h-3zm4 0h2v6h-2zm-4 4h3v2h-3z"/></svg><span>QR</span></button></div>
+<div><label for="other-list-code">Andere bestaande lijst openen:</label> <input id="other-list-code" type="password" placeholder="Plak code" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="qr-scan-footer" class="qr-control" type="button" title="QR-code scannen" aria-label="QR-code scannen"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 2H2v5m15-5h5v5M2 17v5h5m10 0h5v-5"/><path d="M6 6h4v4H6zm8 0h4v4h-4zM6 14h4v4H6z"/><path stroke-linecap="square" d="M14 14h2v2m2-2v4h-4v-1"/></svg><span>Scan</span></button></div>
 <button id="new-list-footer" type="button">Nieuwe lijst openen</button>
 <p id="access-status" role="status" hidden></p>
 </section>
-<p class="build">v1.8.21 · 07-12-2026 14:18 CET</p>
+<p class="build">v1.8.22 · 07-12-2026 14:48 CET</p>
 </main>
 <dialog id="qr-show-dialog"><h2>QR-code van deze lijst</h2><p id="qr-list-name"></p><div id="qr-image"></div><p class="muted">Open deze site op je telefoon en scan de code. Iedereen met deze QR-code heeft toegang tot de lijst.</p><div class="actions"><button id="qr-show-close" type="button">Sluiten</button></div></dialog>
 <dialog id="qr-scan-dialog"><h2>QR-code scannen</h2><p class="muted">Richt de camera op de QR-code van de andere lijst.</p><video id="qr-video" playsinline muted></video><p id="qr-scan-status" role="status" aria-live="polite"></p><div class="actions"><button id="qr-scan-close" type="button">Sluiten</button></div></dialog>
