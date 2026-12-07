@@ -3221,6 +3221,20 @@ html[data-keyboard-focus] body .result[data-availability="unconfirmed"]:focus,
 html[data-keyboard-focus] body #choiceList button[data-availability="unconfirmed"]:focus{color:#a12727!important}
 html[data-keyboard-focus] body[data-mode="cinema"] .result[data-availability="unconfirmed"]:focus,
 html[data-keyboard-focus] body[data-mode="cinema"] #choiceList button[data-availability="unconfirmed"]:focus{color:#e8a29b!important}
+#syncPairBox{position:fixed;inset:0;top:0;right:0;bottom:0;left:0;z-index:11000;background:rgba(14,18,26,.65);display:flex;align-items:center;justify-content:center;padding:16px}
+body.syncPairOpen{overflow:hidden}body.syncPairOpen #siteSurface{pointer-events:none}
+#syncPairCard{width:100%;max-width:410px;max-height:90vh;overflow:auto;padding:22px;border-radius:16px;background:#fff;color:#23242a;box-shadow:0 12px 45px rgba(0,0,0,.26);font:16px/1.45 'Allo',Arial,sans-serif}
+#syncPairCard h2{margin:0 0 12px;color:inherit;font-size:18px;text-transform:none;letter-spacing:0}
+#syncCodeDisplay{font:700 29px/1.4 monospace;letter-spacing:.15em}
+#syncPairStatus{min-height:1.45em;margin:10px 0 15px}
+#syncCodeInputBox{display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:12px;row-gap:8px}
+#syncCodeInput{display:block;width:8em;text-transform:uppercase;letter-spacing:.12em}
+#syncPairDecisions{display:flex;flex-wrap:wrap;justify-content:space-between;margin-top:18px}
+#syncPairCard button{font:600 14px/1.25 'Allo',Arial,sans-serif;min-height:44px;padding:8px 11px;background:#eff1f4;color:#23242a;border:0;border-radius:8px}
+#syncPairDecisions button{margin:0 0 12px}
+#syncPairCard #syncRejectPair{background:#a8262e;color:#fff;margin-right:18px}
+#syncPairCard #syncApprovePair{background:#252b3a;color:#fff}
+#syncPairCard button:focus,#syncPairCard input:focus{outline:2px solid #3773bc;outline-offset:3px}
 </style>
 <style>
 .pwaInstallArea{text-align:center;margin:10px 0}
@@ -3353,12 +3367,6 @@ html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme=
  <h2>Apparaten synchroniseren</h2>
  <p style="font-size:13px">Gekoppelde apparaten delen geschiedenis, voorkeuren, beoordelingen, notities, layout en laatst geopende titel/aflevering. Video's worden niet op afstand gestart. Gegevens worden versleuteld opgeslagen bij MantleDB.</p>
  <div style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" id="syncShowCode">Toon koppelcode</button><button type="button" id="syncEnterCode">Voer koppelcode in</button><button type="button" id="syncNow" hidden>Nu synchroniseren</button><button type="button" id="syncDisconnect" hidden>Ontkoppel dit apparaat</button></div>
- <div id="syncPairBox" hidden style="margin:10px 0">
-  <div id="syncCodeInputBox" hidden><label>Koppelcode <input id="syncCodeInput" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:7em;text-transform:uppercase"></label> <button type="button" id="syncSubmitCode">Koppel</button></div>
-  <div id="syncCodeDisplay" style="font-size:28px;letter-spacing:5px;font-weight:bold"></div>
-  <p id="syncPairStatus" role="status" aria-live="polite"></p>
-  <button type="button" id="syncCancelPair">Annuleren</button>
- </div>
  <p id="syncStatus" role="status" aria-live="polite" style="font-size:13px"></p>
  <details id="syncBackup"><summary>Backup exporteren / importeren</summary><p style="font-size:13px">Deze JSON-tekst bevat persoonlijke gegevens. Bewaar privé. Koppelsleutels worden niet geëxporteerd.</p><div style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" id="syncExport">Exporteren</button><button type="button" id="syncImport">Importeren</button></div><textarea id="syncBackupText" rows="8" style="box-sizing:border-box;width:100%;margin-top:8px;font-size:13px" aria-label="Backup van Filmpje"></textarea><p id="syncBackupStatus" role="status" style="font-size:13px"></p></details>
 </section>
@@ -3384,7 +3392,17 @@ html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme=
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="60" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 60 · Laatst gewijzigd: <time datetime="2026-12-07T13:19:00+01:00">07-12-2026 13:19</time></p>
+<p id="versionTimestamp" data-revision="61" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 61 · Laatst gewijzigd: <time datetime="2026-12-07T18:26:00+01:00">07-12-2026 18:26</time></p>
+</div>
+<div id="syncPairBox" hidden>
+ <section id="syncPairCard" role="dialog" aria-modal="true" aria-labelledby="syncPairTitle" aria-describedby="syncPairStatus">
+  <h2 id="syncPairTitle" tabindex="-1">Apparaat koppelen</h2>
+  <div id="syncCodeInputBox" hidden><label>Koppelcode <input id="syncCodeInput" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button type="button" id="syncSubmitCode">Koppel</button></div>
+  <div id="syncCodeDisplay"></div>
+  <p id="syncPairStatus" role="status" aria-live="polite"></p>
+  <button type="button" id="syncCancelPair">Annuleren</button>
+  <div id="syncPairDecisions" hidden><button type="button" id="syncRejectPair">Nee, dat was ik niet</button><button type="button" id="syncApprovePair">Oké, gelukt</button></div>
+ </section>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
@@ -6808,8 +6826,8 @@ function cineInit(){
 }
 
 // Profile sync. All data is encrypted locally with a random AES-256-GCM key.
-// Six-letter, single-use, 30-second rendezvous. No manual source confirmation.
-// ECDH protects the transfer against passive observers; possession of the live code authorizes pairing.
+// Six-letter, single-use rendezvous. The source must confirm before sharing its profile key.
+// ECDH encrypts the reply to the one recipient locked at confirmation.
 var mirrorBase='https://mantledb.sh',mirrorConfigKey='filmpje.sync.config.v1',mirrorMetaKey='filmpje.sync.meta.v1';
 var mirrorViewKey='filmpje.mirrorView.v1',mirrorGroupsKey='filmpje.providerGroups.v1';
 var mirrorCrypto=window.crypto&&window.crypto.subtle?window.crypto:null;
@@ -7021,12 +7039,13 @@ function mirrorCreateProfile(){
   return Promise.all(mirrorNames.map(function(n){return mirrorWriteField(c,key,n,snap[n]);}));
  }).then(function(){mirrorSetConfig(c,snap);mirrorStatus('Privéprofiel aangemaakt.');return c;});
 }
-function mirrorAttach(c){
+function mirrorAttach(c,stillActive){
  if(!mirrorValidConfig(c))return Promise.reject(new Error('Ongeldige koppeling'));
  var data={};
  return mirrorImportKey(c.secret).then(function(key){
   return Promise.all(mirrorNames.map(function(n){return mirrorReadField(c,key,n).then(function(raw){data[n]=raw;});}));
  }).then(function(){
+  if(stillActive&&!stillActive())throw new Error('Koppeling geannuleerd');
   // Invalidate any poll from the previous profile before replacing local data.
   mirrorGeneration++;mirrorApply(data);mirrorSetConfig(c,data);mirrorStatus('Gekoppeld · profiel overgenomen.');return c;
  });
@@ -7074,7 +7093,7 @@ function mirrorTick(force){
 function mirrorCode(){
  var code='';while(code.length<6){var b=mirrorRandom(1)[0];if(b<234)code+=String.fromCharCode(65+b%26);}return code;
 }
-function mirrorRoom(code){return '/v2/filmpje-pair-'+code.toLowerCase()+'/';}
+function mirrorRoom(code){return '/v2/filmpje-pair-v2-'+code.toLowerCase()+'/';}
 function mirrorEphemeral(){
  return mirrorCrypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']).then(function(keys){
   return mirrorCrypto.subtle.exportKey('jwk',keys.publicKey).then(function(pub){return {keys:keys,pub:pub};});
@@ -7090,65 +7109,99 @@ function mirrorShared(ephemeral,pub,context){
   return mirrorCrypto.subtle.importKey('raw',digest,{name:'AES-GCM'},false,['encrypt','decrypt']).then(function(key){return {key:key};});
  });
 }
-function mirrorPairText(msg){text(el('syncPairStatus'),msg);}
+function mirrorPairText(msg){var n=el('syncPairStatus');if(n.textContent!==msg)text(n,msg);}
+var mirrorPairFocus=null;
+function mirrorPairControls(stage){
+ var enter=stage==='enter',confirm=stage==='confirm';
+ el('syncCodeInputBox').hidden=!enter;
+ el('syncPairDecisions').hidden=!confirm;
+ el('syncCancelPair').hidden=confirm||stage==='sending';
+ text(el('syncCancelPair'),stage==='result'?'Sluiten':'Annuleren');
+}
 function mirrorPairOpen(input){
- el('syncPairBox').hidden=false;el('syncCodeInputBox').hidden=!input;
+ var overlay=el('syncPairBox'),surface=el('siteSurface');
+ if(overlay.hidden)mirrorPairFocus=document.activeElement;
+ overlay.hidden=false;document.body.classList.add('syncPairOpen');
+ text(el('syncPairTitle'),input?'Koppelcode invoeren':'Koppelcode tonen');
  text(el('syncCodeDisplay'),'');mirrorPairText('');
+ mirrorPairControls(input?'enter':'waiting');
+ (input?el('syncCodeInput'):el('syncCancelPair')).focus();
+ surface.setAttribute('inert','');surface.setAttribute('aria-hidden','true');
+}
+function mirrorPairClose(){
+ el('syncPairBox').hidden=true;document.body.classList.remove('syncPairOpen');
+ var surface=el('siteSurface');surface.removeAttribute('inert');surface.removeAttribute('aria-hidden');
+ if(mirrorPairFocus&&typeof mirrorPairFocus.focus==='function')mirrorPairFocus.focus();
+ mirrorPairFocus=null;
 }
 function mirrorPairActive(p){return mirrorPair===p&&Date.now()<p.expires;}
+function mirrorPairWithdraw(p){
+ if(!p||!p.code||!p.session)return Promise.resolve();
+ var path=mirrorRoom(p.code)+'offer';
+ return mirrorRequest('GET',path,null,null,true).then(function(o){
+  if(o&&o.session===p.session)return mirrorRequest('DELETE',path,null,null,true);
+ }).catch(function(){});
+}
 function mirrorPairCleanup(p){
  if(!p||!p.code||!p.session)return;
- var room=mirrorRoom(p.code);
- if(p.issuer)mirrorRequest('GET',room+'offer',null,null,true).then(function(o){
-  if(o&&o.session===p.session)return mirrorRequest('DELETE',room+'offer',null,null,true);
- }).catch(function(){});
+ var room=mirrorRoom(p.code),path=room+'request-'+p.session;
+ if(p.issuer)mirrorPairWithdraw(p);
  if(p.request){
-  mirrorRequest('DELETE',room+'reply-'+p.session+'-'+p.request,null,null,true).catch(function(){});
-  mirrorRequest('GET',room+'request-'+p.session,null,null,true).then(function(req){if(req&&req.request===p.request)return mirrorRequest('DELETE',room+'request-'+p.session,null,null,true);}).catch(function(){});
+  if(!p.issuer)mirrorRequest('DELETE',room+'reply-'+p.session+'-'+p.request,null,null,true).catch(function(){});
+  mirrorRequest('GET',path,null,null,true).then(function(req){
+   if(req&&req.request===p.request)return mirrorRequest('DELETE',path,null,null,true);
+  }).catch(function(){});
  }
 }
 function mirrorPairEnd(msg,cleanup){
  var p=mirrorPair;mirrorPair=null;if(p&&p.timer)clearInterval(p.timer);
  if(cleanup)mirrorPairCleanup(p);
- el('syncCodeInputBox').hidden=true;text(el('syncCodeDisplay'),'');
- if(msg){el('syncPairBox').hidden=false;mirrorPairText(msg);}else el('syncPairBox').hidden=true;
+ text(el('syncCodeDisplay'),'');
+ if(msg){mirrorPairControls('result');mirrorPairText(msg);el('syncCancelPair').focus();}
+ else if(!el('syncPairBox').hidden)mirrorPairClose();
 }
 function mirrorPairPoll(p){
- if(mirrorPair!==p)return;
+ if(mirrorPair!==p||p.approving||p.attaching)return Promise.resolve();
  var seconds=Math.max(0,Math.ceil((p.expires-Date.now())/1000));
- if(!seconds){mirrorPairEnd(p.approved?'Koppelcode gebruikt.':'Koppelcode verlopen. Maak een nieuwe code.',true);return;}
- if(p.approved){mirrorPairText('Koppelsleutel verzonden. Code is gebruikt.');return;}
- if(p.request)mirrorPairText('Automatisch koppelen… · '+seconds+' s.');
- else mirrorPairText('Koppelcode '+p.code+' · nog '+seconds+' s geldig.');
- if(p.busy)return;p.busy=true;
+ if(!seconds){mirrorPairEnd('Koppeling verlopen. Gebruik een nieuwe code.',true);return Promise.resolve();}
+ if(p.issuer&&p.request)return Promise.resolve();
+ if(p.issuer)mirrorPairText('Vul deze code in op het andere apparaat. Nog '+seconds+' s geldig.');
+ else mirrorPairText('Aanvraag verstuurd. Bevestig op het apparaat dat de code toonde.');
+ if(p.busy)return Promise.resolve();p.busy=true;
  var room=mirrorRoom(p.code),job;
  if(p.issuer){
-  if(p.derived)job=mirrorSendPair(p);
-  else job=mirrorRequest('GET',room+'request-'+p.session,null,null,true).then(function(req){
+  job=mirrorRequest('GET',room+'request-'+p.session,null,null,true).then(function(req){
    if(!mirrorPairActive(p)||!req||req.session!==p.session||!/^[a-f0-9]{32}$/.test(req.request)||!req.pub)return;
-   if(p.request&&p.request!==req.request)return;
    return mirrorShared(p.ephemeral,req.pub,p.session+'|'+req.request).then(function(d){
     if(!mirrorPairActive(p))return;
-    p.request=req.request;p.derived=d;
-    text(el('syncCodeDisplay'),'');
-    return mirrorSendPair(p);
+    // Freeze the recipient locally. Later changes to the public request cannot retarget approval.
+    p.request=req.request;p.derived=d;p.expires=p.codeExpires+60000;
+    mirrorPairWithdraw(p);text(el('syncCodeDisplay'),'');
+    text(el('syncPairTitle'),'Koppeling bevestigen');
+    mirrorPairControls('confirm');mirrorPairText('Er is een verzoek. Bevestig alleen als je de code net zelf op het andere apparaat hebt ingevuld.');
+    el('syncPairTitle').focus();
    });
   });
  }else job=mirrorRequest('GET',room+'reply-'+p.session+'-'+p.request,null,null,true).then(function(reply){
   if(!mirrorPairActive(p)||!reply||reply.session!==p.session||reply.request!==p.request)return;
+  if(reply.declined===true){mirrorPairEnd('Het andere apparaat heeft de koppeling geweigerd.',true);return;}
+  if(!reply.envelope)return;
   return mirrorDecrypt(p.derived.key,reply.envelope,'Filmpje credentials '+p.session+'|'+p.request).then(function(c){
-   if(!mirrorPairActive(p))throw new Error('Koppelcode verlopen');
-   // The code must be valid at acceptance; loading the profile may finish afterward.
-   p.approved=true;clearInterval(p.timer);mirrorPairText('Privéprofiel ophalen…');
-   return mirrorAttach(c).then(function(){mirrorPairEnd('Apparaat gekoppeld.',true);},function(e){mirrorPairEnd('Koppeling mislukt: '+mirrorError(e),true);});
+   if(!mirrorPairActive(p))return;
+   p.attaching=true;clearInterval(p.timer);mirrorPairText('Goedgekeurd. Profiel ophalen…');
+   return mirrorAttach(c,function(){return mirrorPair===p;}).then(function(){
+    if(mirrorPair===p)mirrorPairEnd('Apparaat gekoppeld.',true);
+   },function(e){if(mirrorPair===p)mirrorPairEnd('Koppeling mislukt: '+mirrorError(e),true);});
   });
  });
- job.then(function(){p.busy=false;},function(e){p.busy=false;if(mirrorPairActive(p))mirrorPairText('Koppeling: '+mirrorError(e)+' · '+seconds+' s.');});
+ return job.then(function(){p.busy=false;},function(e){p.busy=false;if(mirrorPairActive(p))mirrorPairText('Koppeling: '+mirrorError(e));});
+}
+function mirrorPairWatch(p){
+ p.timer=setInterval(function(){mirrorPairPoll(p);},1000);mirrorPairPoll(p);
 }
 function mirrorShowCode(){
  if(!mirrorCrypto||!window.Promise)return;
  mirrorPairEnd('',true);mirrorPairOpen(false);mirrorPairText('Privéprofiel en koppelcode voorbereiden…');
- el('syncShowCode').disabled=true;el('syncEnterCode').disabled=true;
  var p={issuer:true,code:'',expires:0,session:mirrorHex(16),busy:false};mirrorPair=p;
  function active(){if(mirrorPair!==p)throw new Error('Koppeling geannuleerd');}
  function findCode(attempt){
@@ -7156,52 +7209,82 @@ function mirrorShowCode(){
   active();p.code=mirrorCode();
   return mirrorRequest('GET',mirrorRoom(p.code)+'offer',null,null,true).then(function(o){return o&&typeof o.expires==='number'&&o.expires>Date.now()?findCode(attempt+1):null;});
  }
- mirrorCreateProfile().then(function(){active();return mirrorEphemeral();}).then(function(e){
+ return mirrorCreateProfile().then(function(c){active();p.profile=c;return mirrorEphemeral();}).then(function(e){
   active();p.ephemeral=e;return findCode(0);
  }).then(function(){
-  active();p.expires=Date.now()+30000;
-  return mirrorRequest('POST',mirrorRoom(p.code)+'offer',{session:p.session,pub:p.ephemeral.pub,expires:p.expires},null);
+  active();p.codeExpires=p.expires=Date.now()+30000;
+  return mirrorRequest('POST',mirrorRoom(p.code)+'offer',{session:p.session,pub:p.ephemeral.pub,expires:p.codeExpires},null);
  }).then(function(){
-  active();text(el('syncCodeDisplay'),p.code);p.timer=setInterval(function(){mirrorPairPoll(p);},1000);mirrorPairPoll(p);
- },function(e){if(mirrorPair===p)mirrorPairEnd('Koppeling mislukt: '+mirrorError(e),true);}).then(function(){mirrorUpdateButtons();});
+  if(mirrorPair!==p){mirrorPairWithdraw(p);return;}
+  text(el('syncCodeDisplay'),p.code);mirrorPairWatch(p);
+ }).catch(function(e){if(mirrorPair===p)mirrorPairEnd('Koppeling mislukt: '+mirrorError(e),true);});
 }
 function mirrorEnterCode(){
  if(!mirrorCrypto||!window.Promise)return;
- mirrorPairEnd('',true);mirrorPairOpen(true);el('syncCodeInput').value='';el('syncCodeInput').focus();
- mirrorPairText('Voer de code van het bestaande apparaat in. Na koppeling vervangt het gedeelde profiel de lokale instellingen.');
+ mirrorPairEnd('',true);el('syncCodeInput').value='';mirrorPairOpen(true);
+ mirrorPairText('Voer de code van het bronapparaat in. Na bevestiging vervangt het gedeelde profiel de lokale voorkeuren.');
 }
 function mirrorSubmitCode(){
+ if(el('syncPairBox').hidden||el('syncCodeInputBox').hidden||mirrorPair)return;
  var code=el('syncCodeInput').value.trim().toUpperCase();
  if(!/^[A-Z]{6}$/.test(code)){mirrorPairText('Voer precies zes letters in.');return;}
- if(mirrorConfig&&!window.confirm('Dit apparaat aan een ander profiel koppelen? Maak zo nodig eerst een backup.'))return;
- var p={issuer:false,code:code,expires:0,request:mirrorHex(16),busy:false};mirrorPair=p;el('syncCodeInputBox').hidden=true;
- mirrorPairText('Code controleren…');
+ var p={issuer:false,code:code,expires:0,request:mirrorHex(16),busy:false};mirrorPair=p;
+ mirrorPairControls('waiting');el('syncCancelPair').focus();mirrorPairText('Code controleren…');
  function active(){if(mirrorPair!==p)throw new Error('Koppeling geannuleerd');}
- mirrorRequest('GET',mirrorRoom(code)+'offer',null,null,true).then(function(o){
+ return mirrorRequest('GET',mirrorRoom(code)+'offer',null,null,true).then(function(o){
   active();if(!o||!/^[a-f0-9]{32}$/.test(o.session)||typeof o.expires!=='number'||o.expires<=Date.now()||o.expires>Date.now()+35000||!o.pub)throw new Error('Code ongeldig of verlopen');
   p.session=o.session;p.expires=o.expires;p.offerPub=o.pub;return mirrorEphemeral();
  }).then(function(e){active();p.ephemeral=e;return mirrorShared(e,p.offerPub,p.session+'|'+p.request);}).then(function(d){
   active();if(!mirrorPairActive(p))throw new Error('Code verlopen');p.derived=d;
   return mirrorRequest('POST',mirrorRoom(code)+'request-'+p.session,{session:p.session,request:p.request,pub:p.ephemeral.pub},null);
- }).then(function(){active();p.timer=setInterval(function(){mirrorPairPoll(p);},1000);mirrorPairPoll(p);},function(e){if(mirrorPair===p)mirrorPairEnd('Koppeling mislukt: '+mirrorError(e),true);});
-}
-function mirrorSendPair(p){
- if(!p||!p.issuer||!p.derived||!mirrorPairActive(p)||!mirrorConfig||p.approved)return Promise.resolve();
- // Lock to one recipient, withdraw the offer, then publish only that recipient's encrypted reply.
- var room=mirrorRoom(p.code);
- return mirrorRequest('GET',room+'offer',null,null,true).then(function(o){
-  if(!mirrorPairActive(p))throw new Error('Code verlopen');
-  if(o&&o.session!==p.session)throw new Error('Code is gewijzigd');
-  if(o)return mirrorRequest('DELETE',room+'offer',null,null,true);
  }).then(function(){
-  if(!mirrorPairActive(p))throw new Error('Code verlopen');
-  return mirrorEncrypt(p.derived.key,mirrorConfig,'Filmpje credentials '+p.session+'|'+p.request);
- }).then(function(env){
-  if(!mirrorPairActive(p))throw new Error('Code verlopen');
-  return mirrorRequest('POST',room+'reply-'+p.session+'-'+p.request,{session:p.session,request:p.request,envelope:env},null);
- }).then(function(){
-  if(mirrorPair===p){p.approved=true;mirrorPairText('Koppelsleutel verzonden. Code is gebruikt.');}
+  if(mirrorPair!==p){mirrorPairCleanup(p);return;}
+  p.expires+=60000;mirrorPairWatch(p);
+ }).catch(function(e){
+  if(mirrorPair!==p)return;
+  mirrorPairCleanup(p);mirrorPair=null;mirrorPairControls('enter');el('syncCodeInput').focus();mirrorPairText('Koppeling mislukt: '+mirrorError(e));
  });
+}
+function mirrorApprovePair(){
+ var p=mirrorPair;
+ if(!p||!p.issuer||!p.derived||!mirrorPairActive(p)||!p.profile||mirrorConfig!==p.profile||p.approving)return Promise.resolve();
+ p.approving=true;mirrorPairControls('sending');el('syncPairTitle').focus();mirrorPairText('Koppeling goedkeuren…');
+ var path=mirrorRoom(p.code)+'reply-'+p.session+'-'+p.request;
+ return mirrorEncrypt(p.derived.key,p.profile,'Filmpje credentials '+p.session+'|'+p.request).then(function(env){
+  if(!mirrorPairActive(p))throw new Error('Koppeling verlopen');
+  return mirrorRequest('POST',path,{session:p.session,request:p.request,envelope:env},null);
+ }).then(function(){
+  // Leave the encrypted reply available until the recipient reads it or time runs out.
+  mirrorPairEnd('Goedgekeurd. Het andere apparaat kan nu synchroniseren.',true);
+  setTimeout(function(){mirrorRequest('DELETE',path,null,null,true).catch(function(){});},Math.max(1000,p.expires-Date.now()));
+ },function(e){
+  if(mirrorPair!==p)return;p.approving=false;
+  if(!mirrorPairActive(p)){mirrorPairEnd('Koppeling verlopen. Gebruik een nieuwe code.',true);return;}
+  mirrorPairControls('confirm');mirrorPairText('Goedkeuren mislukt: '+mirrorError(e));el('syncPairTitle').focus();
+ });
+}
+function mirrorCancelPair(){
+ var p=mirrorPair;
+ if(p&&p.approving)return;
+ if(p&&p.issuer&&p.request){
+  var path=mirrorRoom(p.code)+'reply-'+p.session+'-'+p.request;
+  mirrorPairEnd('Koppelverzoek geweigerd. Er is niets gedeeld.',true);
+  mirrorRequest('POST',path,{session:p.session,request:p.request,declined:true},null).then(function(){
+   setTimeout(function(){mirrorRequest('DELETE',path,null,null,true).catch(function(){});},Math.max(1000,p.expires-Date.now()));
+  }).catch(function(){});
+ }else mirrorPairEnd('',true);
+}
+function mirrorPairKeyboard(e){
+ if(el('syncPairBox').hidden)return;
+ var key=e.key,code=e.keyCode||e.which;
+ if(key==='Escape'||key==='GoBack'||key==='BrowserBack'||code===27||code===461||code===10009){
+  e.preventDefault();e.stopImmediatePropagation();mirrorCancelPair();return;
+ }
+ if(key!=='Tab'&&code!==9)return;
+ var controls=['syncCodeInput','syncSubmitCode','syncCancelPair','syncRejectPair','syncApprovePair'].map(el).filter(function(n){return !n.hidden&&!n.disabled&&(n.id!=='syncCodeInput'&&n.id!=='syncSubmitCode'||!el('syncCodeInputBox').hidden)&&(n.id!=='syncRejectPair'&&n.id!=='syncApprovePair'||!el('syncPairDecisions').hidden);});
+ e.preventDefault();e.stopImmediatePropagation();if(!controls.length)return;
+ var i=controls.indexOf(document.activeElement);
+ controls[i<0?(e.shiftKey?controls.length-1:0):(i+(e.shiftKey?-1:1)+controls.length)%controls.length].focus();
 }
 function mirrorInit(){
  var saved=mirrorParse(mirrorRead(mirrorConfigKey),null),meta=mirrorParse(mirrorRead(mirrorMetaKey),null);
@@ -7209,7 +7292,8 @@ function mirrorInit(){
  mirrorUpdateButtons();
  el('syncShowCode').onclick=mirrorShowCode;el('syncEnterCode').onclick=mirrorEnterCode;el('syncSubmitCode').onclick=mirrorSubmitCode;
  el('syncCodeInput').onkeydown=function(e){if(e.key==='Enter'||e.keyCode===13){e.preventDefault();mirrorSubmitCode();}};
- el('syncCancelPair').onclick=function(){mirrorPairEnd('',true);};
+ el('syncCancelPair').onclick=mirrorCancelPair;el('syncRejectPair').onclick=mirrorCancelPair;el('syncApprovePair').onclick=mirrorApprovePair;
+ document.addEventListener('keydown',mirrorPairKeyboard,true);
  el('syncNow').onclick=function(){mirrorTick(true);};
  el('syncDisconnect').onclick=function(){
   if(!window.confirm('Alleen dit apparaat ontkoppelen? Lokale gegevens blijven bewaard. Andere apparaten blijven gekoppeld.'))return;
