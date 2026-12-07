@@ -6,6 +6,7 @@ const vm = require('node:vm');
 
 const html = fs.readFileSync(path.join(__dirname, '../filmpje/index.html'), 'utf8');
 for (const [, js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(js);
+assert.match(html, /id="syncPairDecisions"[^>]*><button[^>]*id="syncApprovePair"[^>]*>[^<]+<\/button><button[^>]*id="syncRejectPair"/);
 const code = html.slice(html.indexOf('function mirrorB64('), html.indexOf('function mirrorRequest(')) +
   html.slice(html.indexOf('function mirrorCode('), html.indexOf('function mirrorInit('));
 const records = new Map(), writes = [];
@@ -24,6 +25,7 @@ function device(){
   const context = vm.createContext({ window:{Promise}, document, el, btoa, atob, mirrorPair:null,
     mirrorConfig:null, mirrorCrypto:webcrypto, setTimeout(){}, setInterval(){return 1;}, clearInterval(){},
     Date:{now:()=>now}, mirrorError:e=>e.message,
+    mirrorStatus:msg=>el('syncStatus').textContent=msg,
     text:(n,value)=>{n.textContent=value;},
     mirrorRequest:async (method,key,data)=>{
       if(method==='POST'){ writes.push({key,data});records.set(key,data); }
@@ -77,8 +79,19 @@ async function test(){
   assert.match(host.el('syncPairStatus').textContent,/verlopen/);
   assert.equal(writes.filter(x=>x.data.envelope).length,0);
   await request(host,phone);
+  const tab={key:'Tab',preventDefault(){},stopImmediatePropagation(){}};
+  host.mirrorPairKeyboard(tab);
+  assert.equal(host.document.activeElement.id,'syncApprovePair');
+  host.mirrorPairKeyboard(tab);
+  assert.equal(host.document.activeElement.id,'syncRejectPair');
   await host.mirrorApprovePair();
+  assert.equal(host.el('syncPairBox').hidden,true);
+  assert.equal(host.el('siteSurface').hasAttribute('inert'),false);
+  assert.match(host.el('syncStatus').textContent,/goedgekeurd/);
+  assert.equal(phone.mirrorConfig,null);
   await phone.mirrorPairPoll(phone.mirrorPair);
+  assert.equal(phone.el('syncPairBox').hidden,true);
+  assert.equal(phone.el('siteSurface').hasAttribute('inert'),false);
   assert.deepEqual(JSON.parse(JSON.stringify(phone.mirrorConfig)),profile);
   const replies=writes.filter(x=>x.data.envelope);
   assert.equal(replies.length,1);

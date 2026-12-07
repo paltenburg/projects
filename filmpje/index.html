@@ -3229,10 +3229,10 @@ body.syncPairOpen{overflow:hidden}body.syncPairOpen #siteSurface{pointer-events:
 #syncPairStatus{min-height:1.45em;margin:10px 0 15px}
 #syncCodeInputBox{display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:12px;row-gap:8px}
 #syncCodeInput{display:block;width:8em;text-transform:uppercase;letter-spacing:.12em}
-#syncPairDecisions{display:flex;flex-wrap:wrap;justify-content:space-between;margin-top:18px}
+#syncPairDecisions{display:flex;justify-content:space-between;margin-top:18px}
 #syncPairCard button{font:600 14px/1.25 'Allo',Arial,sans-serif;min-height:44px;padding:8px 11px;background:#eff1f4;color:#23242a;border:0;border-radius:8px}
-#syncPairDecisions button{margin:0 0 12px}
-#syncPairCard #syncRejectPair{background:#a8262e;color:#fff;margin-right:18px}
+#syncPairDecisions button{margin:0 0 12px;min-width:0}
+#syncPairCard #syncRejectPair{background:#a8262e;color:#fff;margin-left:18px}
 #syncPairCard #syncApprovePair{background:#252b3a;color:#fff}
 #syncPairCard button:focus,#syncPairCard input:focus{outline:2px solid #3773bc;outline-offset:3px}
 </style>
@@ -3392,7 +3392,7 @@ html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme=
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="61" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 61 · Laatst gewijzigd: <time datetime="2026-12-07T18:26:00+01:00">07-12-2026 18:26</time></p>
+<p id="versionTimestamp" data-revision="62" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 62 · Laatst gewijzigd: <time datetime="2026-12-07T18:43:00+01:00">07-12-2026 18:43</time></p>
 </div>
 <div id="syncPairBox" hidden>
  <section id="syncPairCard" role="dialog" aria-modal="true" aria-labelledby="syncPairTitle" aria-describedby="syncPairStatus">
@@ -3401,7 +3401,7 @@ html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme=
   <div id="syncCodeDisplay"></div>
   <p id="syncPairStatus" role="status" aria-live="polite"></p>
   <button type="button" id="syncCancelPair">Annuleren</button>
-  <div id="syncPairDecisions" hidden><button type="button" id="syncRejectPair">Nee, dat was ik niet</button><button type="button" id="syncApprovePair">Oké, gelukt</button></div>
+  <div id="syncPairDecisions" hidden><button type="button" id="syncApprovePair">Oké, gelukt</button><button type="button" id="syncRejectPair">Nee, dat was ik niet</button></div>
  </section>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
@@ -7190,7 +7190,7 @@ function mirrorPairPoll(p){
    if(!mirrorPairActive(p))return;
    p.attaching=true;clearInterval(p.timer);mirrorPairText('Goedgekeurd. Profiel ophalen…');
    return mirrorAttach(c,function(){return mirrorPair===p;}).then(function(){
-    if(mirrorPair===p)mirrorPairEnd('Apparaat gekoppeld.',true);
+    if(mirrorPair===p)mirrorPairEnd('',true);
    },function(e){if(mirrorPair===p)mirrorPairEnd('Koppeling mislukt: '+mirrorError(e),true);});
   });
  });
@@ -7255,7 +7255,10 @@ function mirrorApprovePair(){
   return mirrorRequest('POST',path,{session:p.session,request:p.request,envelope:env},null);
  }).then(function(){
   // Leave the encrypted reply available until the recipient reads it or time runs out.
-  mirrorPairEnd('Goedgekeurd. Het andere apparaat kan nu synchroniseren.',true);
+  if(mirrorPair===p){
+   mirrorPairEnd('',true);
+   mirrorStatus('Koppeling goedgekeurd. Het andere apparaat kan nu synchroniseren.');
+  }
   setTimeout(function(){mirrorRequest('DELETE',path,null,null,true).catch(function(){});},Math.max(1000,p.expires-Date.now()));
  },function(e){
   if(mirrorPair!==p)return;p.approving=false;
@@ -7281,7 +7284,7 @@ function mirrorPairKeyboard(e){
   e.preventDefault();e.stopImmediatePropagation();mirrorCancelPair();return;
  }
  if(key!=='Tab'&&code!==9)return;
- var controls=['syncCodeInput','syncSubmitCode','syncCancelPair','syncRejectPair','syncApprovePair'].map(el).filter(function(n){return !n.hidden&&!n.disabled&&(n.id!=='syncCodeInput'&&n.id!=='syncSubmitCode'||!el('syncCodeInputBox').hidden)&&(n.id!=='syncRejectPair'&&n.id!=='syncApprovePair'||!el('syncPairDecisions').hidden);});
+ var controls=['syncCodeInput','syncSubmitCode','syncCancelPair','syncApprovePair','syncRejectPair'].map(el).filter(function(n){return !n.hidden&&!n.disabled&&(n.id!=='syncCodeInput'&&n.id!=='syncSubmitCode'||!el('syncCodeInputBox').hidden)&&(n.id!=='syncRejectPair'&&n.id!=='syncApprovePair'||!el('syncPairDecisions').hidden);});
  e.preventDefault();e.stopImmediatePropagation();if(!controls.length)return;
  var i=controls.indexOf(document.activeElement);
  controls[i<0?(e.shiftKey?controls.length-1:0):(i+(e.shiftKey?-1:1)+controls.length)%controls.length].focus();
