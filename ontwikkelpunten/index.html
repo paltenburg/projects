@@ -252,6 +252,12 @@ li.document-row{grid-template-columns:24px 24px minmax(0,1fr) 132px 52px}
 li.document-row .item-actions{grid-column:5;grid-row:1}
 li.document-row .item-actions .remove{opacity:.55}
 @media(max-width:520px){li,li.drag-ghost{grid-template-columns:18px 26px minmax(0,1fr) 52px}li.document-row,li.document-row.drag-ghost{grid-template-columns:24px 18px minmax(0,1fr) 52px}li .item-actions,li.document-row .item-actions{grid-column:4;grid-row:1}}
+ .qr-input-row{display:flex;align-items:center;gap:6px}.qr-input-row input{flex:1}
+.qr-control,#list-access .qr-control{display:inline-grid;place-items:center;vertical-align:middle;padding:4px;min-width:30px;min-height:30px;color:var(--muted)}
+#qr-image{display:grid;place-items:center;margin:14px auto;max-width:100%}
+#qr-image canvas{max-width:100%;height:auto;image-rendering:pixelated;background:white}
+#qr-video{display:block;width:100%;max-height:55vh;object-fit:contain;background:#111;border-radius:8px;margin:12px 0}
+#qr-scan-status{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 </style>
 <style>
 </style>
@@ -275,12 +281,12 @@ li.document-row .item-actions .remove{opacity:.55}
 <p class="muted">Maak een nieuwe lijst of plak de toegangscode van een bestaande lijst.</p>
 <form id="gate">
 <label for="code">Toegangscode</label>
-<input id="code" type="password" placeholder="Plak toegangscode" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+<div class="qr-input-row"><input id="code" type="password" placeholder="Plak toegangscode" autocomplete="off" autocapitalize="off" spellcheck="false" required><button id="qr-scan-gate" class="qr-control" type="button" title="QR-code scannen" aria-label="QR-code scannen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M4 12h16"/></svg></button></div>
 <button id="unlock" class="primary" type="submit">Openen</button>
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
-<p class="build">v1.8.20 · 07-12-2026 14:11 CET</p>
+<p class="build">v1.8.21 · 07-12-2026 14:18 CET</p>
 </main>
 <nav id="list-tabs" aria-label="Mijn lijsten" hidden></nav>
 <main id="app" hidden>
@@ -289,7 +295,7 @@ li.document-row .item-actions .remove{opacity:.55}
 <div id="menu-panel">
 <div class="menu-actions"><button id="my-lists-open" type="button">Mijn lijsten</button><button id="cards-toggle" type="button" aria-pressed="false">Kaartenweergave</button><button id="rotate-code" type="button" hidden>Permanente sleutel vervangen</button><button id="manage-team" type="button">Collega's beheren</button><button id="logout" type="button">Lijst sluiten</button></div>
 </div></details></header>
-<section id="new-list-access" class="access-new" hidden><label for="new-list-code">Ga aan de slag met deze nieuwe lijst of plak hier de code van een bestaande:</label> <input id="new-list-code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></section>
+<section id="new-list-access" class="access-new" hidden><label for="new-list-code">Ga aan de slag met deze nieuwe lijst of plak hier de code van een bestaande:</label> <input id="new-list-code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="qr-scan-intro" class="qr-control" type="button" title="QR-code scannen" aria-label="QR-code scannen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M4 12h16"/></svg></button></section>
 <div id="add-form-home"><form id="add-form">
 <input id="new-item" aria-label="Nieuw ontwikkelpunt" placeholder="Nieuw ontwikkelpunt…" maxlength="4000" required autocomplete="off">
 <button id="add" class="primary" type="submit">Toevoegen</button>
@@ -320,13 +326,15 @@ li.document-row .item-actions .remove{opacity:.55}
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Gebruik ↑ / ↓ om een punt te verplaatsen en Tab / Shift+Tab om naar het volgende / vorige punt te gaan. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
 <section id="list-access" aria-label="Lijsttoegang">
-<div>Dit is het lijstje <strong id="access-list-title">Ontwikkelpunten</strong>. <button id="share-link" type="button">Code kopiëren</button></div>
-<div><label for="other-list-code">Andere bestaande lijst openen:</label> <input id="other-list-code" type="password" placeholder="Plak code" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+<div>Dit is het lijstje <strong id="access-list-title">Ontwikkelpunten</strong>. <button id="share-link" type="button">Code kopiëren</button> <button id="qr-show" class="qr-control" type="button" title="QR-code tonen" aria-label="QR-code tonen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v4h-3v3m-4 0h1m6 0h1"/></svg></button></div>
+<div><label for="other-list-code">Andere bestaande lijst openen:</label> <input id="other-list-code" type="password" placeholder="Plak code" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="qr-scan-footer" class="qr-control" type="button" title="QR-code scannen" aria-label="QR-code scannen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M4 12h16"/></svg></button></div>
 <button id="new-list-footer" type="button">Nieuwe lijst openen</button>
 <p id="access-status" role="status" hidden></p>
 </section>
-<p class="build">v1.8.20 · 07-12-2026 14:11 CET</p>
+<p class="build">v1.8.21 · 07-12-2026 14:18 CET</p>
 </main>
+<dialog id="qr-show-dialog"><h2>QR-code van deze lijst</h2><p id="qr-list-name"></p><div id="qr-image"></div><p class="muted">Open deze site op je telefoon en scan de code. Iedereen met deze QR-code heeft toegang tot de lijst.</p><div class="actions"><button id="qr-show-close" type="button">Sluiten</button></div></dialog>
+<dialog id="qr-scan-dialog"><h2>QR-code scannen</h2><p class="muted">Richt de camera op de QR-code van de andere lijst.</p><video id="qr-video" playsinline muted></video><p id="qr-scan-status" role="status" aria-live="polite"></p><div class="actions"><button id="qr-scan-close" type="button">Sluiten</button></div></dialog>
 <dialog id="access-copy-dialog">
 <h2>Toegangscode kopiëren</h2><p class="muted" id="access-copy-hint"></p>
 <input id="access-copy-value" type="password" readonly autocomplete="off" aria-label="Toegangscode">
@@ -341,6 +349,8 @@ li.document-row .item-actions .remove{opacity:.55}
 <p id="team-status" role="status"></p>
 <div class="actions"><button id="close-team" type="button">Sluiten</button></div>
 </dialog>
+<script src="./vendor/qrcode.js"></script>
+<script src="./vendor/jsQR.js"></script>
 <script>
 'use strict';
 const API='https://ontwikkelpunten-api.paltenburg.workers.dev/items';
@@ -373,6 +383,7 @@ function setBusy(value){
   for(const id of ['unlock','logout','close-team','create-list','last-list','share-link'])el(id).disabled=value;
   for(const id of ['add','import','manage-team','add-person'])el(id).disabled=value||!writable()||!!bulk;
   el('share-link').disabled=value||!!rotationPending||copyBusy;
+  for(const id of ['qr-show','qr-scan-footer','qr-scan-intro','qr-scan-gate'])el(id).disabled=value||!!rotationPending;
   for(const id of ['other-list-code','new-list-code'])el(id).disabled=value||!!rotationPending;
   el('rotate-code').disabled=value||!state||!!preview||!!bulk||state.rotateCode!==true;
   el('logout').disabled=value||!!rotationPending;
@@ -612,7 +623,76 @@ el('share-link').addEventListener('click',async()=>{
     el('access-copy-dialog').showModal();accessStatus('Klik op Code kopiëren in het venster.');
   }finally{copyBusy=false;el('share-link').disabled=busy||!!rotationPending;}
 });
+let qrStream=null,qrFrame=0,qrGeneration=0,qrLastScan=0;
+function stopQRScan(){
+  qrGeneration++;cancelAnimationFrame(qrFrame);qrFrame=0;
+  if(qrStream)for(const track of qrStream.getTracks())track.stop();
+  qrStream=null;el('qr-video').srcObject=null;qrLastScan=0;
+}
+function closeQRDialogs(){
+  stopQRScan();
+  for(const id of ['qr-show-dialog','qr-scan-dialog'])if(el(id).open)el(id).close();
+  el('qr-image').replaceChildren();el('qr-list-name').textContent='';
+}
+el('qr-show').addEventListener('click',()=>{
+  if(!state||!validCode(token)||busy||rotationPending)return;
+  if(typeof qrcode!=='function'){accessStatus('QR-generator niet geladen. Vernieuw de pagina.','error');return;}
+  try{
+    const qr=qrcode(0,'M');qr.addData(token);qr.make();
+    const modules=qr.getModuleCount(),scale=7,margin=4,size=(modules+margin*2)*scale;
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+    const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,size,size);ctx.fillStyle='#000';
+    for(let r=0;r<modules;r++)for(let c=0;c<modules;c++)if(qr.isDark(r,c))ctx.fillRect((c+margin)*scale,(r+margin)*scale,scale,scale);
+    el('qr-image').replaceChildren(canvas);el('qr-list-name').textContent=effectiveTitle();el('qr-show-dialog').showModal();
+  }catch(e){accessStatus('QR-code maken mislukt.','error');}
+});
+el('qr-show-close').addEventListener('click',()=>el('qr-show-dialog').close());
+el('qr-show-dialog').addEventListener('close',()=>{el('qr-image').replaceChildren();el('qr-list-name').textContent='';});
+el('qr-scan-close').addEventListener('click',()=>{stopQRScan();el('qr-scan-dialog').close();});
+el('qr-scan-dialog').addEventListener('close',stopQRScan);
+async function startQRScan(fromGate){
+  if(busy||rotationPending)return;
+  const dialog=el('qr-scan-dialog'),video=el('qr-video'),status=el('qr-scan-status');
+  stopQRScan();const generation=qrGeneration;
+  status.textContent='Camera openen…';dialog.showModal();
+  if(!navigator.mediaDevices?.getUserMedia||typeof jsQR!=='function'){
+    status.textContent='Scannen is niet beschikbaar in deze browser. Plak de toegangscode handmatig.';return;
+  }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    if(generation!==qrGeneration||!dialog.open){stream.getTracks().forEach(t=>t.stop());return;}
+    qrStream=stream;video.srcObject=stream;await video.play();
+    if(generation!==qrGeneration||!dialog.open)return;
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+    status.textContent='Zoeken naar een QR-code…';
+    function frame(now){
+      if(generation!==qrGeneration||!dialog.open)return;
+      if(now-qrLastScan>=120&&video.readyState>=2&&video.videoWidth){
+        qrLastScan=now;
+        const ratio=Math.min(1,900/video.videoWidth,900/video.videoHeight);
+        canvas.width=Math.round(video.videoWidth*ratio);canvas.height=Math.round(video.videoHeight*ratio);
+        ctx.drawImage(video,0,0,canvas.width,canvas.height);
+        const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
+        const decoded=jsQR(pixels.data,pixels.width,pixels.height,{inversionAttempts:'attemptBoth'});
+        if(decoded){
+          const value=parseAccessInput(decoded.data);
+          if(value){stopQRScan();dialog.close();if(fromGate)acceptGate(value);else switchList(value);return;}
+          status.textContent='Dit is geen geldige lijstcode. Scan een QR-code van Ontwikkelpunten.';
+        }
+      }
+      qrFrame=requestAnimationFrame(frame);
+    }
+    qrFrame=requestAnimationFrame(frame);
+  }catch(e){
+    if(generation!==qrGeneration)return;
+    stopQRScan();status.textContent=e.name==='NotAllowedError'?'Geen cameratoegang. Sta de camera toe in je browser.':'Camera niet beschikbaar. Plak de code handmatig.';
+  }
+}
+for(const id of ['qr-scan-gate','qr-scan-intro','qr-scan-footer'])el(id).addEventListener('click',()=>startQRScan(id==='qr-scan-gate'));
+window.addEventListener('pagehide',closeQRDialogs);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&el('qr-scan-dialog').open){stopQRScan();el('qr-scan-dialog').close();}});
 function lock(message='',keepSaved=false){
+  closeQRDialogs();
   newListIntro=false;el('new-list-access').hidden=true;el('new-list-code').value='';el('other-list-code').value='';accessStatus();
   if(el('access-copy-dialog').open)el('access-copy-dialog').close();
   clearDeleteHistory();
