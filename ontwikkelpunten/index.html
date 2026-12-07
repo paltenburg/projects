@@ -282,22 +282,14 @@ header .heading{flex:1;min-width:0}
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
-<section id="feature-request-section" aria-labelledby="feature-request-heading">
-<h2 id="feature-request-heading">Idee voor deze site?</h2>
-<form id="feature-request-form">
-<textarea id="feature-request-text" rows="2" maxlength="1200" required aria-label="Functieverzoek" placeholder="Welke functie of verbetering wil je?"></textarea>
-<div class="request-actions"><span class="muted">Openbaar verzoek. Geen wachtwoorden, lijstinhoud of persoonsgegevens.</span><button type="submit" id="feature-request-send">Versturen</button></div>
-<p id="feature-request-status" role="status" hidden></p>
-</form>
-</section>
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p class="build">v1.8.3 · 07-12-2026 10:37 CET</p>
+<p class="build">v1.8.4 · 07-12-2026 10:39 CET</p>
 </main>
 <main id="app" hidden>
 <header><div class="heading"><h1><button id="title-button" type="button" title="Lijsttitel wijzigen">Ontwikkelpunten</button><input id="title-input" aria-label="Lijsttitel" maxlength="120" autocomplete="off" hidden></h1></div>
 <details id="list-menu"><summary title="Lijstopties" aria-label="Lijstopties">⋯</summary>
 <div id="menu-panel">
-<div class="menu-actions"><button id="cards-toggle" type="button" aria-pressed="false">Kaartenweergave</button><button id="rotate-code" type="button" hidden>Permanente sleutel vervangen</button><a id="new-list" href="./?new=1" target="_blank" rel="noopener noreferrer">Nieuwe lijst</a><button id="manage-team" type="button">Collega's beheren</button><button id="feature-history-open" type="button">Functies en wijzigingen</button><button id="transfer" type="button">Importeren / exporteren</button><button id="logout" type="button">Lijst sluiten</button></div>
+<div class="menu-actions"><button id="cards-toggle" type="button" aria-pressed="false">Kaartenweergave</button><button id="rotate-code" type="button" hidden>Permanente sleutel vervangen</button><button id="manage-team" type="button">Collega's beheren</button><button id="feature-history-open" type="button">Functies en wijzigingen</button><button id="transfer" type="button">Importeren / exporteren</button><button id="logout" type="button">Lijst sluiten</button></div>
 </div></details></header>
 <section id="new-list-access" class="access-new" hidden><label for="new-list-code">Ga aan de slag met deze nieuwe lijst of plak hier de code van een bestaande:</label> <input id="new-list-code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></section>
 <div id="add-form-home"><form id="add-form">
@@ -328,6 +320,14 @@ header .heading{flex:1;min-width:0}
 <div id="draft-recovery" hidden></div>
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Versleep via het handvat, of gebruik ↑ / ↓. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
+<section id="feature-request-section" aria-labelledby="feature-request-heading">
+<h2 id="feature-request-heading">Idee voor deze site?</h2>
+<form id="feature-request-form">
+<textarea id="feature-request-text" rows="2" maxlength="1200" required aria-label="Functieverzoek" placeholder="Welke functie of verbetering wil je?"></textarea>
+<div class="request-actions"><span class="muted">Openbaar verzoek. Geen wachtwoorden, lijstinhoud of persoonsgegevens.</span><button type="submit" id="feature-request-send">Versturen</button></div>
+<p id="feature-request-status" role="status" hidden></p>
+</form>
+</section>
 <section id="list-access" aria-label="Lijsttoegang">
 <div>Dit is het lijstje <strong id="access-list-title">Ontwikkelpunten</strong>. <button id="share-link" type="button">Code kopiëren</button></div>
 <div><label for="other-list-code">Ander lijstje openen:</label> <input id="other-list-code" type="password" placeholder="Plak code" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
@@ -335,7 +335,7 @@ header .heading{flex:1;min-width:0}
 <p id="access-status" role="status" hidden></p>
 </section>
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p class="build">v1.8.3 · 07-12-2026 10:37 CET</p>
+<p class="build">v1.8.4 · 07-12-2026 10:39 CET</p>
 </main>
 <dialog id="access-copy-dialog">
 <h2>Toegangscode kopiëren</h2><p class="muted" id="access-copy-hint"></p>
@@ -685,7 +685,6 @@ async function refresh(){
 // Never silently retry a conflicting write with a newer revision.
 function updateCompatibility(){
   const upgrade=el('upgrade'),v=serverVersion();
-  el('new-list').hidden=state?.multiList!==true;
   el('new-list-footer').hidden=state?.multiList!==true;
   el('rotate-code').hidden=state?.rotateCode!==true;
   el('rotate-code').title='Oude permanente sleutel ongeldig maken';
@@ -1576,7 +1575,7 @@ el('feature-request-form').addEventListener('submit',async e=>{
   if(!value||value.length>1200)return;
   // Do not send the list ID, title, access code, user identity or task data.
   if((token&&value.includes(token))||/[a-f0-9]{64}|op1\.[A-Za-z0-9_-]{100,300}/i.test(value)){requestStatus('Verwijder de toegangscode uit je verzoek.','error');return;}
-  if(!featureRequestPending||featureRequestPending.text!==value)featureRequestPending={id:crypto.randomUUID(),createdAt:new Date().toISOString(),text:value,siteVersion:'1.8.3'};
+  if(!featureRequestPending||featureRequestPending.text!==value)featureRequestPending={id:crypto.randomUUID(),createdAt:new Date().toISOString(),text:value,siteVersion:'1.8.4'};
   const record=featureRequestPending,url=featureRequestURL(record);
   featureRequestBusy=true;el('feature-request-send').disabled=true;requestStatus('Versturen…');
   try{
