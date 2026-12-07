@@ -3384,7 +3384,7 @@ html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme=
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="58" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 58 · Laatst gewijzigd: <time datetime="2026-12-06T23:31:38+01:00">06-12-2026 23:31</time></p>
+<p id="versionTimestamp" data-revision="59" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 59 · Laatst gewijzigd: <time datetime="2026-12-07T08:28:00+01:00">07-12-2026 08:28</time></p>
 </div>
 <div id="cineQuickOverlay" hidden><section id="cineQuickPanel" role="dialog" aria-modal="true" aria-labelledby="cineQuickTitle"><div id="cineQuickArt"><img id="cineQuickBackdrop" alt="" referrerpolicy="no-referrer"><div id="cineQuickShade"></div></div><button id="cineQuickClose" type="button" aria-label="Sluiten">×</button><div id="cineQuickBody"><div id="cineQuickPoster"></div><div id="cineQuickContent"><p class="cineKicker" id="cineQuickKicker">Titelinformatie</p><h2 id="cineQuickTitle"></h2><p id="cineQuickFacts"></p><p id="cineQuickDescription"></p><div id="cineQuickGenres"></div><div class="cineActions"><button id="cineQuickOpen" type="button" class="cinePrimary">Open titel</button><button id="cineQuickSave" type="button" class="cineSecondary">+ Mijn lijst</button></div><div id="cineQuickPersonal"></div><p id="cineQuickStatus" role="status" aria-live="polite"></p></div></div></section></div>
 <div id="choiceOverlay" hidden>
@@ -5547,6 +5547,8 @@ function submitSearch(q){
  }else{
   showSearch(q,false,sortMode,{},hasAiCache);writeNav('results');
  }
+ // An explicit search is a new page-like view, including cached search history.
+ window.scrollTo(0,0);
 }
 
 var aiProviders=[
@@ -5888,6 +5890,8 @@ function choose(type,id,name,target,historyOrigin,skipPush,confirmedSearch){
  el('episodeControls').hidden=type==='movie';
  el('play').disabled=type==='series';restoreTitleProvider();resetAvailability();text(el('epstatus'),'');text(el('historyStatus'),'');el('next').disabled=true;el('previous').disabled=true;
  cineRefreshPage();if(!restoringNavigation||document.documentElement.hasAttribute('data-keyboard-focus'))el('title').focus();
+ // A newly opened title is a navigation, not an inline update. Keep browser-back restoration separate.
+ if(!skipPush&&!restoringNavigation)window.scrollTo(0,0);
  if(type==='movie'){
   var movie=movieMetadataCache[id];
   if(movie&&Date.now()-movie.at<300000)renderTitleInfo(movie.meta);
