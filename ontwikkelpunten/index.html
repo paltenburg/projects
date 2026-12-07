@@ -266,7 +266,7 @@ header .heading{flex:1;min-width:0}
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
-<p class="build">v1.8.14 · 07-12-2026 13:32 CET</p>
+<p class="build">v1.8.15 · 07-12-2026 13:33 CET</p>
 </main>
 <nav id="list-tabs" aria-label="Mijn lijsten" hidden></nav>
 <main id="app" hidden>
@@ -300,7 +300,7 @@ header .heading{flex:1;min-width:0}
 <div id="bulk-actions"><button id="bulk-save" type="button" class="primary">Opslaan</button><button id="bulk-copy" type="button">Kopiëren</button><button id="bulk-cancel" type="button">Annuleren</button><button id="bulk-rebase" type="button" hidden>Mijn tekst bewust opslaan</button></div>
 </section>
 <div id="document-sheet"><div id="document-add" hidden></div><ol id="items" aria-label="Ontwikkelpunten in prioriteitsvolgorde"></ol></div>
-<p id="empty" class="empty" hidden>Nog geen ontwikkelpunten.</p>
+<p id="empty" class="empty" hidden>Geen punten voor deze selectie.</p>
 <div id="draft-recovery" hidden></div>
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
 <p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. Klik op een naam om te filteren. Gebruik ↑ / ↓ om een punt te verplaatsen en Tab / Shift+Tab om naar het volgende / vorige punt te gaan. Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
@@ -310,7 +310,7 @@ header .heading{flex:1;min-width:0}
 <button id="new-list-footer" type="button">Nieuwe lijst openen</button>
 <p id="access-status" role="status" hidden></p>
 </section>
-<p class="build">v1.8.14 · 07-12-2026 13:32 CET</p>
+<p class="build">v1.8.15 · 07-12-2026 13:33 CET</p>
 </main>
 <dialog id="access-copy-dialog">
 <h2>Toegangscode kopiëren</h2><p class="muted" id="access-copy-hint"></p>
@@ -1201,8 +1201,7 @@ function render(){
   }
   const count=list.children.length;
   el('count').textContent=filter===null?count+(count===1?' punt':' punten'):count+' van '+state.items.length+' punten';
-  el('empty').hidden=count!==0;
-  el('empty').textContent=filter===null?'Nog geen ontwikkelpunten.':'Geen punten voor deze selectie.';
+  el('empty').hidden=count!==0||filter===null||state.items.length===0;
   el('import').hidden=oldItems().length===0;
   renderDrafts();
 }
@@ -1602,7 +1601,7 @@ function updateBulkView(){
   el('document-toggle').setAttribute('aria-pressed',String(!bulk&&documentView));
   for(const id of ['add-form','filters','items'])el(id).hidden=!!bulk;
   if(bulk){el('empty').hidden=true;el('import').hidden=true;}
-  else if(state){el('empty').hidden=list.children.length!==0;el('import').hidden=oldItems().length===0;}
+  else if(state){el('empty').hidden=list.children.length!==0||filter===null||state.items.length===0;el('import').hidden=oldItems().length===0;}
 }
 function closeBulk(){
   bulk=null;el('bulk-text').value='';el('bulk-server').value='';el('bulk-error').textContent='';
