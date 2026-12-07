@@ -233,6 +233,11 @@ header .heading{flex:1;min-width:0}
   #colleague-filter{max-width:45vw}
   #list-controls .meta{flex-basis:100%}
 }
+#list-tabs{position:sticky;top:0;z-index:20;display:flex;align-items:end;gap:3px;overflow-x:auto;background:var(--hover);border-bottom:1px solid var(--line);padding:6px 12px 0;scrollbar-width:thin}
+#list-tabs button{flex:0 0 auto;min-width:100px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;background:transparent;padding:7px 15px;color:var(--muted);font-size:13px}
+#list-tabs button:hover{background:var(--panel)}
+#list-tabs button[aria-current="page"]{border-color:var(--line);background:var(--bg);color:var(--text);font-weight:600}
+#list-tabs:not([hidden])+#app{padding-top:18px}
 </style>
 <style>
 </style>
@@ -248,9 +253,6 @@ header .heading{flex:1;min-width:0}
 .access-new label{flex:0 1 auto}
 .access-new input{width:112px;background:var(--bg)}
 #access-copy-value{width:100%;margin:12px 0}
-#list-tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:0 0 12px;scrollbar-width:thin}
-#list-tabs button{flex:none;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-bottom:2px solid transparent;border-radius:4px 4px 0 0;background:transparent;padding:7px 12px;color:var(--muted);font-size:13px}
-#list-tabs button[aria-current="page"]{border-bottom-color:var(--accent);color:var(--text);font-weight:600}
 </style>
 </head>
 <body>
@@ -264,15 +266,15 @@ header .heading{flex:1;min-width:0}
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
-<p class="build">v1.8.12 · 07-12-2026 13:21 CET</p>
+<p class="build">v1.8.13 · 07-12-2026 13:28 CET</p>
 </main>
+<nav id="list-tabs" aria-label="Mijn lijsten" hidden></nav>
 <main id="app" hidden>
 <header><div class="heading"><h1><button id="title-button" type="button" title="Lijsttitel wijzigen">Ontwikkelpunten</button><input id="title-input" aria-label="Lijsttitel" maxlength="120" autocomplete="off" hidden></h1></div>
 <details id="list-menu"><summary title="Lijstopties" aria-label="Lijstopties">⋯</summary>
 <div id="menu-panel">
 <div class="menu-actions"><button id="my-lists-open" type="button">Mijn lijsten</button><button id="cards-toggle" type="button" aria-pressed="false">Kaartenweergave</button><button id="rotate-code" type="button" hidden>Permanente sleutel vervangen</button><button id="manage-team" type="button">Collega's beheren</button><button id="transfer" type="button">Importeren / exporteren</button><button id="logout" type="button">Lijst sluiten</button></div>
 </div></details></header>
-<nav id="list-tabs" aria-label="Mijn lijsten" hidden></nav>
 <section id="new-list-access" class="access-new" hidden><label for="new-list-code">Ga aan de slag met deze nieuwe lijst of plak hier de code van een bestaande:</label> <input id="new-list-code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></section>
 <div id="add-form-home"><form id="add-form">
 <input id="new-item" aria-label="Nieuw ontwikkelpunt" placeholder="Nieuw ontwikkelpunt…" maxlength="4000" required autocomplete="off">
@@ -308,7 +310,7 @@ header .heading{flex:1;min-width:0}
 <button id="new-list-footer" type="button">Nieuwe lijst openen</button>
 <p id="access-status" role="status" hidden></p>
 </section>
-<p class="build">v1.8.12 · 07-12-2026 13:21 CET</p>
+<p class="build">v1.8.13 · 07-12-2026 13:28 CET</p>
 </main>
 <dialog id="access-copy-dialog">
 <h2>Toegangscode kopiëren</h2><p class="muted" id="access-copy-hint"></p>
@@ -599,7 +601,7 @@ function lock(message='',keepSaved=false){
   titleEpoch++;mantleTitle=null;titleBaseline=null;
   el('title-input').hidden=true;el('title-button').hidden=false;el('title-input').value='';el('title-button').textContent=TITLE_DEFAULT;document.title=TITLE_DEFAULT;
   for(const id of ['team-dialog','transfer-dialog','my-lists-dialog'])if(el(id).open)el(id).close();
-  list.replaceChildren();el('draft-recovery').replaceChildren();el('draft-recovery').hidden=true;el('app').hidden=true;el('login').hidden=false;
+  list.replaceChildren();el('draft-recovery').replaceChildren();el('draft-recovery').hidden=true;el('app').hidden=true;el('login').hidden=false;el('list-tabs').hidden=true;
   el('code').value='';loginStatus(message);showPreviousButton();el('code').focus();
 }
 function showState(data){
@@ -659,7 +661,7 @@ function renderListTabs(){
   const target=el('list-tabs');
   const rows=savedLists().filter(r=>r.code===token||r.count>0);
   if(token&&!rows.some(r=>r.code===token))rows.push({code:token,title:effectiveTitle()});
-  target.hidden=rows.length<2;
+  target.hidden=!token||!state||rows.length<2;
   const signature=JSON.stringify(rows.map(r=>[r.code,r.code===token?effectiveTitle():r.title,r.code===token,busy||!!rotationPending]));
   if(target._signature===signature)return;
   target._signature=signature;target.replaceChildren();
