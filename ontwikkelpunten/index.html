@@ -248,6 +248,9 @@ header .heading{flex:1;min-width:0}
 .access-new label{flex:0 1 auto}
 .access-new input{width:112px;background:var(--bg)}
 #access-copy-value{width:100%;margin:12px 0}
+#list-tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:0 0 12px;scrollbar-width:thin}
+#list-tabs button{flex:none;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-bottom:2px solid transparent;border-radius:4px 4px 0 0;background:transparent;padding:7px 12px;color:var(--muted);font-size:13px}
+#list-tabs button[aria-current="page"]{border-bottom-color:var(--accent);color:var(--text);font-weight:600}
 </style>
 </head>
 <body>
@@ -261,7 +264,7 @@ header .heading{flex:1;min-width:0}
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
-<p class="build">v1.8.11 · 07-12-2026 13:18 CET</p>
+<p class="build">v1.8.12 · 07-12-2026 13:21 CET</p>
 </main>
 <main id="app" hidden>
 <header><div class="heading"><h1><button id="title-button" type="button" title="Lijsttitel wijzigen">Ontwikkelpunten</button><input id="title-input" aria-label="Lijsttitel" maxlength="120" autocomplete="off" hidden></h1></div>
@@ -269,6 +272,7 @@ header .heading{flex:1;min-width:0}
 <div id="menu-panel">
 <div class="menu-actions"><button id="my-lists-open" type="button">Mijn lijsten</button><button id="cards-toggle" type="button" aria-pressed="false">Kaartenweergave</button><button id="rotate-code" type="button" hidden>Permanente sleutel vervangen</button><button id="manage-team" type="button">Collega's beheren</button><button id="transfer" type="button">Importeren / exporteren</button><button id="logout" type="button">Lijst sluiten</button></div>
 </div></details></header>
+<nav id="list-tabs" aria-label="Mijn lijsten" hidden></nav>
 <section id="new-list-access" class="access-new" hidden><label for="new-list-code">Ga aan de slag met deze nieuwe lijst of plak hier de code van een bestaande:</label> <input id="new-list-code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></section>
 <div id="add-form-home"><form id="add-form">
 <input id="new-item" aria-label="Nieuw ontwikkelpunt" placeholder="Nieuw ontwikkelpunt…" maxlength="4000" required autocomplete="off">
@@ -304,7 +308,7 @@ header .heading{flex:1;min-width:0}
 <button id="new-list-footer" type="button">Nieuwe lijst openen</button>
 <p id="access-status" role="status" hidden></p>
 </section>
-<p class="build">v1.8.11 · 07-12-2026 13:18 CET</p>
+<p class="build">v1.8.12 · 07-12-2026 13:21 CET</p>
 </main>
 <dialog id="access-copy-dialog">
 <h2>Toegangscode kopiëren</h2><p class="muted" id="access-copy-hint"></p>
@@ -377,6 +381,7 @@ function setBusy(value){
   for(const control of el('filters').querySelectorAll('select'))control.disabled=value||!!drag||!!bulk;
   el('bulk-save').disabled=value||!writable();
   for(const field of list.querySelectorAll('.item-text'))field.readOnly=value||!writable()||!!bulk;
+  renderListTabs();
 }
 function validated(data){
   if(!data||!Number.isSafeInteger(data.revision)||data.revision<0||!Array.isArray(data.items)||!data.items.every(x=>x&&typeof x.id==='string'&&typeof x.text==='string')||new Set(data.items.map(x=>x.id)).size!==data.items.length)throw Error('Ongeldig antwoord van de server.');
@@ -474,13 +479,15 @@ function sessionRecord(){return tabRecord()??persistentRecord();}
 function savedLists(){
   try{const rows=JSON.parse(localStorage.getItem(SAVED)||'[]');return Array.isArray(rows)?rows.filter(r=>r&&validCode(r.code)&&typeof r.title==='string'):[];}catch{return [];}
 }
-function rememberList(code,title){
+function rememberList(code,title,count){
   if(!validCode(code))return;
   try{
     const rows=savedLists(),i=rows.findIndex(r=>r.code===code);
     const name=typeof title==='string'&&title.trim()?title:rows[i]?.title??TITLE_DEFAULT;
-    if(i>=0&&rows[i].title===name)return;
-    if(i>=0)rows[i]={code,title:name};else rows.push({code,title:name});
+    const n=Number.isSafeInteger(count)&&count>=0?count:rows[i]?.count;
+    if(i>=0&&rows[i].title===name&&rows[i].count===n)return;
+    const record={code,title:name,count:n};
+    if(i>=0)rows[i]=record;else rows.push(record);
     localStorage.setItem(SAVED,JSON.stringify(rows));
   }catch{}
 }
@@ -536,7 +543,7 @@ function showApp(data,pending=null,fresh=false){
   updateBulkView();showState(data);notice();
   if(pending)notice('Codewijziging nog niet bevestigd. Kies Permanente sleutel vervangen om deze af te ronden.');
   else if(!remembered)notice('Sessieopslag niet beschikbaar. Kopieer de permanente sleutel voordat je de pagina herlaadt.');
-  refreshMantleTitle();startPresence();
+  refreshMantleTitle();startPresence();refreshListTabs();
 }
 async function createList(){
   if(busy)return;
@@ -598,6 +605,7 @@ function lock(message='',keepSaved=false){
 function showState(data){
   const changed=!state||state.revision!==data.revision||state.apiVersion!==data.apiVersion||state.multiList!==data.multiList||state.rotateCode!==data.rotateCode||state.listTitle!==data.listTitle||state.title!==data.title;
   state=data;
+  if(token&&!preview)rememberList(token,savedLists().find(r=>r.code===token)?.title,data.items.length);
   if(data.items.length)dismissNewListIntro();
   renderTitle();
   if(changed){render();renderTeam();}
@@ -647,6 +655,42 @@ for(const id of ['other-list-code','new-list-code']){
   field.addEventListener('paste',e=>{e.preventDefault();const raw=e.clipboardData?.getData('text')??'';field.value='';switchList(raw);});
   field.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const raw=field.value;field.value='';switchList(raw);}});
 }
+function renderListTabs(){
+  const target=el('list-tabs');
+  const rows=savedLists().filter(r=>r.code===token||r.count>0);
+  if(token&&!rows.some(r=>r.code===token))rows.push({code:token,title:effectiveTitle()});
+  target.hidden=rows.length<2;
+  const signature=JSON.stringify(rows.map(r=>[r.code,r.code===token?effectiveTitle():r.title,r.code===token,busy||!!rotationPending]));
+  if(target._signature===signature)return;
+  target._signature=signature;target.replaceChildren();
+  for(const record of rows){
+    const button=document.createElement('button');button.type='button';
+    const current=record.code===token;
+    button.textContent=current?effectiveTitle():record.title;
+    button.title=button.textContent;
+    if(current)button.setAttribute('aria-current','page');
+    button.disabled=busy||!!rotationPending;
+    button.addEventListener('click',()=>{if(!current)switchList(record.code);});
+    target.append(button);
+  }
+}
+let tabsRefreshing=false;
+async function refreshListTabs(){
+  if(tabsRefreshing||!token||!state||document.hidden)return;
+  tabsRefreshing=true;
+  try{
+    for(const record of savedLists()){
+      if(record.code===token||!savedLists().some(r=>r.code===record.code))continue;
+      try{
+        const opened=await resolveInput(record.code);
+        if(!savedLists().some(r=>r.code===record.code)||record.code===token)continue;
+        rememberList(record.code,undefined,opened.data.items.length);
+      }catch(e){if(e.code===401&&record.code!==token)removeSavedList(record.code);}
+    }
+  }finally{tabsRefreshing=false;renderListTabs();}
+}
+window.addEventListener('storage',e=>{if(e.key===SAVED)renderListTabs();});
+setInterval(refreshListTabs,60000);
 function renderMyLists(){
   const target=el('my-lists-items');target.replaceChildren();
   const rows=savedLists();
@@ -768,6 +812,7 @@ function renderTitle(){
   el('access-list-title').textContent=title;
   if(token&&state&&(mantleTitle!==null||!savedLists().some(r=>r.code===token&&r.title!==TITLE_DEFAULT)))rememberList(token,title);
   if(!titleEditing)el('title-input').value=title;
+  renderListTabs();
 }
 function closeTitle(){
   titleEditing=false;titleBlocked=false;titleBaseline=null;
@@ -1088,7 +1133,7 @@ function render(){
     if(!matchesFilter(item))continue;
     const row=document.createElement('li');row.dataset.id=item.id;row.dataset.rank=String(index+1);row.classList.toggle('document-row',documentView);
     const handle=document.createElement('button');handle.type='button';handle.className='handle';handle.textContent='⠿';handle.title='Verslepen of pijltjestoetsen';handle.setAttribute('aria-label','Verplaats ontwikkelpunt');
-    const edit=document.createElement('textarea');edit.rows=1;edit.maxLength=4000;edit.className='item-text';edit.value=drafts.get(item.id)?.text??item.text;edit.title='Direct bewerken';edit.setAttribute('aria-label','Ontwikkelpunt bewerken');
+    const edit=document.createElement('textarea');edit.rows=1;edit.maxLength=4000;edit.className='item-text';edit.value=drafts.get(item.id)?.text??item.text;edit.title='Direct bewerken · ↑ / ↓ verplaatsen';edit.setAttribute('aria-label','Ontwikkelpunt bewerken');
     edit.readOnly=busy||!writable();
     edit.classList.toggle('pending',drafts.has(item.id));
     edit.addEventListener('focus',()=>{
@@ -1112,6 +1157,9 @@ function render(){
         e.preventDefault();drafts.delete(item.id);edit.value=state?.items.find(x=>x.id===item.id)?.text??item.text;
         edit.classList.remove('pending');editing=null;fit(edit);renderDrafts();edit.blur();
       }else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();edit.blur();}
+      else if(!e.isComposing&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&['ArrowUp','ArrowDown'].includes(e.key)){
+        e.preventDefault();moveEditingItem(e.key,row,edit);
+      }
     });
     const remove=document.createElement('button');remove.type='button';remove.className='remove';remove.textContent='×';remove.title='Verwijderen';remove.setAttribute('aria-label','Verwijder ontwikkelpunt');
     handle.addEventListener('pointerdown',e=>startDrag(e,row));
@@ -1230,6 +1278,57 @@ async function saveOrder(){
   await save(order);
   if(state){render();setBusy(false);}
 }
+function restoreItemFocus(id,start,end,direction){
+  const field=Array.from(list.children).find(row=>row.dataset.id===id)?.querySelector('.item-text');
+  if(!field)return;
+  field.focus({preventScroll:true});
+  field.setSelectionRange(Math.min(start,field.value.length),Math.min(end,field.value.length),direction);
+  field.scrollIntoView({block:'nearest'});
+}
+async function moveEditingItem(key,row,edit){
+  if(busy||drag||bulk||!writable()||editing?.field!==edit)return;
+  const neighbour=key==='ArrowUp'?row.previousElementSibling:row.nextElementSibling;
+  if(!neighbour)return;
+  const id=row.dataset.id,code=token,start=edit.selectionStart,end=edit.selectionEnd,direction=edit.selectionDirection;
+  const pending=drafts.get(id),current=state.items.find(x=>x.id===id);
+  if(!current)return;
+  const text=edit.value.trim();
+  if(pending&&(!text||pending.blocked||pending.base!==current.text)){
+    notice('Rond de tekstwijziging eerst af voordat je het punt verplaatst.');return;
+  }
+  if(key==='ArrowUp')list.insertBefore(row,neighbour);
+  else list.insertBefore(neighbour,row);
+  const items=orderedItems().map(x=>x.id===id&&pending?{...x,text}:x);
+  editing=null;
+  const result=await save(items);
+  if(token!==code||!state)return;
+  if(pending&&(result.ok||state.items.find(x=>x.id===id)?.text===text))drafts.delete(id);
+  else if(pending&&result.conflict)pending.blocked=true;
+  render();setBusy(false);restoreItemFocus(id,start,end,direction);
+}
+input.addEventListener('keydown',async e=>{
+  if(e.isComposing||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||!['ArrowUp','ArrowDown'].includes(e.key)||!input.value.trim())return;
+  e.preventDefault();
+  if(busy||drag||editing||bulk||!writable())return;
+  const visible=state.items.filter(x=>matchesFilter(x));
+  const neighbour=documentView?(e.key==='ArrowDown'?visible[0]:null):(e.key==='ArrowUp'?visible[visible.length-1]:null);
+  if(!neighbour)return;
+  const code=token,raw=input.value,text=raw.trim(),start=input.selectionStart,end=input.selectionEnd,direction=input.selectionDirection;
+  if(!addDraft||addDraft.text!==text)addDraft={id:crypto.randomUUID(),text};
+  const draft=addDraft;draft.assignees=filter!==null&&filter!==''?[filter]:[];
+  const items=[...state.items];
+  if(items.some(x=>x.id===draft.id)){input.value='';addDraft=null;restoreItemFocus(draft.id,start,end,direction);return;}
+  items.splice(items.findIndex(x=>x.id===neighbour.id)+(documentView?1:0),0,draft);
+  input.readOnly=true;
+  try{
+    const result=await save(items);
+    if(token!==code||!state)return;
+    if(result.ok||state.items.some(x=>x.id===draft.id)){
+      if(input.value===raw)input.value='';
+      addDraft=null;restoreItemFocus(draft.id,start,end,direction);
+    }
+  }finally{input.readOnly=false;}
+});
 function keyboardMove(e,row){
   if(busy||drag||editing||!writable()||!['ArrowUp','ArrowDown'].includes(e.key))return;
   e.preventDefault();
