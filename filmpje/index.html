@@ -387,8 +387,6 @@ body[data-layout="9"] #episodeControls{grid-row:2}
 body[data-layout="9"] #episodeStatus{grid-row:3}
 body[data-layout="9"] #titleInfo{grid-column:1;grid-row:4;margin-top:24px}
 body[data-layout="9"] #providerArea{grid-column:2;grid-row:4}
-body[data-layout="9"] #inline{grid-row:5}
-body[data-layout="9"] #screen{grid-row:6}
 body[data-layout="9"] #subtitleArea{grid-column:1/-1;grid-row:7}
 body[data-layout="9"] #detail>small{grid-row:8}
 }
@@ -514,8 +512,6 @@ body[data-layout="12"] #episodeControls{grid-row:2}
 body[data-layout="12"] #episodeStatus{grid-row:3}
 body[data-layout="12"] #titleInfo{grid-column:1;grid-row:4;margin-top:24px}
 body[data-layout="12"] #providerArea{grid-column:2;grid-row:4}
-body[data-layout="12"] #inline{grid-row:5}
-body[data-layout="12"] #screen{grid-row:6}
 body[data-layout="12"] #subtitleArea{grid-column:1/-1;grid-row:7}
 body[data-layout="12"] #detail>small{grid-row:8}
 }
@@ -636,8 +632,6 @@ body[data-layout="15"] #episodeControls{grid-row:2}
 body[data-layout="15"] #episodeStatus{grid-row:3}
 body[data-layout="15"] #titleInfo{grid-column:1;grid-row:4;margin-top:24px}
 body[data-layout="15"] #providerArea{grid-column:2;grid-row:4}
-body[data-layout="15"] #inline{grid-row:5}
-body[data-layout="15"] #screen{grid-row:6}
 body[data-layout="15"] #subtitleArea{grid-column:1/-1;grid-row:7}
 body[data-layout="15"] #detail>small{grid-row:8}
 }
@@ -762,8 +756,6 @@ body[data-layout="18"] #episodeControls{grid-row:2}
 body[data-layout="18"] #episodeStatus{grid-row:3}
 body[data-layout="18"] #titleInfo{grid-column:1;grid-row:4;margin-top:24px}
 body[data-layout="18"] #providerArea{grid-column:2;grid-row:4}
-body[data-layout="18"] #inline{grid-row:5}
-body[data-layout="18"] #screen{grid-row:6}
 body[data-layout="18"] #subtitleArea{grid-column:1/-1;grid-row:7}
 body[data-layout="18"] #detail>small{grid-row:8}
 }
@@ -852,8 +844,6 @@ body[data-layout="20"] #episodeControls{grid-row:2}
 body[data-layout="20"] #episodeStatus{grid-row:3}
 body[data-layout="20"] #titleInfo{grid-column:1;grid-row:4;margin-top:24px}
 body[data-layout="20"] #providerArea{grid-column:2;grid-row:4}
-body[data-layout="20"] #inline{grid-row:5}
-body[data-layout="20"] #screen{grid-row:6}
 body[data-layout="20"] #subtitleArea{grid-column:1/-1;grid-row:7}
 body[data-layout="20"] #detail>small{grid-row:8}
 }
@@ -953,6 +943,7 @@ body[data-layout] #providerList li{display:flex;align-items:stretch}
 body[data-layout] #providerList .providerSelect{flex:1 1 0;min-width:0;width:auto;margin-right:0}
 body[data-layout] #providerList .providerPlay{flex:0 0 48px;width:48px;min-width:48px;min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;margin-left:6px;font-size:20px;line-height:1;border:0;border-radius:0;background:transparent;box-shadow:none}
 
+#inlinePlayback{margin:0 0 8px}#inlinePlayback small{display:inline-block;margin:4px 0;font-size:12px}#inlinePlayback button{min-height:44px}
 #providerPlayStatus{font-size:14px;margin:6px 0;color:inherit}#providerPlayStatus:empty{display:none}
 
 #providerNetworkSummary{font-size:13px;opacity:.78;line-height:1.4;margin:0 0 10px}
@@ -3330,6 +3321,9 @@ html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme=
 <div id="providerArea">
 <h2 id="providerHeading">Players</h2>
 <div id="selectedPlayerSummary" style="display:flex;align-items:center;gap:12px;padding:10px 12px;margin:0 0 12px;background:rgba(128,128,128,.13);border-radius:8px"><div style="flex:1;min-width:0"><small style="display:block;opacity:.8">Geselecteerde player</small><strong id="selectedPlayerName" aria-live="polite"></strong></div><button id="selectedPlayerPlay" type="button" aria-label="Geselecteerde player afspelen" title="Afspelen" style="flex:0 0 auto;min-width:40px;padding:6px 10px">▶</button></div>
+<div id="inlinePlayback" hidden><button id="inline" type="button" aria-controls="screen" aria-expanded="false">Speel op deze pagina</button> <small id="inlinePlaybackNote"></small></div>
+<p id="providerPlayStatus" role="status" aria-live="polite"></p>
+<div id="screen" hidden></div>
 <p id="providerNetworkSummary"></p>
 <div id="providerAutoControl" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;font-size:13px"><button id="providerAutoChoose" type="button" style="min-height:36px;font-size:13px;padding:5px 9px">Automatisch kiezen</button><span id="providerAutoStatus" role="status" aria-live="polite"></span></div>
 <div id="providerPlatformControl" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;font-size:13px"><label for="providerPlatform">Platform:</label><select id="providerPlatform" style="font-size:13px;min-height:36px;padding:5px 9px"><option value="auto">Automatisch</option><option value="ps4">PlayStation 4</option><option value="ps5">PlayStation 5</option><option value="webos">LG webOS</option><option value="tizen">Samsung Tizen</option><option value="androidtv">Android / Google TV</option><option value="chromecast">Chromecast (casten)</option><option value="tv">Andere smart-tv</option><option value="xbox">Xbox</option><option value="android">Android</option><option value="ios">iOS / iPadOS</option><option value="windows">Windows</option><option value="mac">macOS</option><option value="linux">Linux</option><option value="chromeos">ChromeOS</option><option value="mobile">Andere mobiele browser</option><option value="other">Onbekend</option></select><span id="providerPlatformStatus" role="status"></span></div>
@@ -3350,10 +3344,8 @@ html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme=
 <ul id="providerList" aria-labelledby="providerHeading"></ul>
 <details id="providerAuditDetails"><summary id="providerAuditTitle">Onderzoeksdetails</summary><div id="providerAuditText"></div></details>
 <details id="providerCatalogueDetails"><summary>Hoe zijn de players onderzocht?</summary><div id="providerCatalogueText"></div></details>
-<p id="availabilityStatus" role="status" aria-live="polite"></p><p id="providerPlayStatus" role="status" aria-live="polite"></p>
+<p id="availabilityStatus" role="status" aria-live="polite"></p>
 </div>
-<button id="inline" type="button" hidden>Speel op deze pagina</button>
-<div id="screen"></div>
 <div id="subtitleArea">
 <label>Ondertiteling <select id="subtitlePreference">
 <option value="nl,en">Nederlands, anders Engels</option>
@@ -3395,7 +3387,7 @@ html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme=
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="63" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 63 · Laatst gewijzigd: <time datetime="2026-12-07T18:46:00+01:00">07-12-2026 18:46</time></p>
+<p id="versionTimestamp" data-revision="64" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 64 · Laatst gewijzigd: <time datetime="2026-12-08T11:32:39+01:00">08-12-2026 11:32</time></p>
 </div>
 <div id="syncPairBox" hidden>
  <div id="syncPairViewport">
@@ -4106,15 +4098,37 @@ function showPlayerLoading(tab,provider,title,episodeLabel,error){
  line('p',error?'Ga terug naar Filmpje en probeer opnieuw.':'Dit kan enkele seconden duren. De speler opent automatisch.','font-size:16px;color:#626262;margin:0');
  d.body.appendChild(panel);
 }
-function playAudited(provider,type,season,episode){
+// Only film routes that returned a stream playlist in the sandboxed Filmpje test.
+var inlinePlaybackAudit={"audit_atlantic":true,"audit_cinesrc":true,"audit_cinextream":true,"audit_cinezo":false,"audit_embed_api":false,"audit_embedheaven":true,"audit_embedwave":false,"audit_fmov":false,"audit_framextv":true,"audit_nxsha":false,"audit_nxsha_app":false,"audit_rivestream":false,"audit_smashy":true,"audit_vidlux":false,"audit_vidnest_pro":true,"audit_vidora":true,"audit_vidzee":false,"audit_vidzen":true,"audit_vumeto":false,"pk":true};
+function inlinePlaybackAvailable(key){return Object.prototype.hasOwnProperty.call(inlinePlaybackAudit,key);}
+function inlinePopupNote(key){
+ return inlinePlaybackAudit[key]===true?'Pop-up geblokkeerd bij de filmtest op 8 december. Reclame in de speler zelf niet gemeten.':'';
+}
+function syncInlinePlayback(){
+ var key=el('provider').value;
+ el('inlinePlayback').hidden=!providerTarget()||!inlinePlaybackAvailable(key);
+ text(el('inlinePlaybackNote'),el('inlinePlayback').hidden?'':inlinePopupNote(key)||(current.type==='series'?'Getest met een film, niet met een aflevering.':''));
+}
+function openInlinePlayer(url){
+ var frame=document.createElement('iframe'),screen=el('screen');
+ frame.id='player';frame.title='Videoplayer';frame.setAttribute('allowfullscreen','');
+ frame.setAttribute('allow','autoplay; fullscreen; encrypted-media; picture-in-picture');
+ frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
+ frame.src=url;
+ screen.appendChild(frame);screen.hidden=false;
+ text(el('inline'),'Sluit speler op deze pagina');
+ el('inline').setAttribute('aria-expanded','true');
+}
+function playAudited(provider,type,season,episode,inline){
  var p=auditedPlayers[provider],imdb=current.id,token;
  stop();token=playerResolveToken;
  function launch(id,tab){
   if(token!==playerResolveToken||!current||current.id!==imdb){if(tab){try{tab.close();}catch(e){}}return;}
   var url=auditedPlayerUrl(p,type,id,season,episode);
   if(!url){text(el('providerPlayStatus'),'Geen bruikbare player-URL.');if(tab){try{tab.close();}catch(e){}}return;}
-  lastPlayerUrl=url;el('inline').hidden=true;
-  if(tab){try{tab.location.replace(url);}catch(e){try{tab.close();}catch(ignore){}text(el('providerPlayStatus'),'Klik opnieuw op afspelen.');return;}}
+  lastPlayerUrl=url;
+  if(inline)openInlinePlayer(url);
+  else if(tab){try{tab.location.replace(url);}catch(e){try{tab.close();}catch(ignore){}text(el('providerPlayStatus'),'Klik opnieuw op afspelen.');return;}}
   else window.open(url,'_blank','noopener,noreferrer');
   text(el('providerPlayStatus'),'');record();
  }
@@ -4123,7 +4137,7 @@ function playAudited(provider,type,season,episode){
  if(known){launch(known,null);return;}
  text(el('providerPlayStatus'),'TMDB-ID ophalen voor '+p.name+'…');
  var tab=null;
- try{
+ if(!inline)try{
   tab=window.open('about:blank','_blank');
   if(tab){tab.opener=null;try{showPlayerLoading(tab,p.name,current.name,type==='tv'?' · S'+season+'E'+episode:'');}catch(e){try{tab.document.body.textContent='Speler openen… Het benodigde ID wordt opgezocht. De speler opent automatisch.';}catch(ignore){}}}
  }catch(e){if(tab){try{tab.close();}catch(ignore){}}tab=null;}
@@ -4132,7 +4146,7 @@ function playAudited(provider,type,season,episode){
   if(token!==playerResolveToken)return;
   pendingPlayerWindow=null;
   if(err){if(tab){try{showPlayerLoading(tab,p.name,current.name,type==='tv'?' · S'+season+'E'+episode:'',err);}catch(e){try{tab.close();}catch(ignore){}}}text(el('providerPlayStatus'),p.name+' · '+err);return;}
-  if(!tab){text(el('providerPlayStatus'),'TMDB-ID gevonden. Klik opnieuw op afspelen.');return;}
+  if(!tab&&!inline){text(el('providerPlayStatus'),'TMDB-ID gevonden. Klik opnieuw op afspelen.');return;}
   launch(id,tab);
  });
 }
@@ -4256,7 +4270,8 @@ function providerPlainSummary(key,type){
 }
 function refreshProviderPlainSummary(row,key,type){
  var info=providerPlainSummary(key,type);
- ['sub','ads','test','extra'].forEach(function(field){
+ info.inline=inlinePopupNote(key);
+ ['sub','ads','inline','test','extra'].forEach(function(field){
   var node=row.querySelector('[data-provider-info="'+field+'"]');if(!node)return;
   node.textContent=info[field];node.parentNode.hidden=!info[field];
  });
@@ -4264,7 +4279,8 @@ function refreshProviderPlainSummary(row,key,type){
 function updateProviderAuditDetails(){
  var key=el('provider').value,opt=el('provider').options[el('provider').selectedIndex];
  var name=opt?opt.textContent.split(' — ')[0]:key;
- var detail=measuredDetails(key),old=providerAuditNotes[key];
+ var detail=measuredDetails(key),old=providerAuditNotes[key],popupNote=inlinePopupNote(key);
+ if(popupNote)detail+='\n\nOp deze pagina: '+popupNote;
  var stats=providerFeedbackStats(key,providerTarget());
  detail+='\nEigen beoordelingen: '+stats.good+' goed, '+stats.bad+' slecht.';
  if(old)detail+='\n\nEerdere documentatie-audit (niet noodzakelijk opnieuw bevestigd):\n'+old.detail;
@@ -4986,7 +5002,7 @@ function renderProviderList(){
   label.className='providerLabel';
   var providerText=opt.textContent,separator=providerText.indexOf(' — ');
   var providerName=document.createElement('span');providerName.className='providerName';providerName.textContent=separator<0?providerText:providerText.slice(0,separator);label.appendChild(providerName);
-  var fields=[['sub','Ondertiteling'],['ads','Reclame'],['test','Testprobleem'],['extra','']];
+  var fields=[['sub','Ondertiteling'],['ads','Reclame'],['inline','Op deze pagina'],['test','Testprobleem'],['extra','']];
   fields.forEach(function(field){
    var line=document.createElement('span'),value=document.createElement('span');
    line.className='providerPlainLine';
@@ -5014,6 +5030,7 @@ function renderProviderList(){
   notes.className='providerRowNotes';notesHeading.textContent='Meer informatie'
   var fullNotes=measuredDetails(opt.value),old=providerAuditNotes[opt.value];
   if(separator>=0)fullNotes+='\n\nOorspronkelijke korte notitie:\n'+providerText.slice(separator+3);
+  var popupNote=inlinePopupNote(opt.value);if(popupNote)fullNotes+='\n\nOp deze pagina: '+popupNote;
   if(old)fullNotes+='\n\nEerdere documentatie (niet opnieuw bevestigd):\n'+old.detail;
   notesBody.textContent=fullNotes;
   notes.appendChild(notesHeading);notes.appendChild(notesBody);li.appendChild(makeProviderUserNotes(opt.value,shortName));li.appendChild(notes);
@@ -5025,7 +5042,7 @@ function renderProviderList(){
 }
 function syncProviderList(selectionOnly){
  var buttons=el('providerList').querySelectorAll('button[data-provider]'),value=el('provider').value;
- text(el('selectedPlayerName'),providerSelectionName(value)||'—');
+ text(el('selectedPlayerName'),providerSelectionName(value)||'—');syncInlinePlayback();
  el('selectedPlayerPlay').disabled=!value;
  el('selectedPlayerPlay').onclick=function(){if(current&&!el('play').disabled)el('play').onclick();};
  for(var i=0;i<buttons.length;i++){
@@ -5202,8 +5219,8 @@ function stop(){
  playerResolveToken++;
  if(pendingPlayerWindow){try{pendingPlayerWindow.close();}catch(e){}pendingPlayerWindow=null;}
  text(el('providerPlayStatus'),'');
- empty(el('screen'));
- el('inline').hidden=true;
+ empty(el('screen'));el('screen').hidden=true;
+ text(el('inline'),'Speel op deze pagina');el('inline').setAttribute('aria-expanded','false');
  lastPlayerUrl='';
 }
 function option(select,value,label){
@@ -5373,6 +5390,7 @@ function syncResultsNav(){
  }
 }
 function syncDetailNav(){
+ syncInlinePlayback();
  if(!current)return;
  var target=current.type==='series'&&el('season').value&&el('episode').value?
   {season:Number(el('season').value),episode:Number(el('episode').value)}:null;
@@ -5999,14 +6017,15 @@ function showHome(push){
  window.scrollTo(0,0);
  if(push&&!wasHome)writeNav('home');
 }
-el('play').onclick=function(){
+function startPlayback(inline){
  if(!current||el('play').disabled)return;
  lockProviderSelection('afspeelverzoek');
  var provider=el('provider').value;
+ if(inline&&!inlinePlaybackAvailable(provider))return;
  var type=current.type==='movie'?'movie':'tv';
  var season=el('season').value, episode=el('episode').value;
  if(type==='tv'&&(!season||!episode))return;
- if(auditedPlayers[provider]){playAudited(provider,type,season,episode);return;}
+ if(auditedPlayers[provider]){playAudited(provider,type,season,episode,inline);return;}
  var bases={pk:'https://embed.vidsrc.pk/',sh:'https://vidsrc.sh/embed/',auto:'https://player.autoembed.app/embed/',binge:'https://bingeapi.st/embed/',viduki:'https://www.viduki.net/1/',vidfast:'https://vidfast.vc/',apiplayer:'https://apiplayer.ru/embed/'};
  var url;
  if(provider==='primesrc'){
@@ -6024,20 +6043,15 @@ el('play').onclick=function(){
  if(subs)url+=(url.indexOf('?')<0?'?':'&')+subs;
  stop();
  lastPlayerUrl=url;
- el('inline').hidden=provider==='sh';
+ if(inline)openInlinePlayer(url);
+ else window.open(url,'_blank','noopener,noreferrer');
  record();
- window.open(url,'_blank','noopener,noreferrer');
-};
+}
+el('play').onclick=function(){startPlayback(false);};
 el('inline').onclick=function(){
- if(el('provider').value==='sh'||el('inline').hidden)return;
- var url=lastPlayerUrl;if(!url)return;
- empty(el('screen'));
- var frame=document.createElement('iframe');
- frame.id='player';frame.title='Videoplayer';frame.setAttribute('allowfullscreen','');
- frame.setAttribute('allow','autoplay; fullscreen; encrypted-media; picture-in-picture');
- frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
- frame.src=url;
- el('screen').appendChild(frame);
+ if(el('inlinePlayback').hidden)return;
+ if(!el('screen').hidden){stop();return;}
+ startPlayback(true);
 };
 var layoutNames=["Lijnen","Compact","Minimal","Bioscoopaffiche","Nordic","Retro 95","Papieren gids","Material","Galerie","Teletext","Koraal","Klassiek tijdschrift","Kiosk","Notitieboek","Metro","Web 2000","Zen","Bento","Zonneschijn","Programmagids"],layoutIndex=2;
 try{
