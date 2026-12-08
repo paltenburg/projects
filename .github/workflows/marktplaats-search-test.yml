@@ -1,0 +1,13 @@
+name: Marktplaats candidate search test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run limited candidate search
+        run: python3 iphone/tools/marktplaats_search.py --pages 2
