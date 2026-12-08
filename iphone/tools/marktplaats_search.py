@@ -20,7 +20,7 @@ MODEL = re.compile(r"\biphone\s*(air|(?:1[5-9]|[2-9]\d)(?:\s*(?:pro\s*max|pro|pl
 STORAGE = re.compile(r"\b(128|256|512|1024|2048)\s*gb\b|\b([12])\s*tb\b", re.I)
 
 def models(value):
-    return {" ".join(m.group(1).lower().split()).replace("promax", "pro max") for m in MODEL.finditer(value or "")}
+    return {re.sub(r"^(\d+)(?=pro|plus|air)", r"\1 ", " ".join(m.group(1).lower().split())).replace("promax", "pro max") for m in MODEL.finditer(value or "")}
 
 def storage(value):
     return {int(m.group(1)) if m.group(1) else int(m.group(2))*1024
@@ -53,7 +53,7 @@ def candidate(row):
         flags.append("description_mentions_other_model_or_storage")
     if re.search(r"\b(?:defect|onderdelen|mankementen|kapot|werkt niet)\b", title, re.I) or "niet werkend" in vals("condition").lower():
         return None, "apparent_defect"
-    if re.search(r"\b(?:hoesje voor|case voor|screenprotector|dummy|doos zonder)\b", title, re.I):
+    if re.search(r"\b(?:hoesje voor|case voor|screenprotector|dummy|doos zonder|gezocht|inkoop|te koop gevraagd|abonnement)\b", title, re.I):
         return None, "apparent_accessory"
     url = urllib.parse.urljoin(BASE, row.get("vipUrl") or "")
     item_id = row.get("itemId") or ""
@@ -91,6 +91,7 @@ def main():
     parser.add_argument("--max-requests", type=int, default=100, choices=range(1, 201))
     parser.add_argument("--history", type=Path, help="Private JSON price history")
     parser.add_argument("--report", type=Path, help="Private HTML report")
+    parser.add_argument("--broad-pages", type=int, default=5, choices=range(1, 21))
     parser.add_argument("--full", action="store_true", help="Follow reported pagination up to --pages per query; include broad model searches for ads without storage in title")
     parser.add_argument("--output", type=Path, help="Local private candidate JSON; omit for aggregate diagnostics only")
     args = parser.parse_args()
@@ -106,7 +107,7 @@ def main():
     queries = QUERIES + GENERATIONS if args.full else QUERIES
     for query in queries:
         previous = set()
-        for page in range(args.pages):
+        for page in range(min(args.pages, args.broad_pages) if query in GENERATIONS else args.pages):
             if requests >= args.max_requests:
                 incomplete.append(query)
                 break
@@ -169,6 +170,7 @@ def main():
     if args.report:
         render_report(args.report, ordered, now, incomplete)
     if args.history:
+        history = dict(sorted(history.items(), key=lambda item: item[1]["last_seen"], reverse=True)[:100])
         atomic_write(args.history, json.dumps(history, indent=2, ensure_ascii=False))
 
 def atomic_write(path, content):
