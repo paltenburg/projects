@@ -1,17 +1,23 @@
-name: Marktplaats private daily search
+name: Marktplaats daily search and website update
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/marktplaats-daily.yml
   schedule:
     - cron: '0 8 * * *'
 permissions:
   contents: read
 concurrency:
-  group: marktplaats-private-daily
+  group: iphone-inventory
   cancel-in-progress: false
 jobs:
   report:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pages: write
     env:
       REPORT_PASSWORD: ${{ secrets.MARKTPLAATS_REPORT_PASSWORD }}
     steps:
@@ -30,6 +36,9 @@ jobs:
           fi
       - uses: actions/checkout@v6
         if: steps.optin.outputs.enabled == 'true'
+      - name: Validate search and sync locally
+        if: steps.optin.outputs.enabled == 'true'
+        run: python3 -m unittest discover -s iphone/tools -p 'test_*.py'
       - uses: actions/cache/restore@v5
         if: steps.optin.outputs.enabled == 'true'
         with:
@@ -49,10 +58,31 @@ jobs:
             7z x -p"$REPORT_PASSWORD" -o"$private" .mp-cache/history.7z >/dev/null
           fi
           python3 iphone/tools/marktplaats_search.py --pages 25 --broad-pages 5 --max-requests 100 --full --history "$private/history.json" --output "$private/report/candidates.json" --report "$private/report/overzicht.html"
+          python3 iphone/tools/sync_listings.py "$private/report/candidates.json"
           (cd "$private/report"; 7z a -t7z -mhe=on -p"$REPORT_PASSWORD" "$GITHUB_WORKSPACE/marktplaats-report.7z" overzicht.html candidates.json >/dev/null)
           rm -f .mp-cache/history.7z
           (cd "$private"; 7z a -t7z -mhe=on -p"$REPORT_PASSWORD" "$GITHUB_WORKSPACE/.mp-cache/history.7z" history.json >/dev/null)
           7z t -p"$REPORT_PASSWORD" marktplaats-report.7z >/dev/null
+      - name: Recheck existing and newly added listing links
+        if: steps.optin.outputs.enabled == 'true'
+        run: python3 iphone/tools/recheck_listings.py --apply --limit 250
+      - name: Publish changes to existing iPhone page
+        if: steps.optin.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- iphone/index.html; then
+            echo "No data changes; no commit"
+          else
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add iphone/index.html
+            git commit -m 'Synchronize iPhone candidate index and availability'
+            git push origin HEAD:main
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          fi
       - uses: actions/upload-artifact@v6
         if: steps.optin.outputs.enabled == 'true'
         with:
