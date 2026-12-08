@@ -81,9 +81,16 @@ jobs:
           else
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            temp="$(mktemp -d)"
+            trap 'rm -rf "$temp"' EXIT
+            git show HEAD:iphone/index.html > "$temp/base.html"
+            cp iphone/index.html "$temp/generated.html"
+            git restore -- iphone/index.html
+            git fetch origin main
+            git merge --ff-only origin/main
+            python3 iphone/tools/publish_inventory.py "$temp/base.html" "$temp/generated.html" iphone/index.html
             git add iphone/index.html
             git commit -m 'Synchronize iPhone candidate index and availability'
-            git pull --rebase origin main
             git push origin HEAD:main
             gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
           fi
