@@ -78,6 +78,7 @@ def merge(source, candidates, distances=None, now=None):
         if not re.fullmatch(r"iPhone (?:air|(?:1[5-9]|[2-9]\d)(?:\s*(?:pro max|pro|plus|e|air))?)",model,re.I):
             continue
         model = "iPhone " + re.sub(r"\b(pro|max|plus|air)\b",lambda m:m[0].capitalize(),model[7:],flags=re.I)
+        model = re.sub(r"(\d+)\s+e$",r"\1e",model,flags=re.I)
         price = cents/100
         delivery = c.get("delivery") or ""
         pickup = "ophalen" in delivery.lower()
@@ -105,11 +106,15 @@ def merge(source, candidates, distances=None, now=None):
         # Keep manually verified fields, unless the search provides concrete changed values.
         # If a removed ad appears again in search, require individual recheck before reviving it.
         old["price"]=price
-        if old.get("pickup") or pickup:
-            old["pickup"]=True
+        if delivery:
+            old["delivery"]=delivery
+            old["pickup"]=pickup
+        if old.get("pickup"):
             old["total"]=price
         else:
             old["total"]=round(price+(old.get("shipping") or 0),2)
+        if old.get("status") in {"niet_beschikbaar","gereserveerd"}:
+            old["searchHitAgain"]=True
         if c.get("battery"):
             old["battery"]=c["battery"]
         if route:
