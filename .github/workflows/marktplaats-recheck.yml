@@ -1,8 +1,6 @@
 name: Marktplaats existing listing recheck
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '15 8 * * *'
   push:
     paths:
       - iphone/tools/recheck_listings.py
@@ -10,14 +8,15 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: marktplaats-recheck
+  group: iphone-inventory
   cancel-in-progress: false
 jobs:
   recheck:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     permissions:
       contents: write
+      pages: write
     steps:
       - uses: actions/checkout@v6
       - name: Validate update logic offline
@@ -55,3 +54,6 @@ jobs:
           git add iphone/index.html
           git commit -m "Update existing iPhone listing availability"
           git push
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+        env:
+          GH_TOKEN: ${{ github.token }}
