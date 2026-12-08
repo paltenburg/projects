@@ -1,0 +1,22 @@
+name: Marktplaats existing listing recheck
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - iphone/tools/recheck_listings.py
+      - .github/workflows/marktplaats-recheck.yml
+permissions:
+  contents: read
+concurrency:
+  group: marktplaats-recheck
+  cancel-in-progress: false
+jobs:
+  recheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check existing links and report evidence
+        run: python3 iphone/tools/recheck_listings.py
