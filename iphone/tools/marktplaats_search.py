@@ -11,7 +11,9 @@ import urllib.request
 from pathlib import Path
 
 BASE = "https://www.marktplaats.nl"
-QUERIES = ["iphone 15", "iphone 16", "iphone 17", "iphone 18", "iphone air"]
+GENERATIONS = ["iphone 15", "iphone 16", "iphone 17", "iphone 18", "iphone air"]
+CAPACITIES = ["256gb", "512gb", "1tb", "2tb"]
+QUERIES = [f"{generation} {capacity}" for generation in GENERATIONS for capacity in CAPACITIES]
 MODEL = re.compile(r"\biphone\s*(air|(?:1[5-9]|[2-9]\d)(?:\s*(?:pro\s*max|pro|plus|e|air))?)\b", re.I)
 STORAGE = re.compile(r"\b(128|256|512|1024|2048)\s*gb\b|\b([12])\s*tb\b", re.I)
 
@@ -83,14 +85,16 @@ def search(query, offset, limit):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pages", type=int, default=2, choices=range(1, 12))
+    parser.add_argument("--pages", type=int, default=2, choices=range(1, 201))
+    parser.add_argument("--full", action="store_true", help="Follow reported pagination up to --pages per query; include broad model searches for ads without storage in title")
     parser.add_argument("--output", type=Path, help="Local private candidate JSON; omit for aggregate diagnostics only")
     args = parser.parse_args()
     known = existing()
     seen, matches = set(), {}
     rejected = collections.Counter()
     limit = 30
-    for query in QUERIES:
+    queries = QUERIES + GENERATIONS if args.full else QUERIES
+    for query in queries:
         previous = set()
         for page in range(args.pages):
             if seen:
@@ -123,13 +127,16 @@ def main():
                 else:
                     result["change"] = "new_candidate"
                 matches[ident] = result
-            if not rows:
+            max_pages = data.get("maxAllowedPageNumber")
+            if not rows or (type(max_pages) is int and page + 1 >= max_pages):
                 break
+        else:
+            print("Page budget reached for:", query, flush=True)
     print("Unique scanned:", len(seen))
     print("Rejection counts:", dict(rejected))
     print("Candidate counts:", dict(collections.Counter(r["change"] for r in matches.values())))
     print("Candidates by model:", dict(collections.Counter(r["model"] for r in matches.values())))
-    print("Partial search only; no verified offers, no inferred sold status, no website writes.")
+    print("Coverage not guaranteed; no verified offers, no inferred sold status, no website writes.")
     if args.output:
         args.output.write_text(json.dumps(sorted(matches.values(), key=lambda r:r["price_cents"]), indent=2, ensure_ascii=False), encoding="utf-8")
 
