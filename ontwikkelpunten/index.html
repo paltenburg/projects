@@ -299,14 +299,14 @@ li.document-row .item-actions .remove{opacity:.55}
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
-<p class="build">v1.8.26 · 08-12-2026 11:40 CET</p>
+<p class="build">v1.8.27 · 08-12-2026</p>
 </main>
 <nav id="list-tabs" aria-label="Mijn lijsten" hidden></nav>
 <main id="app" class="no-colleagues" hidden>
 <header><div class="heading"><h1><button id="title-button" type="button" title="Lijsttitel wijzigen">Ontwikkelpunten</button><input id="title-input" aria-label="Lijsttitel" maxlength="120" autocomplete="off" hidden></h1></div>
 <details id="list-menu"><summary title="Lijstopties" aria-label="Lijstopties">⋯</summary>
 <div id="menu-panel">
-<div class="menu-actions"><button id="my-lists-open" type="button">Mijn lijsten</button><button id="cards-toggle" type="button" aria-pressed="false">Kaartenweergave</button><button id="rotate-code" type="button" hidden>Permanente sleutel vervangen</button><button id="manage-team" type="button">Collega's beheren</button><button id="history-open" type="button">Wijzigingsgeschiedenis</button><button id="logout" type="button">Lijst sluiten</button></div>
+<div class="menu-actions"><button id="my-lists-open" type="button">Mijn lijsten</button><button id="cards-toggle" type="button" aria-pressed="false">Kaartenweergave</button><button id="rotate-code" type="button" hidden>Permanente sleutel vervangen</button><button id="manage-team" type="button">Collega's beheren</button><button id="undo-menu" type="button" hidden>Verwijdering ongedaan maken</button><button id="history-open" type="button">Wijzigingsgeschiedenis</button><button id="logout" type="button">Lijst sluiten</button></div>
 </div></details></header>
 <section id="new-list-access" class="access-new" hidden><label for="new-list-code">Ga aan de slag met deze nieuwe lijst of plak hier de code van een bestaande:</label> <input id="new-list-code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="qr-scan-intro" class="qr-control" type="button" title="QR-code scannen" aria-label="QR-code scannen"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 2H2v5m15-5h5v5M2 17v5h5m10 0h5v-5"/><path d="M6 6h4v4H6zm8 0h4v4h-4zM6 14h4v4H6z"/><path stroke-linecap="square" d="M14 14h2v2m2-2v4h-4v-1"/></svg><span>Scan</span></button></section>
 <div id="add-form-home"><form id="add-form">
@@ -344,7 +344,7 @@ li.document-row .item-actions .remove{opacity:.55}
 <button id="new-list-footer" type="button">Nieuwe lijst openen</button>
 <p id="access-status" role="status" hidden></p>
 </section>
-<p class="build">v1.8.26 · 08-12-2026 11:40 CET</p>
+<p class="build">v1.8.27 · 08-12-2026</p>
 </main>
 <dialog id="qr-show-dialog"><h2>QR-code van deze lijst</h2><p id="qr-list-name"></p><div id="qr-image"></div><p class="muted">Open deze site op je telefoon en scan de code. Iedereen met deze QR-code heeft toegang tot de lijst.</p><div class="actions"><button id="qr-show-close" type="button">Sluiten</button></div></dialog>
 <dialog id="qr-scan-dialog"><h2>QR-code scannen</h2><p class="muted">Richt de camera op de QR-code van de andere lijst.</p><video id="qr-video" playsinline muted></video><p id="qr-scan-status" role="status" aria-live="polite"></p><div class="actions"><button id="qr-scan-close" type="button">Sluiten</button></div></dialog>
@@ -379,6 +379,7 @@ const list=el('items'), input=el('new-item');
 let token=null,state=null,busy=false,drag=null,editing=null,addDraft=null,filter=null;
 const drafts=new Map();
 const deletedTasks=[];
+let undoToastDismissed=false;
 let documentView=true;
 let bulk=null,openAssignment=null,preview=null,pendingCreateCode=null;
 let polling=false,pollFailures=0,operationEpoch=0,titleEditing=false,titleBlocked=false;
@@ -410,7 +411,7 @@ function setBusy(value){
   el('exit-preview').disabled=value;
   el('title-button').disabled=value||!!bulk||!!rotationPending;
   el('title-input').readOnly=value;
-  el('undo-delete').disabled=value||!writable()||!!bulk;
+  for(const id of ['undo-delete','undo-menu'])el(id).disabled=value||!writable()||!!bulk;
   el('undo-dismiss').disabled=value;
   for(const button of document.querySelectorAll('#team-list button,.assignment input,.handle,.remove,.settle,.reopen,#draft-recovery button'))button.disabled=value||!writable()||!!bulk;
   for(const control of el('filters').querySelectorAll('select'))control.disabled=value||!!drag||!!bulk;
@@ -1374,12 +1375,38 @@ function fit(field){
   field.style.height=Math.max(36,field.scrollHeight)+'px';
 }
 function renderDeleteHistory(){
-  el('undo-toast').hidden=deletedTasks.length===0;
-  const message=deletedTasks.length===1?'Punt verwijderd.':deletedTasks.length+' punten verwijderd.';
+  const last=deletedTasks[deletedTasks.length-1];
+  el('undo-toast').hidden=!last||undoToastDismissed||!!bulk;
+  el('undo-menu').hidden=!last;
+  const message=last?.bulk?'Tekstwijziging met verwijderingen opgeslagen.':deletedTasks.length===1?'Punt verwijderd.':'Verwijderingen ongedaan maken.';
   if(el('undo-message').textContent!==message)el('undo-message').textContent=message;
-  el('undo-delete').disabled=busy||!writable()||!!bulk;
+  el('undo-menu').textContent=last?.bulk?'Tekstwijziging ongedaan maken':'Verwijdering ongedaan maken';
+  for(const id of ['undo-delete','undo-menu'])el(id).disabled=busy||!writable()||!!bulk;
 }
-function clearDeleteHistory(){deletedTasks.length=0;renderDeleteHistory();}
+function clearDeleteHistory(){deletedTasks.length=0;undoToastDismissed=false;renderDeleteHistory();}
+function pushDeleteHistory(...entries){
+  if(!entries.length)return;
+  deletedTasks.push(...entries);undoToastDismissed=false;renderDeleteHistory();
+}
+function deletionEntry(items,index,discardDraft=false){
+  const item=items[index];
+  return {item:{...item,assignees:[...assignees(item)]},index,previousId:items[index-1]?.id,nextId:items[index+1]?.id,draft:discardDraft?undefined:drafts.get(item.id),token,preview:!!preview};
+}
+function itemSnapshot(items){
+  return items.map(x=>({id:x.id,text:x.text,settled:!!x.settled,assignees:[...assignees(x)].sort()}));
+}
+function sameItems(a,b){return JSON.stringify(itemSnapshot(a))===JSON.stringify(itemSnapshot(b));}
+function rememberBulkDeletions(before,after){
+  const surviving=new Set(after.map(x=>x.id)),removed=before.flatMap((x,i)=>surviving.has(x.id)?[]:[i]);
+  if(!removed.length)return;
+  const existing=new Set(before.map(x=>x.id));
+  // An edited block can have a new ID: do not restore the old block as a duplicate.
+  if(after.some(x=>!existing.has(x.id))){
+    pushDeleteHistory({bulk:true,before:itemSnapshot(before),after:itemSnapshot(after),token,preview:!!preview});
+  }else{
+    pushDeleteHistory(...removed.map(i=>deletionEntry(before,i,true)));
+  }
+}
 function restoreDeletedItem(items,entry,colleagues){
   // Never replace another person's changes. Restore between surviving neighbours.
   if(items.some(x=>x.id===entry.item.id))return items;
@@ -1394,20 +1421,34 @@ async function deleteTask(id,discardDraft=false){
   if(busy||drag||editing||titleEditing||bulk||!writable())return false;
   const index=state.items.findIndex(x=>x.id===id);
   if(index<0)return false;
-  const item=state.items[index];
-  const entry={item:{...item,assignees:[...assignees(item)]},index,previousId:state.items[index-1]?.id,nextId:state.items[index+1]?.id,draft:discardDraft?undefined:drafts.get(id),token,preview:!!preview};
+  const entry=deletionEntry(state.items,index,discardDraft);
   const result=await save(state.items.filter(x=>x.id!==id));
   if(!result.ok||!state||token!==entry.token)return false;
   entry.preview=!!preview;
   drafts.delete(id);renderDrafts();
-  deletedTasks.push(entry);
-  renderDeleteHistory();
+  pushDeleteHistory(entry);
   return true;
 }
 async function undoDelete(){
-  if(busy||drag||editing||titleEditing||bulk||!writable()||!deletedTasks.length)return;
+  if(busy||drag||titleEditing||bulk||!writable()||!deletedTasks.length)return;
+  if(editing){
+    const code=token,{id,field}=editing;editing=null;field.blur();
+    if(drafts.has(id))await commitDraft(id);
+    if(token!==code||!state||drafts.has(id)||busy||!deletedTasks.length)return;
+  }
   const entry=deletedTasks[deletedTasks.length-1];
   if(entry.token!==token||entry.preview!==!!preview){clearDeleteHistory();return;}
+  if(entry.bulk){
+    if(!sameItems(state.items,entry.after)){
+      notice('De lijst is sinds deze tekstwijziging veranderd. Automatisch herstellen kan andere wijzigingen overschrijven. Bekijk de wijzigingsgeschiedenis.');
+      return;
+    }
+    const people=new Set(state.colleagues.map(p=>p.id));
+    const restored=entry.before.map(x=>({...x,assignees:assignees(x).filter(id=>people.has(id))}));
+    const result=await save(restored,state.colleagues,state.title,'restore');
+    if(!result.ok||!state||token!==entry.token)return;
+    deletedTasks.pop();renderDeleteHistory();notice('Tekstwijziging hersteld.','ok');return;
+  }
   if(state.items.some(x=>x.id===entry.item.id)){
     deletedTasks.pop();renderDeleteHistory();notice('Dit punt staat al in de lijst.','ok');return;
   }
@@ -1418,8 +1459,11 @@ async function undoDelete(){
   renderDeleteHistory();
   notice('Punt hersteld.','ok');
 }
-el('undo-delete').addEventListener('click',undoDelete);
-el('undo-dismiss').addEventListener('click',()=>{if(!busy)clearDeleteHistory();});
+for(const id of ['undo-delete','undo-menu']){
+  el(id).addEventListener('pointerdown',e=>{if(editing)e.preventDefault();});
+  el(id).addEventListener('click',undoDelete);
+}
+el('undo-dismiss').addEventListener('click',()=>{if(!busy){undoToastDismissed=true;renderDeleteHistory();}});
 function render(){
   list.replaceChildren();
   if(!state)return;
@@ -1960,9 +2004,10 @@ async function finishBulk(force=false){
   }catch(e){el('bulk-error').textContent=e.message;return;}
   if(force&&!confirm('De actuele gezamenlijke lijst vervangen door jouw tekst? Wijzigingen van collega’s die daarin ontbreken gaan verloren.'))return;
   if(!force&&!items.some(x=>!x.settled)&&state.items.some(x=>!x.settled)&&!confirm('Alle actieve ontwikkelpunten verwijderen?'))return;
+  const before=itemSnapshot(state.items),code=token;
   const result=await save(items);
-  if(!bulk)return;
-  if(result.ok){closeBulk();return;}
+  if(!bulk||!state||token!==code)return;
+  if(result.ok){rememberBulkDeletions(before,state.items);closeBulk();return;}
   if(result.cancelled){el('bulk-error').textContent='Niet opgeslagen. Verwijder extra toewijzingen of kies de tijdelijke testmodus.';return;}
   if(result.conflict){showBulkConflict();return;}
   el('bulk-error').textContent='Opslaan niet bevestigd. Jouw tekst blijft behouden. Probeer opnieuw.';
