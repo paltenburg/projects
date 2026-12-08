@@ -1,0 +1,68 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+import marktplaats_search as mp
+
+def example():
+    return {
+        "itemId": "m1234567890", "title": "iPhone 15 Pro 256GB",
+        "description": "Good condition", "categoryId": 1953, "reserved": False,
+        "priceInfo": {"priceType": "FIXED", "priceCents": 45000},
+        "extendedAttributes": [{"key":"storage","value":"256 GB"},
+                               {"key":"type","value":"iPhone 15 Pro"}],
+        "location": {"cityName": "Testplaats"},
+        "vipUrl": "/v/telecommunicatie/mobiele-telefoons-apple-iphone/m1234567890-test"
+    }
+
+class Tests(unittest.TestCase):
+    def test_candidate(self):
+        r, reason = mp.candidate(example())
+        self.assertIsNone(reason)
+        self.assertEqual(r["gb"], 256)
+        self.assertEqual(r["price_cents"], 45000)
+        self.assertEqual(r["status"], "candidate_unverified")
+
+    def test_exclusions(self):
+        variants = [
+            {"reserved": True},
+            {"priceInfo": {"priceType":"FIXED","priceCents":60000}},
+            {"priceInfo": {"priceType":"MIN_BID","priceCents":30000}},
+            {"title":"iPhone 15 Pro 512GB"},
+            {"title":"Gezocht iPhone 15 Pro 256GB"},
+            {"title":"Defect iPhone 15 Pro 256GB"},
+            {"vipUrl":"https://example.com/v/m1234567890"},
+        ]
+        for change in variants:
+            with self.subTest(change=change):
+                row = example()
+                row.update(change)
+                self.assertIsNone(mp.candidate(row)[0])
+
+    def test_normalization(self):
+        self.assertEqual(mp.models("iPhone 15ProMax"), {"15 pro max"})
+        self.assertEqual(mp.models("iPhone 16e"), {"16e"})
+        self.assertEqual(mp.storage("1 TB"), {1024})
+
+    def test_report_and_history(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            args = ["search", "--pages","1","--max-requests","1",
+                    "--history",str(root/"history.json"),"--output",str(root/"candidates.json"),
+                    "--report",str(root/"overzicht.html")]
+            with patch.object(mp, "QUERIES", ["iphone 15 256gb"]), patch.object(mp, "existing",return_value={}), patch.object(mp, "search", return_value={"listings":[example()],"totalResultCount":1,"maxAllowedPageNumber":1}), patch("sys.argv",args):
+                mp.main()
+            first = json.loads((root/"candidates.json").read_text())
+            self.assertEqual(first["candidates"][0]["change"], "new_candidate")
+            self.assertIn("Ongeverifieerd", (root/"overzicht.html").read_text())
+            second = example()
+            second["priceInfo"]["priceCents"] = 42500
+            with patch.object(mp, "QUERIES", ["iphone 15 256gb"]), patch.object(mp, "existing",return_value={}), patch.object(mp, "search", return_value={"listings":[second],"totalResultCount":1,"maxAllowedPageNumber":1}), patch("sys.argv",args):
+                mp.main()
+            saved = json.loads((root/"candidates.json").read_text())
+            self.assertEqual(saved["candidates"][0]["change"], "price_drop")
+            self.assertEqual(saved["candidates"][0]["previous_price_cents"], 45000)
+
+if __name__ == "__main__":
+    unittest.main()
