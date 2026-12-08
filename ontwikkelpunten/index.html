@@ -299,7 +299,7 @@ li.document-row .item-actions .remove{opacity:.55}
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
-<p class="build">v1.8.25 · 08-12-2026 10:37 CET</p>
+<p class="build">v1.8.26 · 08-12-2026 11:40 CET</p>
 </main>
 <nav id="list-tabs" aria-label="Mijn lijsten" hidden></nav>
 <main id="app" class="no-colleagues" hidden>
@@ -337,14 +337,14 @@ li.document-row .item-actions .remove{opacity:.55}
 <details id="settled-section" hidden><summary id="settled-summary">Afgehandeld</summary><ol id="settled-items" aria-label="Afgehandelde ontwikkelpunten"></ol></details>
 <div id="draft-recovery" hidden></div>
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
-<p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; Esc annuleert. <span class="colleague-hint">Klik op een naam om te filteren. </span>Gebruik ↑ / ↓ om een punt te verplaatsen en Tab / Shift+Tab om naar het volgende / vorige punt te gaan. <span class="colleague-hint">Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. </span>De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
+<p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; een leeg punt wordt verwijderd. Esc annuleert. <span class="colleague-hint">Klik op een naam om te filteren. </span>Gebruik ↑ / ↓ om een punt te verplaatsen en Tab / Shift+Tab om naar het volgende / vorige punt te gaan. <span class="colleague-hint">Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. </span>De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
 <section id="list-access" aria-label="Lijsttoegang">
 <div>Dit is het lijstje <strong id="access-list-title">Ontwikkelpunten</strong>. <button id="share-link" type="button">Code kopiëren</button> <button id="qr-show" class="qr-control" type="button" title="QR-code tonen" aria-label="QR-code tonen"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M2 2h8v8H2zm2 2v4h4V4zM14 2h8v8h-8zm2 2v4h4V4zM2 14h8v8H2zm2 2v4h4v-4z"/><path d="M5 5h2v2H5zm12 0h2v2h-2zM5 17h2v2H5zm7-5h3v3h-3zm5 0h5v2h-5zm-5 5h2v5h-2zm4-1h3v3h-3zm4 0h2v6h-2zm-4 4h3v2h-3z"/></svg><span>QR</span></button></div>
 <div><label for="other-list-code">Andere bestaande lijst openen:</label> <input id="other-list-code" type="password" placeholder="Plak code" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="qr-scan-footer" class="qr-control" type="button" title="QR-code scannen" aria-label="QR-code scannen"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 2H2v5m15-5h5v5M2 17v5h5m10 0h5v-5"/><path d="M6 6h4v4H6zm8 0h4v4h-4zM6 14h4v4H6z"/><path stroke-linecap="square" d="M14 14h2v2m2-2v4h-4v-1"/></svg><span>Scan</span></button></div>
 <button id="new-list-footer" type="button">Nieuwe lijst openen</button>
 <p id="access-status" role="status" hidden></p>
 </section>
-<p class="build">v1.8.25 · 08-12-2026 10:37 CET</p>
+<p class="build">v1.8.26 · 08-12-2026 11:40 CET</p>
 </main>
 <dialog id="qr-show-dialog"><h2>QR-code van deze lijst</h2><p id="qr-list-name"></p><div id="qr-image"></div><p class="muted">Open deze site op je telefoon en scan de code. Iedereen met deze QR-code heeft toegang tot de lijst.</p><div class="actions"><button id="qr-show-close" type="button">Sluiten</button></div></dialog>
 <dialog id="qr-scan-dialog"><h2>QR-code scannen</h2><p class="muted">Richt de camera op de QR-code van de andere lijst.</p><video id="qr-video" playsinline muted></video><p id="qr-scan-status" role="status" aria-live="polite"></p><div class="actions"><button id="qr-scan-close" type="button">Sluiten</button></div></dialog>
@@ -1390,18 +1390,19 @@ function restoreDeletedItem(items,entry,colleagues){
   const index=next>=0?next:previous>=0?previous+1:Math.min(entry.index,out.length);
   out.splice(index,0,restored);return out;
 }
-async function deleteTask(id){
-  if(busy||drag||editing||titleEditing||bulk||!writable())return;
+async function deleteTask(id,discardDraft=false){
+  if(busy||drag||editing||titleEditing||bulk||!writable())return false;
   const index=state.items.findIndex(x=>x.id===id);
-  if(index<0)return;
+  if(index<0)return false;
   const item=state.items[index];
-  const entry={item:{...item,assignees:[...assignees(item)]},index,previousId:state.items[index-1]?.id,nextId:state.items[index+1]?.id,draft:drafts.get(id),token,preview:!!preview};
+  const entry={item:{...item,assignees:[...assignees(item)]},index,previousId:state.items[index-1]?.id,nextId:state.items[index+1]?.id,draft:discardDraft?undefined:drafts.get(id),token,preview:!!preview};
   const result=await save(state.items.filter(x=>x.id!==id));
-  if(!result.ok||!state||token!==entry.token)return;
+  if(!result.ok||!state||token!==entry.token)return false;
   entry.preview=!!preview;
   drafts.delete(id);renderDrafts();
   deletedTasks.push(entry);
   renderDeleteHistory();
+  return true;
 }
 async function undoDelete(){
   if(busy||drag||editing||titleEditing||bulk||!writable()||!deletedTasks.length)return;
@@ -1570,7 +1571,7 @@ function renderDrafts(){
     const title=document.createElement('p');
     title.textContent=current?'Niet-opgeslagen tekst. Huidige servertekst: '+current.text:'Dit punt bestaat niet meer op de server. Je tekst is behouden.';
     const field=document.createElement('textarea');field.readOnly=true;field.value=d.text;field.setAttribute('aria-label','Niet-opgeslagen tekst');
-    const retry=document.createElement('button');retry.type='button';retry.textContent=current?'Opnieuw opslaan':'Als nieuw punt toevoegen';retry.disabled=busy||!writable();
+    const retry=document.createElement('button');retry.type='button';retry.textContent=!d.text.trim()?(current?'Opnieuw verwijderen':'Lege wijziging verwerpen'):(current?'Opnieuw opslaan':'Als nieuw punt toevoegen');retry.disabled=busy||!writable();
     retry.addEventListener('click',async()=>{
       if(busy||drag||editing||!writable())return;
       await commitDraft(id,true);
@@ -1587,7 +1588,20 @@ async function commitDraft(id,explicit=false){
   const text=d.text.trim();
   const current=state.items.find(x=>x.id===id);
   if(current?.text===text){drafts.delete(id);render();setBusy(false);return;}
-  if(!text){d.blocked=true;notice('Een ontwikkelpunt mag niet leeg zijn. Pas de tekst aan of verwijder het punt.');renderDrafts();return;}
+  if(!text){
+    // Clearing an item is a deletion, but never silently overwrite a concurrent edit.
+    if(!current){drafts.delete(id);render();setBusy(false);return;}
+    if(!explicit&&(current.text!==d.base||d.blocked)){d.blocked=true;renderDrafts();return;}
+    if(explicit&&current.text!==d.base&&!confirm('De servertekst is gewijzigd. Wil je dit punt bewust verwijderen?'))return;
+    const code=token;
+    const removed=await deleteTask(id,true);
+    if(token!==code||!state)return;
+    if(!removed){
+      if(!state.items.some(x=>x.id===id))drafts.delete(id);
+      else d.blocked=true;
+    }
+    render();setBusy(false);return;
+  }
   if(!explicit&&(!current||current.text!==d.base||d.blocked)){d.blocked=true;renderDrafts();return;}
   if(explicit&&current&&current.text!==d.base&&!confirm('De servertekst is gewijzigd. Wil je deze bewust vervangen door jouw tekst?'))return;
   if(explicit&&!current&&!confirm('Dit punt is verwijderd. Wil je de tekst als nieuw punt toevoegen?'))return;
@@ -1650,7 +1664,10 @@ async function moveEditingItem(key,row,edit){
   const pending=drafts.get(id),current=state.items.find(x=>x.id===id);
   if(!current)return;
   const text=edit.value.trim();
-  if(pending&&(!text||pending.blocked||pending.base!==current.text)){
+  if(pending&&!text){
+    await navigateEditingItem(row,edit,neighbour.dataset.id);return;
+  }
+  if(pending&&(pending.blocked||pending.base!==current.text)){
     notice('Rond de tekstwijziging eerst af voordat je het punt verplaatst.');return;
   }
   if(key==='ArrowUp')list.insertBefore(row,neighbour);
