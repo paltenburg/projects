@@ -294,7 +294,7 @@ li.document-row .item-actions .remove{opacity:.55}
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
-<p class="build">v1.8.23 · 07-12-2026 17:35 CET</p>
+<p class="build">v1.8.24 · 08-12-2026 09:05 CET</p>
 </main>
 <nav id="list-tabs" aria-label="Mijn lijsten" hidden></nav>
 <main id="app" hidden>
@@ -321,7 +321,7 @@ li.document-row .item-actions .remove{opacity:.55}
 <p id="notice" role="status" hidden></p><p id="history-warning" role="status" hidden></p>
 <div id="undo-toast" hidden><span id="undo-message" role="status" aria-live="polite"></span><button id="undo-delete" type="button">Ongedaan maken</button><button id="undo-dismiss" type="button" aria-label="Melding sluiten" title="Melding sluiten">×</button></div>
 <section id="bulk-panel" hidden>
-<p class="hint">Alle actieve punten, ook als je hiervoor op een collega filterde. Afgehandelde punten blijven behouden. Eén punt per regel, met een lege regel ertussen. Eindig met <code> - Naam, Naam</code> of <code> - </code> voor een niet-toegewezen punt.</p>
+<p class="hint">Alle actieve punten, ook als je hiervoor op een collega filterde. Afgehandelde punten blijven behouden. Een lege regel scheidt punten; een enkel regeleinde blijft binnen hetzelfde punt. Eindig een regel met een of meer colleganamen (met spaties of komma’s) om ze toe te wijzen. Zet een punt achter een naam om die als gewone tekst te behouden. <code> - Naam, Naam</code> blijft ook werken.</p>
 <textarea id="bulk-text" aria-label="Alle ontwikkelpunten als tekst" spellcheck="false"></textarea>
 <p id="bulk-error" role="status"></p>
 <div id="bulk-conflict" hidden><p>Actuele serverlijst (alleen lezen):</p><textarea id="bulk-server" readonly aria-label="Actuele serverlijst"></textarea></div>
@@ -339,7 +339,7 @@ li.document-row .item-actions .remove{opacity:.55}
 <button id="new-list-footer" type="button">Nieuwe lijst openen</button>
 <p id="access-status" role="status" hidden></p>
 </section>
-<p class="build">v1.8.23 · 07-12-2026 17:35 CET</p>
+<p class="build">v1.8.24 · 08-12-2026 09:05 CET</p>
 </main>
 <dialog id="qr-show-dialog"><h2>QR-code van deze lijst</h2><p id="qr-list-name"></p><div id="qr-image"></div><p class="muted">Open deze site op je telefoon en scan de code. Iedereen met deze QR-code heeft toegang tot de lijst.</p><div class="actions"><button id="qr-show-close" type="button">Sluiten</button></div></dialog>
 <dialog id="qr-scan-dialog"><h2>QR-code scannen</h2><p class="muted">Richt de camera op de QR-code van de andere lijst.</p><video id="qr-video" playsinline muted></video><p id="qr-scan-status" role="status" aria-live="polite"></p><div class="actions"><button id="qr-scan-close" type="button">Sluiten</button></div></dialog>
@@ -1811,33 +1811,62 @@ el('team-form').addEventListener('submit',async e=>{
   const result=await save(state.items,[...state.colleagues,{id:crypto.randomUUID(),name}]);
   if(result.ok){el('team-name').value='';teamMessage('');}else teamMessage('Niet opgeslagen. Controleer de huidige lijst.');
 });
-// Text mode always edits the complete list. Backslashes and embedded newlines
-// are escaped so old multiline tasks survive a round-trip without being split.
-function escapeTask(text){return text.replace(/\\/g,'\\\\').replace(/\r/g,'\\r').replace(/\n/g,'\\n');}
-function unescapeTask(text){return text.replace(/\\([\\nr])/g,(_,ch)=>ch==='n'?'\n':ch==='r'?'\r':'\\');}
+// Text mode: blank lines delimit tasks; individual lines can end in colleague names.
 function nameKey(s){return s.trim().toLowerCase();}
+function bulkPeople(colleagues){
+  return colleagues.map(p=>({id:p.id,key:nameKey(p.name)})).filter(p=>p.key).sort((a,b)=>b.key.length-a.key.length);
+}
+function parseBulkLine(line,people){
+  // Explicit separator remains supported and can protect literal trailing names.
+  if(/ -[ \t]*$/.test(line))return {body:line.replace(/ -[ \t]*$/,''),ids:[]};
+  const cut=line.lastIndexOf(' - ');
+  if(cut>=0){
+    const explicit=line.slice(cut+3).split(',').map(name=>people.find(p=>p.key===nameKey(name)));
+    if(explicit.length&&explicit.every(Boolean))return {body:line.slice(0,cut),ids:[...new Set(explicit.map(p=>p.id))]};
+  }
+  // A full stop is an explicit opt-out. Only complete trailing names match.
+  if(line.trimEnd().endsWith('.'))return {body:line,ids:[]};
+  let body=line,ids=[];
+  while(true){
+    const candidate=body.trimEnd().replace(ids.length?/[ \t,]+$/:/[ \t]+$/,'');
+    const lower=candidate.toLowerCase();
+    const person=people.find(p=>lower===p.key||(lower.endsWith(p.key)&&/[ \t,]/.test(candidate.charAt(candidate.length-p.key.length-1))));
+    if(!person)break;
+    body=candidate.slice(0,candidate.length-person.key.length).trimEnd();
+    ids.unshift(person.id);
+  }
+  if(ids.length&&body.endsWith(' -'))body=body.slice(0,-2);
+  return {body,ids:[...new Set(ids)]};
+}
 function formatBulk(items,colleagues){
   const names=new Map(colleagues.map(p=>[p.id,p.name]));
-  return items.filter(x=>!x.settled).map(x=>escapeTask(x.text)+' - '+assignees(x).map(id=>names.get(id)||'').join(', ')).join('\n\n');
+  const people=bulkPeople(colleagues);
+  return items.filter(x=>!x.settled).map(x=>{
+    const lines=x.text.replace(/\r\n?/g,'\n').split('\n');
+    const assigned=assignees(x).map(id=>names.get(id)||'').filter(Boolean);
+    return lines.map((line,i)=>{
+      if(i===lines.length-1&&assigned.length)return line+' - '+assigned.join(', ');
+      // Preserve literal trailing names and internal blank lines.
+      if(!line.trim()||parseBulkLine(line,people).body!==line)return line+' - ';
+      return line;
+    }).join('\n');
+  }).join('\n\n');
 }
 function parseBulk(value,colleagues,original){
-  const names=new Map(colleagues.map(p=>[nameKey(p.name),p.id]));
+  const people=bulkPeople(colleagues);
   if(colleagues.some(p=>/[,\r\n]/.test(p.name)||p.name.includes(' - ')))throw Error('Een colleganaam bevat een komma, regeleinde of " - ". Hernoem deze collega eerst.');
-  const rows=value.split(/\r?\n/).map((text,index)=>({text,index:index+1})).filter(x=>x.text.trim());
-  if(rows.length>2000)throw Error('Maximaal 2000 ontwikkelpunten.');
-  const parsed=rows.map(({text:line,index})=>{
-    const cut=line.lastIndexOf(' - ');
-    let body=line,ids=[];
-    if(cut>=0){
-      body=line.slice(0,cut);
-      const suffix=line.slice(cut+3).trim();
-      if(suffix)for(const name of suffix.split(',')){
-        const id=names.get(nameKey(name));
-        if(!id)throw Error('Regel '+index+': onbekende collega "'+name.trim()+'".');
-        if(!ids.includes(id))ids.push(id);
-      }
-    }else if(line.endsWith(' -'))body=line.slice(0,-2);
-    const task=unescapeTask(body);
+  const blocks=[];
+  let block=null;
+  value.replace(/\r\n?/g,'\n').split('\n').forEach((line,i)=>{
+    if(!line.trim()){block=null;return;}
+    if(!block){block={lines:[],index:i+1};blocks.push(block);}
+    block.lines.push(line);
+  });
+  if(blocks.length>2000)throw Error('Maximaal 2000 ontwikkelpunten.');
+  const parsed=blocks.map(({lines,index})=>{
+    const rows=lines.map(line=>parseBulkLine(line,people));
+    const task=rows.map(row=>row.body).join('\n');
+    const ids=[...new Set(rows.flatMap(row=>row.ids))];
     if(!task.trim()||task.length>4000)throw Error('Regel '+index+': leeg of te lang ontwikkelpunt.');
     return {text:task,assignees:ids};
   });
