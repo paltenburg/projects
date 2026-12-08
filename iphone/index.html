@@ -23,6 +23,14 @@ h1{font-size:clamp(34px,6.6vw,65px);letter-spacing:-.065em;line-height:1.04;marg
 footer{border-top:1px solid var(--line);margin-top:38px;padding-top:18px;font-size:12px;color:var(--sub)}
 @media(max-width:800px){.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:span 2}.listing{grid-template-columns:minmax(0,1fr) auto;gap:8px}.listing .seller{grid-column:1}.listing .condition{grid-column:1/-1}.listing .source{grid-column:2;grid-row:1/3;align-self:start}.listing .price{grid-column:2;grid-row:3;align-self:end;text-align:right}.listing .title-col{grid-column:1;grid-row:1/3}.listing .seller{grid-row:3}.listing .condition{grid-row:4}.listing{position:relative}.title{font-size:16px}}
 @media(max-width:430px){main{padding-top:16px}.top{padding-bottom:18px}.stats{gap:16px}.stat b{font-size:20px}.listing{padding:14px}.filters{grid-template-columns:1fr}.filters input{grid-column:1}.listing{column-gap:5px}}
+ .filter-panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:12px}
+.filter-panel .filters{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:8px;margin-bottom:14px}
+.filter-panel input,.filter-panel select{padding:9px 10px}.facet-grid{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+.facet{min-width:0;margin:0;padding:0;border:0}.facet legend{font-weight:700;font-size:13px;margin-bottom:5px}
+.facet-actions{margin-bottom:7px}.facet-actions button{padding:3px 0;background:none;color:var(--blue);font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:5px 9px;font-size:13px;cursor:pointer;line-height:1.35}.chip input{width:auto;margin:0;accent-color:var(--blue)}.chip:has(input:checked){background:var(--mint);border-color:var(--blue)}
+.advanced{margin-top:13px;border-top:1px solid var(--line);padding-top:10px}.advanced summary{cursor:pointer;font-weight:650;font-size:13px}.numeric-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:10px}.numeric-filters label{display:grid;gap:4px;color:var(--sub);font-size:12px}.numeric-filters input,.numeric-filters select{font-size:14px}.filter-switches{display:flex;flex-wrap:wrap;gap:7px 17px;margin-top:12px}.filter-switches .switch{white-space:normal}.filter-switches input{flex-shrink:0}
+@media(max-width:650px){.filter-panel .filters{grid-template-columns:1fr auto}.filter-panel #query{grid-column:1/-1}.facet-grid{grid-template-columns:1fr}.numeric-filters{grid-template-columns:1fr 1fr}.filter-panel{padding:12px}}@media(max-width:360px){.numeric-filters{grid-template-columns:1fr}}
 </style>
 </head>
 <body><main>
@@ -30,18 +38,38 @@ footer{border-top:1px solid var(--line);margin-top:38px;padding-top:18px;font-si
 <section><h1>Alle iPhones<br><span>onder €600.</span></h1>
 <p class="intro">Marktplaats-kandidaten met USB-C, minimaal 256 GB en een vaste vraagprijs onder €600. Rijbereik vanaf Roodhuis: maximaal de route naar Utrecht. Kandidaten met onbekende rijafstand of bijkomende kosten zijn herkenbaar; geen garantie op volledigheid of beschikbaarheid.</p></section>
 <div class="stats"><div class="stat"><b id="visibleCount">—</b><span>advertenties zichtbaar</span></div><div class="stat"><b id="minPrice">—</b><span>laagste zichtbare vraagprijs</span></div></div>
+<div class="filter-panel">
 <div class="filters">
 <input id="query" type="search" placeholder="Zoek model, plaats, aanbieder…" aria-label="Zoek in aanbiedingen">
-<select id="model" aria-label="Filter model"><option value="">Alle modellen</option><option>iPhone 15</option><option>iPhone 15 Plus</option><option>iPhone 15 Pro</option><option>iPhone 15 Pro Max</option><option>iPhone 16e</option></select>
-<select id="storage" aria-label="Filter opslag"><option value="">Alle opslaggroottes</option><option value="256">256 GB</option><option value="512">512 GB</option><option value="1024">1 TB</option><option value="2048">2 TB</option></select>
-<select id="sort" aria-label="Sorteer"><option value="price">Prijs: laag naar hoog</option><option value="distance">Rijafstand: dichtbij naar ver</option><option value="battery">Batterij: hoog naar laag</option><option value="model">Model</option></select>
-<label class="switch"><input id="includeHistory" type="checkbox" checked> Ook onzekere/gereserveerde</label>
+<select id="sort" aria-label="Sorteer"><option value="price">Prijs: laag naar hoog</option><option value="priceDesc">Prijs: hoog naar laag</option><option value="distance">Rijafstand: dichtbij naar ver</option><option value="battery">Batterij: hoog naar laag</option><option value="storage">Opslag: groot naar klein</option><option value="model">Model</option></select>
+<button id="resetFilters" type="button">Wis filters</button>
 </div>
-<label class="switch" style="margin:10px 0"><input id="includeUnavailable" type="checkbox"> Ook niet meer beschikbare / historische</label><label class="switch" style="margin:10px 0"><input id="includeOutside" type="checkbox"> Ook buiten rijbereik / andere bronnen</label><div class="notes"><strong>Live zoeken op Marktplaats:</strong> <a href="https://www.marktplaats.nl/l/telecommunicatie/mobiele-telefoons-apple-iphone/f/256-gb/12825/#PriceCentsTo:59999|postcode:8736|distanceMeters:125000" target="_blank" rel="noopener noreferrer">256 GB</a> · <a href="https://www.marktplaats.nl/l/telecommunicatie/mobiele-telefoons-apple-iphone/f/512-gb/12826/#PriceCentsTo:59999|postcode:8736|distanceMeters:125000" target="_blank" rel="noopener noreferrer">512 GB</a> · <a href="https://www.marktplaats.nl/l/telecommunicatie/mobiele-telefoons-apple-iphone/f/1-tb/13829/#PriceCentsTo:59999|postcode:8736|distanceMeters:125000" target="_blank" rel="noopener noreferrer">1 TB</a>. De links gebruiken het opslagfilter van Marktplaats, zonder verplichte opslagzoekterm. Ze gebruiken voorlopig een straal van 125 km rond Roodhuis (hemelsbreed, geen rijafstand); controleer model, opslag, prijs en route. De inventaris hieronder is een momentopname en kan advertenties missen.</div><div class="summary"><span id="countLabel"></span><span id="search-update">Zoekgegevens bijgewerkt: 8 december 2026, 14:41 (NL) · dekking niet gegarandeerd</span></div><div class="summary"><span id="availability-update">Statuscontrole bijgewerkt: 8 december 2026, 14:48 (NL)</span></div>
+<div class="facet-grid">
+<fieldset class="facet"><legend>iPhone-modellen</legend><div class="facet-actions"><button type="button" data-clear="modelOptions">Alle modellen</button></div><div id="modelOptions" class="chips"></div></fieldset>
+<fieldset class="facet"><legend>Opslag</legend><div class="facet-actions"><button type="button" data-clear="storageOptions">Alle opslaggroottes</button></div><div id="storageOptions" class="chips"></div></fieldset>
+</div>
+<details class="advanced" open><summary>Meer filters</summary>
+<div class="numeric-filters">
+<label>Maximale prijs (€)<input id="maxPrice" type="number" min="0" max="600" step="1" value="600"></label>
+<label>Minimale batterijconditie<select id="minBattery"><option value="0">Alle percentages</option><option value="80">80% of meer</option><option value="85">85% of meer</option><option value="90">90% of meer</option><option value="95">95% of meer</option><option value="100">100%</option></select></label>
+<label>Maximale rijafstand (km)<input id="maxDistance" type="number" min="0" step="1" placeholder="Geen extra limiet"></label>
+<label>Levering<select id="delivery"><option value="">Alle opties</option><option value="pickup">Ophalen mogelijk</option><option value="shipping">Verzenden mogelijk</option></select></label>
+<label>Conditie<select id="condition"><option value="">Alle condities</option><option value="new">Nieuw / ongebruikt</option><option value="excellent">Zo goed als nieuw / krasvrij</option><option value="refurbished">Refurbished</option><option value="used">Gebruikt</option><option value="unknown">Overig / onbekend</option></select></label>
+<label>Verkopershistorie<select id="sellerAge"><option value="0">Alle verkopers</option><option value="6">Minimaal 6 maanden</option><option value="12">Minimaal 1 jaar</option><option value="36">Minimaal 3 jaar</option></select></label>
+</div>
+<div class="filter-switches">
+<label class="switch"><input id="includeUnknownBattery" type="checkbox" checked> Ook onbekende batterijconditie</label>
+<label class="switch"><input id="includeUnknownDistance" type="checkbox" checked> Ook onbekende rijafstand</label>
+<label class="switch"><input id="includeUnknownAge" type="checkbox" checked> Ook onbekende verkopershistorie</label>
+<label class="switch"><input id="includeHistory" type="checkbox" checked> Ook onzekere/gereserveerde</label>
+<label class="switch"><input id="includeUnavailable" type="checkbox"> Ook niet meer beschikbare / historische</label>
+<label class="switch"><input id="includeOutside" type="checkbox"> Ook buiten rijbereik / andere bronnen</label>
+</div></details>
+</div><div class="notes"><strong>Live zoeken op Marktplaats:</strong> <a href="https://www.marktplaats.nl/l/telecommunicatie/mobiele-telefoons-apple-iphone/f/256-gb/12825/#PriceCentsTo:59999|postcode:8736|distanceMeters:125000" target="_blank" rel="noopener noreferrer">256 GB</a> · <a href="https://www.marktplaats.nl/l/telecommunicatie/mobiele-telefoons-apple-iphone/f/512-gb/12826/#PriceCentsTo:59999|postcode:8736|distanceMeters:125000" target="_blank" rel="noopener noreferrer">512 GB</a> · <a href="https://www.marktplaats.nl/l/telecommunicatie/mobiele-telefoons-apple-iphone/f/1-tb/13829/#PriceCentsTo:59999|postcode:8736|distanceMeters:125000" target="_blank" rel="noopener noreferrer">1 TB</a>. De links gebruiken het opslagfilter van Marktplaats, zonder verplichte opslagzoekterm. Ze gebruiken voorlopig een straal van 125 km rond Roodhuis (hemelsbreed, geen rijafstand); controleer model, opslag, prijs en route. De inventaris hieronder is een momentopname en kan advertenties missen.</div><div class="summary"><span id="countLabel"></span><span id="search-update">Zoekgegevens bijgewerkt: 8 december 2026, 14:41 (NL) · dekking niet gegarandeerd</span></div><div class="summary"><span id="availability-update">Statuscontrole bijgewerkt: 8 december 2026, 14:48 (NL)</span></div>
 <section id="results" class="results" aria-live="polite"></section>
 <div class="notes"><strong>Statusuitleg:</strong> “Advertentie zichtbaar” betekent dat de individuele advertentiepagina bereikbaar was of een positieve productstatus gaf. Ontbrekende InStock-metadata is geen reden voor een afwijkende weergave. De technische controle-uitkomst staat per advertentie vermeld. Een bereikbare pagina garandeert niet dat het toestel nog te koop is. “Niet meer beschikbaar” betekent een expliciete verwijderingsmelding, HTTP 404/410 of niet-beschikbare productstatus; dit betekent niet noodzakelijk verkocht. Historische en niet-beschikbare advertenties zijn standaard verborgen. Gereserveerde advertenties zijn niet te koop. Verzendtarieven zijn indicatief; kopersbescherming kan extra kosten. Kandidaten uit de zoekfunctie zijn niet automatisch gecontroleerd op verkopershistorie of totale kosten. Rijafstanden zijn schattingen tussen plaatscoördinaten (OSRM, <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-bijdragers</a>; <a href="https://www.openstreetmap.org/">kaart verbeteren</a>). Bij onbekende afstand blijft de kandidaat zichtbaar, met waarschuwing.
 </div>
-<footer>Alleen iPhones met USB-C en minimaal 256 GB opslag. Privéverkopers zijn niet onafhankelijk geverifieerd. Koop bij voorkeur door ter plaatse te testen: iCloud/MDM, Face ID, scherm, camera’s, simlock, batterij en reparatiegeschiedenis. Aanbiedingen veranderen zonder waarschuwing.<div id="site-build-version" style="margin-top:8px">v1.3.3 · 8 december 2026 om 14:54 (NL) · opslagfilters voor live zoeken</div></footer>
+<footer>Alleen iPhones met USB-C en minimaal 256 GB opslag. Privéverkopers zijn niet onafhankelijk geverifieerd. Koop bij voorkeur door ter plaatse te testen: iCloud/MDM, Face ID, scherm, camera’s, simlock, batterij en reparatiegeschiedenis. Aanbiedingen veranderen zonder waarschuwing.<div id="site-build-version" style="margin-top:8px">v1.4.0 · 8 december 2026 om 15:12 (NL) · uitgebreide filters</div></footer>
 </main>
 <script>
 "use strict";
@@ -55,16 +83,42 @@ const hasDistance=x=>typeof x.roadKm==="number"&&Number.isFinite(x.roadKm)&&x.ro
 const distanceOrder=(a,b)=>hasDistance(a)?hasDistance(b)?a.roadKm-b.roadKm:-1:hasDistance(b)?1:0;
 const routeInfo=x=>hasDistance(x)?`ca. ${Math.round(x.roadKm).toLocaleString("nl-NL")} km rijden vanaf Roodhuis`:"Rijafstand onbekend";
 const isVisible=x=>['zichtbaar','bereikbaar'].includes(x.status);
+const batteryValue=x=>{const m=String(x.battery??'').match(/(\d{1,3})\s*%/);return m&&Number(m[1])<=100?Number(m[1]):null};
+const ageMonths=x=>{const t=String(x.age??'').toLowerCase();const m=t.match(/(\d+(?:[,.]\d+)?)\s*\+?\s*(jaar|maand(?:en)?|wek(?:en)?|week|dag(?:en)?)/);if(!m)return null;const n=Number(m[1].replace(',','.'));return m[2]==='jaar'?n*12:m[2].startsWith('maand')?n:m[2].startsWith('we')?n/4.345:n/30.44};
+const conditionGroup=x=>{const t=String(x.condition??'').toLowerCase();return /refurbished/.test(t)?'refurbished':/zo goed als nieuw|krasvrij|zonder schade|nieuwstaat|zeer goede staat/.test(t)?'excellent':/\bnieuw\b|ongebruikt/.test(t)?'new':/gebruikt|gebruiksspor|barst|kras|schade|nette staat/.test(t)?'used':'unknown'};
+const shippingPossible=x=>typeof x.shipping==='number'||/verzenden|verzending/i.test(x.delivery??'');
+const selected=id=>new Set([...el(id).querySelectorAll('input:checked')].map(n=>n.value));
+const numericLimit=id=>el(id).value.trim()===''?Infinity:Math.max(0,Number(el(id).value));
+const matchesMinimum=(value,min,includeUnknown)=>min<=0||(value===null?includeUnknown:value>=min);
+const filterIds=['query','sort','maxPrice','minBattery','maxDistance','delivery','condition','sellerAge','includeUnknownBattery','includeUnknownDistance','includeUnknownAge','includeHistory','includeUnavailable','includeOutside'];
+function initChips(id,values,format){
+  const target=el(id);
+  for(const value of values){const label=document.createElement('label');label.className='chip';const input=document.createElement('input');input.type='checkbox';input.value=String(value);input.setAttribute('aria-label',format(value));label.append(input,document.createTextNode(format(value)));target.append(label);input.addEventListener('change',render);}
+}
 function render(){
   const q=el('query').value.trim().toLocaleLowerCase('nl');
-  const model=el('model').value, storage=el('storage').value, history=el('includeHistory').checked;
-  let filtered=listings.filter(x=>(el('includeOutside').checked||inScope(x)) && (!model||x.model===model) && (!storage||x.gb===Number(storage)) && (el('includeUnavailable').checked||!['niet_beschikbaar','historisch'].includes(x.status)) && (history||isVisible(x)||(el('includeUnavailable').checked&&['niet_beschikbaar','historisch'].includes(x.status))) && (!q||[x.model,x.place,x.seller,x.color,x.note].join(' ').toLocaleLowerCase('nl').includes(q)));
+  const models=selected('modelOptions'),storages=selected('storageOptions');
+  const history=el('includeHistory').checked,unavailable=el('includeUnavailable').checked;
+  const maxPrice=numericLimit('maxPrice'),maxDistance=numericLimit('maxDistance');
+  const minBattery=Number(el('minBattery').value),minAge=Number(el('sellerAge').value);
+  const delivery=el('delivery').value,condition=el('condition').value;
+  const filtered=listings.filter(x=>
+    (el('includeOutside').checked||inScope(x)) &&
+    (!models.size||models.has(x.model)) &&
+    (!storages.size||storages.has(String(x.gb))) &&
+    (unavailable||!['niet_beschikbaar','historisch'].includes(x.status)) &&
+    (history||isVisible(x)||(unavailable&&['niet_beschikbaar','historisch'].includes(x.status))) &&
+    x.total<=maxPrice &&
+    (hasDistance(x)?x.roadKm<=maxDistance:el('includeUnknownDistance').checked) &&
+    matchesMinimum(batteryValue(x),minBattery,el('includeUnknownBattery').checked) &&
+    matchesMinimum(ageMonths(x),minAge,el('includeUnknownAge').checked) &&
+    (!delivery||(delivery==='pickup'?x.pickup===true:shippingPossible(x))) &&
+    (!condition||conditionGroup(x)===condition) &&
+    (!q||[x.model,x.place,x.seller,x.color,x.note,x.gb+' GB'].join(' ').toLocaleLowerCase('nl').includes(q)));
   const sort=el('sort').value;
-  filtered.sort((a,b)=>sort==='distance'?(distanceOrder(a,b)||a.total-b.total||a.price-b.price):sort==='model'?a.model.localeCompare(b.model,'nl'):sort==='battery'?(parseFloat(b.battery)||0)-(parseFloat(a.battery)||0):a.total-b.total||a.price-b.price);
-  const scoped=el('includeOutside').checked?listings:listings.filter(inScope);
+  filtered.sort((a,b)=>sort==='distance'?(distanceOrder(a,b)||a.total-b.total||a.price-b.price):sort==='model'?a.model.localeCompare(b.model,'nl',{numeric:true}):sort==='battery'?((batteryValue(b)??-1)-(batteryValue(a)??-1)||a.total-b.total):sort==='storage'?(b.gb-a.gb||a.total-b.total):sort==='priceDesc'?b.total-a.total:a.total-b.total||a.price-b.price);
   el('countLabel').textContent=filtered.length+' resultaten';
-
-  const visible=scoped.filter(isVisible);
+  const visible=filtered.filter(isVisible);
   el('visibleCount').textContent=visible.length;
   el('minPrice').textContent=visible.length?euro(Math.min(...visible.map(x=>x.total))):'—';
   el('results').innerHTML=filtered.length?filtered.map(x=>{
@@ -74,11 +128,16 @@ function render(){
     return '<article class="listing '+(active?'':'inactive')+'"><div class="title-col"><div class="title">'+esc(x.model)+' · '+esc(x.gb)+' GB <span class="small">· '+esc(x.color)+'</span></div><span class="tag '+(active?'':['gereserveerd','niet_beschikbaar'].includes(x.status)?'bad':'unknown')+'">'+esc(txt)+'</span><div class="meta">'+esc(x.place)+' · '+esc(x.condition)+(inScope(x)?'':' · Buiten rijbereik / andere bron')+'</div><div class="route-distance '+(hasDistance(x)?'':'unknown-distance')+'">'+esc(routeInfo(x))+'</div></div><div class="price"><div class="amount">'+euro(x.total)+'</div><div class="extra">'+esc(extra)+'</div></div><div class="seller"><strong>'+esc(x.battery)+'</strong><div class="meta">Batterij</div><div class="meta">'+esc(x.seller)+' · '+esc(x.age)+'</div></div><div class="condition"><div class="detail">'+esc(x.note)+(x.checked?'<div class="meta">Zoekgegevens: '+esc(x.checked)+'</div>':'')+(x.availabilityCheck?'<div class="meta">Hercontrole '+esc(x.availabilityCheck.at)+' · '+esc(x.availabilityCheck.evidence)+'</div>':'')+'</div></div><div class="source">'+(x.url?'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">Advertentie ↗</a>':'<span class="small">Geen link</span>')+'</div></article>';
   }).join(''):'<div class="empty">Geen kandidaten voor dit filter.</div>';
 }
-for(const model of [...new Set(listings.map(x=>x.model))])if(!Array.from(el('model').options).some(o=>o.value===model))el('model').add(new Option(model,model));
-const active=listings.filter(isVisible);
-el('visibleCount').textContent=active.length;
-
-el('minPrice').textContent=active.length?euro(Math.min(...active.map(x=>x.total))):'—';
-['query','model','storage','sort','includeHistory','includeOutside','includeUnavailable'].forEach(id=>el(id).addEventListener('input',render));render();
+const storageLabel=gb=>gb>=1024?gb/1024+' TB':gb+' GB';
+initChips('modelOptions',[...new Set(listings.map(x=>x.model))].sort((a,b)=>a.localeCompare(b,'nl',{numeric:true})),x=>x.replace(/^iPhone /,''));
+initChips('storageOptions',[...new Set([256,512,1024,2048,...listings.map(x=>x.gb)])].sort((a,b)=>a-b),storageLabel);
+for(const button of document.querySelectorAll('[data-clear]'))button.addEventListener('click',()=>{el(button.dataset.clear).querySelectorAll('input').forEach(x=>x.checked=false);render();});
+filterIds.forEach(id=>el(id).addEventListener('input',render));
+el('resetFilters').addEventListener('click',()=>{
+  document.querySelectorAll('.chip input').forEach(x=>x.checked=false);
+  for(const id of filterIds){const n=el(id);if(n.type==='checkbox')n.checked=n.defaultChecked;else if(n.tagName==='SELECT')n.selectedIndex=0;else n.value=n.defaultValue;}
+  render();
+});
+render();
 </script>
 </body></html>
