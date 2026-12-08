@@ -4,7 +4,9 @@ on:
   push:
     paths:
       - iphone/tools/marktplaats_search.py
+      - iphone/tools/test_marktplaats_search.py
       - .github/workflows/marktplaats-search-test.yml
+      - .github/workflows/marktplaats-daily.yml
 permissions:
   contents: read
 concurrency:
@@ -16,40 +18,20 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - name: Probe category parameters
+      - name: Test filtering, report generation and price tracking offline
+        run: python3 -m unittest discover -s iphone/tools -p test_marktplaats_search.py
+      - name: Test encrypted archive round trip with dummy data
         run: |
-          python3 - <<'PY'
-          import json, urllib.request, urllib.parse, collections, time
-          base = 'https://www.marktplaats.nl/lrp/api/search'
-          variants = [
-              {'l1CategoryId':820,'l2CategoryId':1953},
-              {'l2CategoryId':1953},
-              {'categoryId':1953},
-              {'l1CategoryId':820,'categoryId':1953},
-          ]
-          for variant in variants:
-              params = dict(query='iphone 15', offset=0, limit=30, **variant)
-              params['attributeRanges[]'] = 'PriceCents:1:59999'
-              url = base+'?'+urllib.parse.urlencode(params)
-              req = urllib.request.Request(url, headers={'Accept':'application/json','User-Agent':'Personal-iPhone-search/0.1'})
-              try:
-                  with urllib.request.urlopen(req,timeout=25) as res:
-                      data=json.load(res)
-                  original=(data.get('searchRequest') or {}).get('originalRequest') or {}
-                  rows=data.get('listings',[])
-                  print('Variant:',variant,'echo:',original.get('categories'),'counts:',dict(collections.Counter(r.get('categoryId') for r in rows)),'total:',data.get('totalResultCount'),'errors:',data.get('hasErrors'),flush=True)
-                  facets=data.get('facets')
-                  if isinstance(facets,dict):
-                      print('Facet keys:',list(facets),flush=True)
-                  elif isinstance(facets,list):
-                      for f in facets:
-                          if isinstance(f,dict) and 'storage' in str({k:v for k,v in f.items() if isinstance(v,str)}).lower():
-                              print('Storage facet:',json.dumps(f,ensure_ascii=False)[:5000],flush=True)
-              except urllib.error.HTTPError as e:
-                  print('Variant:',variant,'HTTP',e.code,flush=True)
-                  if e.code in (403,429):
-                      raise
-              time.sleep(2)
-          PY
+          set -euo pipefail
+          command -v 7z >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y 7zip; }
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          cd "$temp"
+          echo "dummy data" > history.json
+          password="$(openssl rand -hex 32)"
+          7z a -t7z -mhe=on -p"$password" history.7z history.json >/dev/null
+          7z x -p"$password" -orestored history.7z >/dev/null
+          cmp history.json restored/history.json
       - name: Run limited candidate search
+        if: github.event_name == 'workflow_dispatch'
         run: python3 iphone/tools/marktplaats_search.py --pages 2
