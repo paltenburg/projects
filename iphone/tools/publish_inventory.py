@@ -1,0 +1,43 @@
+"""Transfer generated inventory changes onto the latest HTML without overwriting UI edits."""
+import argparse
+import datetime
+import json
+import re
+from pathlib import Path
+from zoneinfo import ZoneInfo
+from sync_listings import read_rows, stamp
+
+def transfer(base, generated, latest, now=None):
+    _, _, original = read_rows(base)
+    _, _, result = read_rows(generated)
+    start, consumed, current = read_rows(latest)
+    if original == result:
+        return latest
+    if current != original:
+        raise RuntimeError("Inventory data changed concurrently; refusing to overwrite newer records")
+    serialized = json.dumps(result, ensure_ascii=False, separators=(",",":")).replace("<","\\u003c")
+    updated = latest[:start] + serialized + latest[start+consumed:]
+    for ident in ("search-update", "availability-update"):
+        pattern = rf'(<span id="{ident}">)([^<]*)(</span>)'
+        previous = re.search(pattern, base)
+        new = re.search(pattern, generated)
+        if previous and new and previous[2] != new[2]:
+            updated,n = re.subn(pattern,lambda m:m[1]+new[2]+m[3],updated)
+            if n != 1:
+                raise ValueError(f"Missing or duplicate {ident}")
+    now = now or datetime.datetime.now(ZoneInfo("Europe/Amsterdam"))
+    updated,n = re.subn(r'(<div id="site-build-version"[^>]*>)v(\d+)\.(\d+)\.(\d+)[^<]*(</div>)',
+        lambda m:f"{m[1]}v{m[2]}.{m[3]}.{int(m[4])+1} · {stamp(now)} (NL) · Marktplaats-synchronisatie{m[5]}",updated)
+    if n != 1:
+        raise ValueError("Missing or duplicate build version")
+    return updated
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("base",type=Path)
+    p.add_argument("generated",type=Path)
+    p.add_argument("latest",type=Path)
+    args=p.parse_args()
+    base,generated,latest=(p.read_text(encoding="utf-8") for p in (args.base,args.generated,args.latest))
+    merged=transfer(base,generated,latest)
+    args.latest.write_text(merged,encoding="utf-8")
