@@ -3273,6 +3273,19 @@ body[data-mode="cinema"][data-layout] #providerList .providerAvailability[data-s
 body[data-mode="cinema"][data-layout][data-cine-theme="ice"] #providerList .providerAvailability[data-state="missing"],
 body[data-mode="cinema"][data-layout][data-cine-theme="peach"] #providerList .providerAvailability[data-state="missing"],
 body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #providerList .providerAvailability[data-state="missing"]{color:#a12727!important}
+/* Unknown information is muted individually, not entire measured rows. */
+body[data-layout] #providerList .playerUnknown{color:inherit!important;opacity:.48;font-weight:400}
+body[data-layout] #providerList .providerAvailability[data-state="unknown"]{opacity:.55}
+body[data-layout] #providerList .providerAvailability[data-state="missing"]{opacity:1}
+body[data-layout] #providerList .playerMetricLine[data-player-metric="weights"]{opacity:1}
+#playerQualityFeedback{margin:12px 0;padding:8px 0;border-top:1px solid rgba(128,128,128,.35)}
+#playerQualityFeedback summary{cursor:pointer;font-weight:600;min-height:32px}
+#playerQualityFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px 12px;margin:10px 0}
+#playerQualityFields label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:13px}
+#playerQualityFields select{width:100%;min-width:0;font-size:14px;min-height:36px}
+#playerQualityFeedback button{min-height:36px;font-size:13px;margin:3px 4px 3px 0}
+#playerQualityFeedback small{display:block;margin:6px 0}
+.playerFeedbackHelp{font-size:12px;line-height:1.45;opacity:.7}
 </style>
 </head>
 <body>
@@ -3347,8 +3360,18 @@ body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #providerList .pro
 <select id="provider" hidden aria-hidden="true" tabindex="-1"><option value="sh" selected>VidSrc.sh — beste praktijktest, minder reclame · ondertiteling: taalvolgorde</option><option value="binge">BingeAPI — claimt reclamevrij · ondertiteling: 1 taal</option><option value="vidfast">VidFast — meerdere servers, instelbare player · ondertiteling: 1 taal</option><option value="apiplayer">APIPlayer — HLS, automatische serverwisseling · ondertiteling: EN bevestigd</option><option value="pk">VidSrc.pk — meer reclame · ondertiteling: handmatig</option><option value="auto">AutoEmbed — API beschikbaar, kwaliteit onbekend · taalvoorkeur onbekend</option><option value="viduki">Viduki — uitgebreide player, AI-upscaling optioneel · taalvoorkeur onbekend</option><option value="primesrc">PrimeSrc — instelbare bronvolgorde · taalvoorkeur onbekend</option></select>
 <div id="providerFeedback" hidden>
  <p id="providerFeedbackLabel"></p>
- <div id="providerFeedbackButtons"><button id="providerWorked" type="button" aria-pressed="false">Werkt goed</button><button id="providerMissing" type="button" aria-pressed="false">Titel ontbreekt</button><button id="providerFailed" type="button" aria-pressed="false">Afspeelprobleem</button><button id="providerSubtitleIssue" type="button" aria-pressed="false">Ondertitelprobleem</button><button id="providerFeedbackClear" type="button">Wis oordeel</button></div>
+ <div id="providerFeedbackButtons"><button id="providerWorked" type="button" aria-pressed="false">Speelt af</button><button id="providerMissing" type="button" aria-pressed="false">Titel ontbreekt</button><button id="providerFailed" type="button" aria-pressed="false">Speelt niet af</button><button id="providerFeedbackClear" type="button">Wis afspeeloordeel</button></div>
  <small id="providerFeedbackStatus" role="status"></small>
+ <details id="playerQualityFeedback"><summary>Reclame, ondertitels, snelheid en stabiliteit beoordelen</summary>
+ <p class="playerFeedbackHelp">Losse waarnemingen: laat niet-geteste onderdelen op onbekend staan. Een ondertitelprobleem maakt een player niet automatisch onbruikbaar.</p>
+ <div id="playerQualityFields"><label>Reclame<select id="quality_ads"><option value="">Onbekend</option><option value="none">Geen gezien</option><option value="little">Weinig / acceptabel</option><option value="many">Veel / hinderlijk</option></select></label>
+<label>Engelse ondertitels<select id="quality_en"><option value="">Onbekend</option><option value="good">Goed</option><option value="bad">Aanwezig, niet goed</option><option value="missing">Niet beschikbaar</option></select></label>
+<label>Nederlandse ondertitels<select id="quality_nl"><option value="">Onbekend</option><option value="good">Goed</option><option value="bad">Aanwezig, niet goed</option><option value="missing">Niet beschikbaar</option></select></label>
+<label>Stabiliteit<select id="quality_stability"><option value="">Onbekend</option><option value="good">Stabiel</option><option value="some">Soms buffering</option><option value="bad">Vaak buffering / vastlopers</option></select></label>
+<label>Afspeelstart<select id="quality_speed"><option value="">Onbekend</option><option value="fast">Binnen 5 s</option><option value="medium">5–15 s</option><option value="slow">Meer dan 15 s</option></select></label>
+<label>Gebruiksgemak<select id="quality_ease"><option value="">Onbekend</option><option value="easy">Direct / één klik</option><option value="some">Enkele extra handelingen</option><option value="hard">Veel extra handelingen</option></select></label></div>
+ <button id="qualitySave" type="button">Bewaar waarnemingen</button> <button id="qualityClear" type="button">Wis waarnemingen</button>
+ <small id="qualityStatus" role="status" aria-live="polite"></small><small class="playerFeedbackHelp">Deze extra waarnemingen blijven lokaal in deze browser en tellen mee in de sortering. Alleen het afspeeloordeel wordt gedeeld via de bestaande feedbackdienst.</small></details>
  <small style="display:block;margin:6px 0;font-size:12px">Beoordelingen worden automatisch openbaar gedeeld (player, browsercapaciteiten of platform, oordeel; geen titel of kijkgeschiedenis). De opslagdienst ontvangt je IP-adres.</small>
  <small id="providerFeedbackSharedStatus" role="status" aria-live="polite"></small>
 </div>
@@ -3404,7 +3427,7 @@ body[data-mode="cinema"][data-layout][data-cine-theme="opal"] #providerList .pro
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="66" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 66 · Laatst gewijzigd: <time datetime="2026-12-08T13:51:24+01:00">08-12-2026 13:51</time></p>
+<p id="versionTimestamp" data-revision="67" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 67 · Laatst gewijzigd: <time datetime="2026-12-08T14:03:21+01:00">08-12-2026 14:03</time></p>
 </div>
 <div id="syncPairBox" hidden>
  <div id="syncPairViewport">
@@ -4344,11 +4367,17 @@ function providerPlainSummary(key,type){
  var base={audit_atlantic:'Eerdere eigen ervaring: lijkt goed te werken.',sh:'Eerder minder reclame bij gebruik.',binge:'Volgens aanbieder reclamevrij.',vidfast:'Meerdere servers.',apiplayer:'Wisselt automatisch van server.',pk:'Eerder meer reclame bij gebruik.',viduki:'Optionele AI-beeldverbetering.',primesrc:'Bronvolgorde instelbaar.'};
  return {sub:sub,ads:adResult,test:testTexts[route]||'',extra:base[key]||''};
 }
+function renderPlayerMetric(node,value){
+ var s=String(value||'');empty(node);
+ var re=/(geen beeldtest|beeld niet getest|geen afspeelstart|afspeelstart niet gemeten|reclame in beeld onbekend|aantal labels onbekend|streamdetectietijd onbekend|geen eigen waarnemingen|geen feedback|geen metingen|geen relatie vastgesteld|niet gemeten met beeld|niet getest met beeld|pop-ups niet gemeten|niet bevestigd|niet getest|niet in steekproef|onbekend)/gi,last=0,m;
+ while((m=re.exec(s))){if(m.index>last)node.appendChild(document.createTextNode(s.slice(last,m.index)));var muted=document.createElement('span');muted.className='playerUnknown';muted.textContent=m[0];node.appendChild(muted);last=re.lastIndex;}
+ if(last<s.length)node.appendChild(document.createTextNode(s.slice(last)));
+}
 function refreshProviderPlainSummary(row,key,type,rank){
  var info=providerPlainSummary(key,type),target=providerTarget(),index=windowsEpisodeIndex(target),m=windowsEpisodeAudit[key];
  rank=rank||providerRanking(key,type,el('subtitlePreference').value,target);
  var s=rank.sample,f=rank.film,p=rank.factors;
- info.rank=['Positieve platformindicatie','Platform niet bevestigd','Meer afspeelproblemen dan successen','Negatieve feedback voor huidige titel'][rank.platformGroup];
+ info.rank=rank.platformGroup===1?'Niet-werkend':rank.confirmed>0||rank.platformFilm?'Werkend · positieve indicatie':'Onbekend';
  if(rank.platformFilm)info.rank+=' · Windows: beeld getest met één film';
  info.rank+=' · '+providerSampleLabels[s.group]+' · '+rank.score.toFixed(1)+'/100 binnen groep';
  info.sample=s.count===null?'Niet getest':s.count+'/3 streamverwijzingen · Windows, 8 dec · geen beeldtest';
@@ -4361,12 +4390,13 @@ function refreshProviderPlainSummary(row,key,type,rank){
  info.inline=inlinePopupNote(key)||'Niet bevestigd';
  info.windows=index>=0&&m?windowsEpisodeLine(m[index]):windowsFilmAdvice(key,target);
  info.relation=measuredRelationShort[key]||'Geen relatie vastgesteld';
- info.feedback='Eigen: '+rank.good+' goed, '+rank.bad+' slecht · huidige platformindicaties: '+rank.platformGood+' positief, '+rank.platformBad+' afspeelprobleem';
+ info.feedback=rank.good||rank.bad||rank.platformGood||rank.platformBad?'Eigen: '+rank.good+' goed, '+rank.bad+' slecht · huidige platformindicaties: '+rank.platformGood+' positief, '+rank.platformBad+' afspeelprobleem':'Geen feedback';
+ info.quality=rank.quality.notes||'Geen eigen waarnemingen';
  info.weights=['title','ads','language','subtitles','stability','speed','ease'].map(function(k,i){return ['Titel','Reclame','Voorkeurstaal','Labels','Stabiliteit','Snelheid','Gemak'][i]+' '+(p[k]*playerRankWeights[k]).toFixed(1)+'/'+playerRankWeights[k];}).join(' · ');
  info.film=f?windowsFilmDetail(key,'window',windowsFilmAudit[key].window)+' '+windowsFilmDetail(key,'inline',windowsFilmAudit[key].inline):'Niet getest met beeld';
- ['rank','sample','episodes','sub','ads','speed','stability','ease','inline','windows','film','feedback','relation','weights','test','extra'].forEach(function(field){
+ ['rank','sample','episodes','sub','ads','speed','stability','ease','inline','windows','film','feedback','quality','relation','weights','test','extra'].forEach(function(field){
   var node=row.querySelector('[data-provider-info="'+field+'"]');if(!node)return;
-  node.textContent=info[field];node.parentNode.hidden=!info[field];
+  renderPlayerMetric(node,info[field]);node.parentNode.hidden=!info[field];
  });
 }
 function updateProviderAuditDetails(){
@@ -4389,6 +4419,8 @@ var providerGroupOrder=[
 try{var storedProviderGroups=JSON.parse(localStorage.getItem('filmpje.providerGroups.v1')||'{}');Object.keys(storedProviderGroups.groups||{}).forEach(function(k){providerGroupExpanded[k]=!!storedProviderGroups.groups[k];});Object.keys(storedProviderGroups.families||{}).forEach(function(k){providerFamilyExpanded[k]=!!storedProviderGroups.families[k];});}catch(e){}
 function saveProviderGroups(){try{localStorage.setItem('filmpje.providerGroups.v1',JSON.stringify({groups:providerGroupExpanded,families:providerFamilyExpanded}));}catch(e){}}
 var providerFeedbackKey='filmpje.providerFeedback.v1',providerFeedbackRecords=[];
+var playerQualityKey='filmpje.playerQuality.v1',playerQualityRecords=[],qualityDefs={"ads":["Reclame",["none","Geen gezien",1],["little","Weinig / acceptabel",0.65],["many","Veel / hinderlijk",0]],"en":["Engelse ondertitels",["good","Goed",1],["bad","Aanwezig, niet goed",0.25],["missing","Niet beschikbaar",0]],"nl":["Nederlandse ondertitels",["good","Goed",1],["bad","Aanwezig, niet goed",0.25],["missing","Niet beschikbaar",0]],"stability":["Stabiliteit",["good","Stabiel",1],["some","Soms buffering",0.5],["bad","Vaak buffering / vastlopers",0]],"speed":["Afspeelstart",["fast","Binnen 5 s",1],["medium","5–15 s",0.6],["slow","Meer dan 15 s",0.15]],"ease":["Gebruiksgemak",["easy","Direct / één klik",1],["some","Enkele extra handelingen",0.6],["hard","Veel extra handelingen",0.1]]};
+try{var loadedQuality=JSON.parse(localStorage.getItem(playerQualityKey)||'[]');if(Array.isArray(loadedQuality))playerQualityRecords=loadedQuality.filter(function(r){return r&&typeof r.key==='string'&&typeof r.target==='string'&&typeof r.device==='string'&&r.fields&&typeof r.fields==='object';}).slice(-500);}catch(e){}
 try{
  var savedFeedback=JSON.parse(localStorage.getItem(providerFeedbackKey)||'[]');
  if(Array.isArray(savedFeedback))providerFeedbackRecords=savedFeedback.filter(function(r){
@@ -4436,25 +4468,60 @@ var practicalProviderNotes={
  audit_cinejoy:{ps4:'Praktijktest: beveiligingscontrole mislukt.'}
 };
 function practicalNote(key){return practicalProviderNotes[key]&&practicalProviderNotes[key][currentFeedbackDevice()]||'';}
+function playerQualityContext(){
+ return {key:el('provider').value,target:providerTarget(),device:currentFeedbackDevice(),cap:feedbackCapabilityProfile()||''};
+}
+function sameQualityContext(a,b){return a.key===b.key&&a.target===b.target&&a.device===b.device&&(a.cap||'')===(b.cap||'');}
+function qualityInputRecord(ctx){for(var i=playerQualityRecords.length-1;i>=0;i--)if(sameQualityContext(playerQualityRecords[i],ctx))return playerQualityRecords[i];return null;}
+function qualityOption(k,v){var a=qualityDefs[k];for(var i=1;i<a.length;i++)if(a[i][0]===v)return a[i];return null;}
+function playerQualityEvidence(key,target,type){
+ var device=currentFeedbackDevice(),cap=feedbackCapabilityProfile(),out={},total={},weight={},latest={};
+ playerQualityRecords.forEach(function(r){
+  if(r.key!==key||r.device!==device)return;
+  var exact=r.target===target,sameType=(r.target.indexOf(':')>=0)===(type==='tv'),w=exact?4:sameType?2:1;
+  if(r.cap&&cap&&r.cap!==cap)w*=.5;
+  Object.keys(qualityDefs).forEach(function(k){var opt=qualityOption(k,r.fields[k]);if(!opt)return;total[k]=(total[k]||0)+w*opt[2];weight[k]=(weight[k]||0)+w;if(!latest[k]||w>latest[k].w||w===latest[k].w&&r.at>latest[k].at)latest[k]={label:opt[1],w:w,at:r.at};});
+ });
+ Object.keys(weight).forEach(function(k){out[k]=total[k]/weight[k];});
+ out.notes=Object.keys(latest).map(function(k){return qualityDefs[k][0]+': '+latest[k].label;}).join(' · ');
+ return out;
+}
+function savePlayerQuality(clear){
+ var ctx=playerQualityContext();if(!ctx.target)return;
+ var fields={};
+ if(!clear)Object.keys(qualityDefs).forEach(function(k){var v=el('quality_'+k).value;if(qualityOption(k,v))fields[k]=v;});
+ playerQualityRecords=playerQualityRecords.filter(function(r){return !sameQualityContext(r,ctx);});
+ if(Object.keys(fields).length){ctx.fields=fields;ctx.at=Date.now();playerQualityRecords.push(ctx);}
+ playerQualityRecords=playerQualityRecords.slice(-500);
+ var saved=true;try{localStorage.setItem(playerQualityKey,JSON.stringify(playerQualityRecords));}catch(e){saved=false;}
+ layoutProviderList();providerFeedbackInfo();
+ text(el('qualityStatus'),saved?(clear?'Waarnemingen gewist.':'Waarnemingen opgeslagen.'):'Alleen opgeslagen voor deze sessie.');
+}
 function providerFeedbackInfo(){
  var key=el('provider').value,target=providerTarget(),area=el('providerFeedback');
  area.hidden=!current;
  if(!current)return;
- ['providerWorked','providerMissing','providerFailed','providerSubtitleIssue'].forEach(function(id){el(id).disabled=!target;});
+ var buttons={providerWorked:'good',providerMissing:'missing',providerFailed:'failed'};
+ Object.keys(buttons).forEach(function(id){el(id).disabled=!target;});
+ Object.keys(qualityDefs).forEach(function(k){el('quality_'+k).disabled=!target;});
+ el('qualitySave').disabled=!target;el('qualityClear').disabled=!target;
  if(!target){
   text(el('providerFeedbackLabel'),'Selecteer eerst een aflevering om feedback te geven.');
-  ['providerWorked','providerMissing','providerFailed','providerSubtitleIssue'].forEach(function(id){el(id).setAttribute('aria-pressed','false');});
+  Object.keys(buttons).forEach(function(id){el(id).setAttribute('aria-pressed','false');});
   el('providerFeedbackClear').disabled=true;text(el('providerFeedbackStatus'),'');return;
  }
- var opt=el('provider').options[el('provider').selectedIndex],name=opt?opt.textContent.split(' — ')[0]:key;
- var stats=capabilityFeedbackStats(key,target);
- var cast=currentFeedbackDevice()==='chromecast';
- text(el('providerFeedbackLabel'),cast?'Kon je '+name+' daadwerkelijk naar Chromecast casten?':'Hoe werkte '+name+' voor deze '+(current.type==='movie'?'film':'aflevering')+'?');
- text(el('providerWorked'),cast?'Cast werkt':'Werkt goed');text(el('providerFailed'),cast?'Cast mislukt':'Afspeelprobleem');
- var buttons={providerWorked:'good',providerMissing:'missing',providerFailed:'failed',providerSubtitleIssue:'subtitle'};
+ var name=providerSelectionName(key),stats=capabilityFeedbackStats(key,target),cast=currentFeedbackDevice()==='chromecast';
+ text(el('providerFeedbackLabel'),name+' · '+feedbackPlatformName(currentFeedbackDevice())+' · '+(cast?'Castresultaat':'Afspeelresultaat')+' voor deze '+(current.type==='movie'?'film':'aflevering'));
+ text(el('providerWorked'),cast?'Cast werkt':'Speelt af');text(el('providerFailed'),cast?'Cast mislukt':'Speelt niet af');
  Object.keys(buttons).forEach(function(id){el(id).setAttribute('aria-pressed',stats.reason===buttons[id]?'true':'false');});
  el('providerFeedbackClear').disabled=!(stats.editable||stats.oldEditable);
- text(el('providerFeedbackStatus'),cast?'Chromecast: '+stats.exactGood+' geslaagd · '+stats.exactFailed+' mislukt. Niet getest is onbekend.':'Gelijk capaciteitsprofiel: '+stats.exactGood+' goed, '+stats.exactFailed+' afspeelprobleem. Vergelijkbaar profiel: '+stats.nearGood+' goed. Oude feedback op dit platform: '+stats.legacyGood+' goed, '+stats.legacyBad+' probleem. '+(stats.oldEditable&&!stats.editable?'Voor deze titel bestaat oude feedback zonder capaciteitsprofiel.':''));
+ text(el('providerFeedbackStatus'),stats.reason==='subtitle'?'Eerder ondertitelprobleem geregistreerd; afspeelresultaat onbekend.':'Gelijk capaciteitsprofiel: '+stats.exactGood+' afgespeeld · '+stats.exactFailed+' mislukt. Titel ontbreekt is geen platformfout.');
+ var ctx=playerQualityContext(),rec=qualityInputRecord(ctx),contextKey=JSON.stringify(ctx),panel=el('playerQualityFeedback');
+ if(panel._context!==contextKey||panel._record!==rec){
+  panel._context=contextKey;panel._record=rec;
+  Object.keys(qualityDefs).forEach(function(k){el('quality_'+k).value=rec&&rec.fields[k]||'';});
+  text(el('qualityStatus'),'');
+ }
 }
 // Public aggregate observations only. No IMDb IDs, episodes, notes, identifiers or raw user agents leave the browser.
 var sharedFeedbackUrl='https://mantledb.sh/v2/paltenburg-filmpje-feedback-20261204/votes';
@@ -4569,16 +4636,16 @@ function capabilityFeedbackStats(key,target){
    if(!sameDevice)return;
    if(sameTitle&&(!editable||r.at>=editable.at))editable=r;
    if(good){st.exactGood++;if(sameTitle)st.exactTitle++;if(sameSeries)st.exactSeries++;}
-   else{if(failed)st.exactFailed++;if(sameTitle)st.exactTitleBad=true;}
+   else{if(failed)st.exactFailed++;if(failed&&sameTitle)st.exactTitleBad=true;}
    return;
   }
   if(sameTitle&&sameDevice){
    if((usable&&r.cap===cap)||(!usable&&!r.cap)){if(!editable||r.at>=editable.at)editable=r;}
    else if(!r.cap&&(!oldEditable||r.at>=oldEditable.at))oldEditable=r;
   }
-  if(exact){if(good){st.exactGood++;if(sameTitle)st.exactTitle++;if(sameSeries)st.exactSeries++;}else{if(failed)st.exactFailed++;if(sameTitle)st.exactTitleBad=true;}}
+  if(exact){if(good){st.exactGood++;if(sameTitle)st.exactTitle++;if(sameSeries)st.exactSeries++;}else{if(failed)st.exactFailed++;if(failed&&sameTitle)st.exactTitleBad=true;}}
   else if(sim>0){if(good){st.nearGood++;st.nearWeight+=sim;}else if(failed)st.nearFailed+=sim;}
-  else if(!r.cap&&sameDevice&&preciseFeedbackPlatform(device)){if(good)st.legacyGood++;else{st.legacyBad++;if(sameTitle)st.legacyTitleBad=true;}}
+  else if(!r.cap&&sameDevice&&preciseFeedbackPlatform(device)){if(good)st.legacyGood++;else{if(failed)st.legacyBad++;if(failed&&sameTitle)st.legacyTitleBad=true;}}
  });
  if(editable){st.value=editable.value;st.reason=editable.reason||(editable.value===1?'good':'failed');}
  st.editable=editable;st.oldEditable=oldEditable;
@@ -4608,7 +4675,7 @@ function sharedCapabilitiesFor(key,cap){
 function capabilityRankEvidence(key,type,target){
  var cap=feedbackCapabilityProfile(),device=currentFeedbackDevice(),st=capabilityFeedbackStats(key,target),shared=sharedCapabilitiesFor(key,cap),legacy=sharedPlatformStats(key,device),practice=practicalPlatformSuccess(key,type,device);
  // Negative current-title feedback prevents promotion. Missing titles and subtitle problems are not generalized as codec failures.
- var blocked=st.value===-1||(!st.value&&st.exactTitleBad)||(!st.value&&!st.exactTitle&&st.legacyTitleBad);
+ var blocked=(st.value===-1&&(st.reason==='failed'||st.reason==='bad'||!st.reason))||(!st.value&&st.exactTitleBad)||(!st.value&&!st.exactTitle&&st.legacyTitleBad);
  var tier=blocked?0:st.exactTitle>0?8:st.exactSeries>0?7:st.exactGood>0?6:shared.exactGood>0?5:st.nearGood>0?4:shared.nearGood>0?3:(st.legacyGood>0||practice)?2:preciseFeedbackPlatform(device)&&legacy.good>0?1:0;
  var good=st.exactGood+st.nearWeight+shared.exactGood+shared.nearWeight,failed=st.exactFailed+st.nearFailed+shared.exactFailed+shared.nearFailed;
  var label=blocked?'Negatieve feedback voor deze titel op dit of hetzelfde capaciteitsprofiel':tier>=6?'Eigen feedback · gelijk capaciteitsprofiel':tier===5?'Gedeelde feedback · gelijk capaciteitsprofiel':tier===4?'Eigen feedback · vergelijkbaar capaciteitsprofiel':tier===3?'Gedeelde feedback · vergelijkbaar capaciteitsprofiel':tier===2?'Eerdere praktijktest op hetzelfde platform (capaciteiten niet vastgelegd)':tier===1?'Gedeelde platformfeedback (capaciteiten niet vastgelegd)':'';
@@ -4731,8 +4798,9 @@ function providerRanking(key,type,pref,target){
  var sampleIndex=windowsEpisodeIndex(target),exactStream=sampleIndex>=0&&windowsEpisodeAudit[key]?windowsEpisodeStream(windowsEpisodeAudit[key][sampleIndex]):null;
  var exactFilm=target==='tt0013442'&&film,platformFilm=device==='windows'&&film&&film.success>0;
  var negativeTitle=titleEvidence.exactMissing&&!titleEvidence.conflict;
- var currentProblem=compatibility.blocked||negativeTitle;
- var platformGroup=currentProblem?3:bad>good&&bad>0?2:confirmed>0||platformFilm?0:1;
+ var practicalFailure=device==='ps4'&&type==='tv'&&['audit_vumeto','audit_123embed','apiplayer','audit_cinejoy'].indexOf(key)>=0;
+ var currentProblem=compatibility.blocked||(!good&&(bad>0||practicalFailure)&&!platformFilm);
+ var platformGroup=currentProblem?1:0;
  var titleScore=titleEvidence.exactGood?1:titleEvidence.conflict ? .5 : titleEvidence.exactMissing?0:exactFilm&&film.success>0 ? .75+.25*film.success : exactStream===true ? .85 : titleEvidence.catalogueGood ? .7 : titleEvidence.catalogueMissing ? .25 : titleEvidence.seriesGood ? .65 : exactStream===false ? .35 : .5;
  if(exactFilm&&film.success===0&&!titleEvidence.exactGood&&!titleEvidence.catalogueGood)titleScore=.2;
  var adsScore=sample.ads===null?(oldAd===null ? .5 : oldAd):1/(1+sample.ads/3);
@@ -4745,10 +4813,13 @@ function providerRanking(key,type,pref,target){
  var easeScore=type==='movie'&&film?1/(1+film.clicks/3):.5;
  if(type==='movie'&&film&&film.lookupTimeout)easeScore*=1-film.lookupTimeout/6;
  var factors={title:titleScore,ads:adsScore,language:languageTotal?languageScore/languageTotal:.5,subtitles:subtitleCount===null ? .5 : rankClamp(Math.log(1+subtitleCount)/Math.log(1+319)),stability:stabilityScore,speed:speedScore,ease:easeScore};
+ var quality=playerQualityEvidence(key,target,type);
+ ['ads','stability','speed','ease'].forEach(function(k){if(typeof quality[k]==='number')factors[k]=.75*quality[k]+.25*factors[k];});
+ if(languageTotal){var qsum=0;langs.forEach(function(lang,i){var w=i===0?2:1,observed=quality[lang],seen=lang==='nl'?nl:lang==='en'?en:false;qsum+=w*(typeof observed==='number' ? .75*observed+.25*(seen?1:.5) : (seen?1:.5));});factors.language=qsum/languageTotal;}
  var score=Object.keys(playerRankWeights).reduce(function(sum,k){return sum+playerRankWeights[k]*rankClamp(factors[k]);},0);
  var feedback=20*(stats.good-stats.bad)/(stats.good+stats.bad+3)+(stats.value===1?10:stats.value===-1?-10:0);
  var oldTechnical=[2,6,7,8].indexOf(route)>=0;
- return {key:key,group:currentProblem?'technical':'players',platformGroup:platformGroup,sample:sample,film:film,exactStream:exactStream,score:score,factors:factors,titleEvidence:titleEvidence,adTier:sample.ads===0?0:sample.ads===null?1:2,adBurden:sample.ads===null?0:sample.ads,subtitleCount:subtitleCount,languageScore:languageScore,feedback:feedback,confirmed:confirmed,platformScore:compatibility.score,capabilityLabel:compatibility.label,capabilityBlocked:compatibility.blocked,capabilityShared:cs,capabilityLocal:local,practice:practice,sharedGood:shared.good,good:stats.good,bad:stats.bad,currentFeedback:stats.value,currentReason:stats.reason,seriesGood:stats.seriesGood,family:providerFamily(key,type),nl:nl,en:en,oldTechnical:oldTechnical,route:route,speed:speed,platformFilm:platformFilm,platformGood:good,platformBad:bad};
+ return {key:key,group:currentProblem?'technical':'players',platformGroup:platformGroup,sample:sample,film:film,exactStream:exactStream,score:score,factors:factors,titleEvidence:titleEvidence,adTier:sample.ads===0?0:sample.ads===null?1:2,adBurden:sample.ads===null?0:sample.ads,subtitleCount:subtitleCount,languageScore:languageScore,feedback:feedback,confirmed:confirmed,platformScore:compatibility.score,capabilityLabel:compatibility.label,capabilityBlocked:compatibility.blocked,capabilityShared:cs,capabilityLocal:local,practice:practice,sharedGood:shared.good,good:stats.good,bad:stats.bad,currentFeedback:stats.value,currentReason:stats.reason,seriesGood:stats.seriesGood,family:providerFamily(key,type),nl:nl,en:en,oldTechnical:oldTechnical,route:route,speed:speed,platformFilm:platformFilm,platformGood:good,platformBad:bad,quality:quality,negativeTitle:negativeTitle};
 }
 // Group only measured relationships; partial upstream overlap alone is not enough.
 var providerFamilyLabels={
@@ -4764,7 +4835,7 @@ var providerFamilyLabels={
  'le-vumeto-tv':'Doorverwijzing bij series'
 };
 function compareProviderRanks(a,b){
- return a.platformGroup-b.platformGroup||a.sample.group-b.sample.group||b.score-a.score||b.confirmed-a.confirmed||b.platformScore-a.platformScore||b.feedback-a.feedback||Number(a.oldTechnical)-Number(b.oldTechnical)||a.index-b.index;
+ return a.platformGroup-b.platformGroup||Number(a.negativeTitle)-Number(b.negativeTitle)||a.sample.group-b.sample.group||b.score-a.score||b.confirmed-a.confirmed||b.platformScore-a.platformScore||b.feedback-a.feedback||Number(a.oldTechnical)-Number(b.oldTechnical)||a.index-b.index;
 }
 // Automatic selection considers compatibility and title evidence independently.
 // A catalogue hit is not a playback test. Never infer title availability from generic browser feedback.
@@ -4782,7 +4853,7 @@ function providerTitleEvidence(key,target,type){
  return {level:exactGood?3:catalogueGood?2:seriesGood?1:0,missing:exactMissing||catalogueMissing,conflict:conflict,exactGood:exactGood,exactMissing:exactMissing,catalogueGood:catalogueGood,catalogueMissing:catalogueMissing,seriesGood:seriesGood};
 }
 function providerSelectionCandidate(rank,evidence,specific,last){
- return {rank:rank,evidence:evidence,avoid:rank.platformGroup===3?2:rank.platformGroup===2?1:0,preference:rank.key===specific?2:rank.key===last?1:0,knownCompatible:rank.platformGroup===0};
+ return {rank:rank,evidence:evidence,avoid:rank.platformGroup===1||rank.negativeTitle?2:0,preference:rank.key===specific?2:rank.key===last?1:0,knownCompatible:rank.confirmed>0||!!rank.platformFilm};
 }
 function compareAutomaticCandidates(a,b){
  return compareProviderRanks(a.rank,b.rank)||b.preference-a.preference;
@@ -4901,7 +4972,7 @@ function layoutProviderList(){
    else if(ev.exactGood){state='available';parts.push(rank.capabilityLocal.exactTitle?'Eerder afgespeeld op gelijk profiel/platform':'Eerder positief beoordeeld');}
    if(live&&live.label!=='Niet vooraf te controleren')parts.push(live.label);
    if(!parts.length)parts.push('Beschikbaarheid onbekend');
-   titleLabel.textContent=parts.join(' · ');titleLabel.setAttribute('data-state',state);
+   renderPlayerMetric(titleLabel,parts.join(' · '));titleLabel.setAttribute('data-state',state);
   }
  }
  var episodeIndex=windowsEpisodeIndex(target);
@@ -4913,11 +4984,11 @@ function layoutProviderList(){
  for(var h=0;h<oldHeads.length;h++)oldHeads[h].parentNode.removeChild(oldHeads[h]);
  var lastGroup='';
  ranks.forEach(function(rank,index){
-  var group=rank.platformGroup+':'+rank.sample.group,row=providerRows[rank.key];
+  var group=String(rank.platformGroup),row=providerRows[rank.key];
   if(group!==lastGroup){
    var head=document.createElement('li');
    head.className='providerGroupHeader';
-   head.textContent=['Positieve platformindicatie','Platform niet bevestigd','Eerdere afspeelproblemen','Negatieve titelfeedback'][rank.platformGroup]+' · '+providerSampleLabels[rank.sample.group];
+   head.textContent=['Werkend of onbekend','Niet-werkend'][rank.platformGroup];
    list.appendChild(head);lastGroup=group;
   }
   row.setAttribute('data-provider-group','ranked');row.setAttribute('data-provider-family',rank.family);
@@ -5044,7 +5115,7 @@ function renderProviderList(){
  var movieLoaded=0,tvLoaded=0;
  Object.keys(measuredProviderAudit).forEach(function(k){var r=measuredProviderAudit[k];if(r[0]===0)movieLoaded++;if(r[1]===0)tvLoaded++;});
  renderFeedbackPlatform();renderBrowserCapabilities();
- text(el('providerNetworkSummary'),'Sortering: platformindicatie → aanbod en pop-ups (3/3, 2/3, 1/3, onbekend, 0/3) → gewogen score binnen de groep. Onbekende waarden tellen neutraal; geen pop-ups gemeten is niet reclamevrij. Alle players staan afzonderlijk gerangschikt. De gekozen player blijft apart bovenaan zonder de lijst te verplaatsen.');
+ text(el('providerNetworkSummary'),'Sortering: werkend of onbekend → niet-werkend. Binnen beide groepen: ontbrekende huidige titel lager, daarna aanbod en pop-ups (3/3, 2/3, 1/3, onbekend, 0/3) en gewogen score. Onbekende waarden tellen neutraal; geen pop-ups gemeten is niet reclamevrij. De gekozen player blijft apart bovenaan.');
  text(el('providerCatalogueText'),providerCatalogueEvidence+'\n\nDe players zijn op één film en één aflevering onderzocht. Er is niet daadwerkelijk afgespeeld. Steekproef: Fight Club (film), Married… with Children S1E1 (serie). Windows/Chromium; video, manifesten, DRM, ondertitelbestanden en niet-GET/HEAD-verkeer geblokkeerd. Geen afspeeltest; reclame tijdens playback niet gemeten. HTTP-status, DNS, scripts en hosts zijn geen onafhankelijkheidsbewijs. De auditgegevens zijn een momentopname, de titelchecks hieronder zijn live.');
  Array.prototype.forEach.call(select.options,function(opt){
   var li=document.createElement('li'),b=document.createElement('button');
@@ -5054,7 +5125,7 @@ function renderProviderList(){
   label.className='providerLabel';
   var providerText=opt.textContent,separator=providerText.indexOf(' — ');
   var providerName=document.createElement('span');providerName.className='providerName';var rankNumber=document.createElement('span');rankNumber.setAttribute('data-provider-rank-number','');providerName.appendChild(rankNumber);providerName.appendChild(document.createTextNode(separator<0?providerText:providerText.slice(0,separator)));label.appendChild(providerName);
-  var fields=[['rank','Ranking'],['sample','Aanbod'],['episodes','Steekproef'],['ads','Reclame'],['sub','Ondertiteling'],['speed','Snelheid'],['stability','Stabiliteit'],['ease','Gebruiksgemak'],['inline','Op deze pagina'],['windows','Huidige titel · Windows'],['film','Filmtest · beide afspeelwijzen'],['feedback','Feedback'],['relation','Verwante players'],['weights','Scoreverdeling'],['test','Oude routetest'],['extra','Notitie']];
+  var fields=[['rank','Ranking'],['sample','Aanbod'],['episodes','Steekproef'],['ads','Reclame'],['sub','Ondertiteling'],['speed','Snelheid'],['stability','Stabiliteit'],['ease','Gebruiksgemak'],['inline','Op deze pagina'],['windows','Huidige titel · Windows'],['film','Filmtest · beide afspeelwijzen'],['feedback','Feedback'],['quality','Eigen waarnemingen'],['relation','Verwante players'],['weights','Scoreverdeling'],['test','Oude routetest'],['extra','Notitie']];
   fields.forEach(function(field){
    var line=document.createElement('span'),value=document.createElement('span');
    line.className='providerPlainLine playerMetricLine';line.setAttribute('data-player-metric',field[0]);
@@ -5115,7 +5186,8 @@ function syncProviderList(selectionOnly){
 el('providerWorked').onclick=function(){setProviderFeedback(1,'good');};
 el('providerMissing').onclick=function(){setProviderFeedback(-1,'missing');};
 el('providerFailed').onclick=function(){setProviderFeedback(-1,'failed');};
-el('providerSubtitleIssue').onclick=function(){setProviderFeedback(-1,'subtitle');};
+el('qualitySave').onclick=function(){savePlayerQuality(false);};
+el('qualityClear').onclick=function(){savePlayerQuality(true);};
 el('providerFeedbackClear').onclick=function(){setProviderFeedback(0,'');};
 function updateSubtitleSupport(){
  var provider=el('provider').value,pref=el('subtitlePreference').value,message;
