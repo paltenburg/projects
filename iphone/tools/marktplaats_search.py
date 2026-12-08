@@ -3,6 +3,8 @@ Python 3 standard library only. Run locally for private JSON output.
 """
 import argparse
 import collections
+import datetime
+import html
 import json
 import re
 import time
@@ -86,20 +88,32 @@ def search(query, offset, limit):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pages", type=int, default=2, choices=range(1, 201))
+    parser.add_argument("--max-requests", type=int, default=100, choices=range(1, 201))
+    parser.add_argument("--history", type=Path, help="Private JSON price history")
+    parser.add_argument("--report", type=Path, help="Private HTML report")
     parser.add_argument("--full", action="store_true", help="Follow reported pagination up to --pages per query; include broad model searches for ads without storage in title")
     parser.add_argument("--output", type=Path, help="Local private candidate JSON; omit for aggregate diagnostics only")
     args = parser.parse_args()
     known = existing()
+    history = {}
+    if args.history and args.history.exists():
+        history = json.loads(args.history.read_text(encoding="utf-8"))
     seen, matches = set(), {}
+    requests = 0
+    incomplete = []
     rejected = collections.Counter()
     limit = 30
     queries = QUERIES + GENERATIONS if args.full else QUERIES
     for query in queries:
         previous = set()
         for page in range(args.pages):
-            if seen:
+            if requests >= args.max_requests:
+                incomplete.append(query)
+                break
+            if requests:
                 time.sleep(2)
             data = search(query, page * limit, limit)
+            requests += 1
             rows = data["listings"]
             ids = {r.get("itemId") for r in rows if r.get("itemId")}
             print(f"{query}: offset={page*limit} returned={len(rows)} overlap={len(ids & previous)} total={data.get('totalResultCount')} maxPages={data.get('maxAllowedPageNumber')}", flush=True)
@@ -121,24 +135,66 @@ def main():
                     rejected[reason] += 1
                     continue
                 old = known.get(ident)
-                if old:
-                    result["previous_price_cents"] = round(float(old["price"])*100)
+                previous_price = history.get(ident, {}).get("price_cents")
+                if previous_price is None and old:
+                    previous_price = round(float(old["price"])*100)
+                if previous_price is not None:
+                    result["previous_price_cents"] = previous_price
                     result["change"] = "price_drop" if result["price_cents"] < result["previous_price_cents"] else "existing"
                 else:
                     result["change"] = "new_candidate"
                 matches[ident] = result
             max_pages = data.get("maxAllowedPageNumber")
-            if not rows or (type(max_pages) is int and page + 1 >= max_pages):
+            total = data.get("totalResultCount")
+            if not rows or (type(max_pages) is int and page + 1 >= max_pages) or (type(total) is int and (page+1)*limit >= total):
                 break
         else:
+            incomplete.append(query)
             print("Page budget reached for:", query, flush=True)
+    print("Requests:", requests, "Incomplete queries:", len(incomplete))
     print("Unique scanned:", len(seen))
     print("Rejection counts:", dict(rejected))
     print("Candidate counts:", dict(collections.Counter(r["change"] for r in matches.values())))
     print("Candidates by model:", dict(collections.Counter(r["model"] for r in matches.values())))
     print("Coverage not guaranteed; no verified offers, no inferred sold status, no website writes.")
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    ordered = sorted(matches.values(), key=lambda r: (r["change"] == "existing", r["price_cents"]))
+    # Keep only candidate records, never raw listings or personal contact details.
+    # History retains last observed price, not inferred availability.
+    for row in ordered:
+        history[row["id"]] = {"price_cents": row["price_cents"], "last_seen": now}
     if args.output:
-        args.output.write_text(json.dumps(sorted(matches.values(), key=lambda r:r["price_cents"]), indent=2, ensure_ascii=False), encoding="utf-8")
+        atomic_write(args.output, json.dumps({"checked_at": now, "incomplete_queries": incomplete,
+                     "candidates": ordered[:100], "candidate_count": len(ordered)}, indent=2, ensure_ascii=False))
+    if args.report:
+        render_report(args.report, ordered, now, incomplete)
+    if args.history:
+        atomic_write(args.history, json.dumps(history, indent=2, ensure_ascii=False))
+
+def atomic_write(path, content):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(content, encoding="utf-8")
+    tmp.replace(path)
+
+def render_report(path, rows, now, incomplete):
+    def esc(value):
+        return html.escape(str(value if value is not None else "Onbekend"), quote=True)
+    body = []
+    for r in rows[:100]:
+        price = f'{r["price_cents"]/100:.2f}'
+        change = {"new_candidate":"Nieuw", "price_drop":"Prijsdaling", "existing":"Bekend"}[r["change"]]
+        body.append(f'<tr><td>{esc(change)}</td><td>{esc(r["model"])} · {r["gb"]} GB</td>'
+                    f'<td>€ {price}</td><td>{esc(r["place"])}</td><td>{esc(r["battery"])}</td>'
+                    f'<td>{esc(r["delivery"])}</td><td><a href="{esc(r["url"])}" target="_blank" rel="noopener noreferrer">Advertentie controleren</a></td></tr>')
+    atomic_write(path, '<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+                 '<title>Privé iPhone-zoekrapport</title><style>body{font:16px system-ui;max-width:1100px;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%}td,th{padding:.6rem;text-align:left;border-bottom:1px solid #ccc}th{position:sticky;top:0;background:#eee}a{color:#2463a0}</style>'
+                 '<h1>Privé iPhone-zoekrapport</h1>'
+                 f'<p>Controle: {esc(now)} · {len(rows)} kandidaten, maximaal 100 weergegeven.</p>'
+                 '<p>Ongeverifieerd: vraagprijs is exclusief eventuele verplichte kosten. Beschikbaarheid, verkopershistorie, rijafstand, reparaties en iCloud/MDM moeten nog gecontroleerd worden. Niet gevonden betekent niet verkocht.</p>'
+                 f'<p>Onvolledige zoekopdrachten: {esc(", ".join(incomplete) or "geen afgebroken op basis van paginabudget (volledigheid niet gegarandeerd)")}</p>'
+                 '<table><thead><tr><th>Wijziging</th><th>Model</th><th>Vraagprijs</th><th>Plaats</th><th>Accu</th><th>Levering</th><th>Link</th></tr></thead><tbody>'
+                 + "".join(body) + '</tbody></table></html>')
 
 if __name__ == "__main__":
     main()
