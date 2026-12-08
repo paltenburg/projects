@@ -69,7 +69,9 @@ def existing():
     return {r["id"]: r for r in rows}
 
 def search(query, offset, limit):
-    params = dict(query=query, offset=offset, limit=limit, l1CategoryId=820, l2CategoryId=1953)
+    params = dict(query=query, offset=offset, limit=limit, l1CategoryId=820, l2CategoryId=1953,
+                  sortBy="SORT_INDEX", sortOrder="DECREASING")
+    params["attributeRanges[]"] = "PriceCents:1:59999"
     url = BASE + "/lrp/api/search?" + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, headers={"Accept": "application/json",
                                "User-Agent": "Personal-iPhone-search/0.1"})
@@ -98,9 +100,13 @@ def main():
             ids = {r.get("itemId") for r in rows if r.get("itemId")}
             print(f"{query}: offset={page*limit} returned={len(rows)} overlap={len(ids & previous)} total={data.get('totalResultCount')} maxPages={data.get('maxAllowedPageNumber')}", flush=True)
             if page == 0:
-                request = data.get("searchRequest") or {}
-                print("Search request pagination:", {k: v for k,v in request.items() if k in ("offset","limit","page","pageNumber","l1CategoryId","l2CategoryId")}, flush=True)
+                request = (data.get("searchRequest") or {}).get("originalRequest") or {}
+                print("Search request pagination:", {k: v for k,v in request.items() if k in ("pagination","categories","attributeRanges","attributesById","sortOptions")}, flush=True)
             previous = ids
+            fixed_over_budget = sum(
+                1 for row in rows if (row.get("priceInfo") or {}).get("priceType") == "FIXED"
+                and ((row.get("priceInfo") or {}).get("priceCents") or 0) >= 60000)
+            print("Fixed price >= EUR 600 in response:", fixed_over_budget, flush=True)
             for row in rows:
                 ident = row.get("itemId")
                 if not ident or ident in seen:
