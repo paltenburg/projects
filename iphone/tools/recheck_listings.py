@@ -1,5 +1,7 @@
 """Recheck existing public listing links only; no new listings or scraped personal data."""
 import argparse
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import html
 import json
 import re
@@ -104,7 +106,7 @@ def classify(ident, status, final_url, source):
             if states == {"InStock"} and "iphone" in str(product.get("name", "")).lower():
                 return "zichtbaar", "Zelfde advertentie-ID en Product/InStock (momentopname)"
     # A specific title alone indicates the page exists, not that it is still offered.
-    return "onzeker", "HTTP 200 maar geen doorslaggevende beschikbaarheidsstatus"
+    return "bereikbaar", "HTTP 200; zelfde advertentie-URL, verkoopstatus niet bevestigd."
 
 class SameHostRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -130,9 +132,51 @@ def check(row, opener):
     except (OSError, ValueError) as e:
         return "onzeker", type(e).__name__, False
 
+def apply_results(source, results, now=None):
+    """Update existing records only, retaining historical records and source notes."""
+    start = re.search(r"const listings\s*=\s*", source).end()
+    rows, consumed = json.JSONDecoder().raw_decode(source[start:])
+    now = now or datetime.now(ZoneInfo("Europe/Amsterdam"))
+    months = ("januari", "februari", "maart", "april", "mei", "juni",
+              "juli", "augustus", "september", "oktober", "november", "december")
+    stamp = f"{now.day} {months[now.month-1]} {now.year}, {now:%H:%M}"
+    changed = 0
+    for row in rows:
+        result = results.get(row["id"])
+        if not result:
+            continue
+        status, evidence = result
+        # A failed request is not evidence that an ad has disappeared.
+        if status not in {"zichtbaar", "niet_beschikbaar", "gereserveerd", "bereikbaar"}:
+            continue
+        # Do not revive a previously removed or reserved ad on HTTP 200 alone.
+        if status == "bereikbaar" and row.get("status") in {"niet_beschikbaar", "historisch", "gereserveerd"}:
+            continue
+        if row.get("status") == status and row.get("availabilityCheck"):
+            continue
+        row["status"] = status
+        row["availabilityCheck"] = {"at": stamp, "evidence": evidence}
+        changed += 1
+    if not changed:
+        return source, 0
+    serialized = json.dumps(rows, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    source = source[:start] + serialized + source[start+consumed:]
+    source, n = re.subn(r'(<span id="availability-update">)[^<]*(</span>)',
+                        lambda m: m[1]+f"Statuscontrole bijgewerkt: {stamp} (NL)"+m[2], source)
+    if n != 1:
+        raise ValueError("Missing or duplicate availability-update label")
+    def version(m):
+        major, minor, patch = (int(m[i]) for i in (2, 3, 4))
+        return f"{m[1]}v{major}.{minor}.{patch+1} · {stamp} (NL) · directe advertentiecontrole{m[5]}"
+    source, n = re.subn(r'(<div id="site-build-version"[^>]*>)v(\d+)\.(\d+)\.(\d+)[^<]*(</div>)', version, source)
+    if n != 1:
+        raise ValueError("Missing or duplicate build version")
+    return source, changed
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--limit", type=int, default=30, choices=range(1, 51))
+    parser.add_argument("--apply", action="store_true", help="Update statuses of existing website records only")
     args = parser.parse_args()
     source = SITE.read_text(encoding="utf-8")
     start = re.search(r"const listings\s*=\s*", source).end()
@@ -141,15 +185,26 @@ def main():
     eligible.sort(key=lambda r: r.get("status") != "onbevestigd")
     opener = urllib.request.build_opener(SameHostRedirect())
     counts = {}
+    results = {}
     for i, row in enumerate(eligible[:args.limit]):
         if i:
             time.sleep(2)
         status, evidence, stop = check(row, opener)
         counts[status] = counts.get(status, 0) + 1
+        results[row["id"]] = (status, evidence)
         print(json.dumps({"id": row["id"], "previous": row.get("status"), "result":status, "evidence":evidence}, ensure_ascii=False), flush=True)
         if stop:
             break
     print("Recheck summary:", counts, "of", len(eligible), "existing links", flush=True)
+    if args.apply:
+        updated, changed = apply_results(source, results)
+        if changed:
+            if SITE.read_text(encoding="utf-8") != source:
+                raise RuntimeError("Website changed during recheck; refusing to overwrite")
+            tmp = SITE.with_suffix(".html.tmp")
+            tmp.write_text(updated, encoding="utf-8")
+            tmp.replace(SITE)
+        print("Updated website records:", changed, flush=True)
 
 if __name__ == "__main__":
     main()
