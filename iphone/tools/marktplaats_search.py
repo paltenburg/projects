@@ -17,7 +17,7 @@ GENERATIONS = ["iphone 15", "iphone 16", "iphone 17", "iphone 18", "iphone air"]
 CAPACITIES = ["256gb", "512gb", "1tb", "2tb"]
 QUERIES = [f"{generation} {capacity}" for generation in GENERATIONS for capacity in CAPACITIES]
 MODEL = re.compile(r"\biphone\s*(air|(?:1[5-9]|[2-9]\d)(?:\s*(?:pro\s*max|pro|plus|e|air))?)\b", re.I)
-STORAGE = re.compile(r"\b(128|256|512|1024|2048)\s*gb\b|\b([12])\s*tb\b", re.I)
+STORAGE = re.compile(r"\b(128|256|512|1024|2048)\s*(?:gb|gigabyte(?:s)?)\b|\b([12])\s*(?:tb|terabyte(?:s)?)\b", re.I)
 
 def models(value):
     return {re.sub(r"^(\d+)(?=pro|plus|air)", r"\1 ", " ".join(m.group(1).lower().split())).replace("promax", "pro max") for m in MODEL.finditer(value or "")}
