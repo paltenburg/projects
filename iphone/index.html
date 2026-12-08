@@ -69,7 +69,7 @@ footer{border-top:1px solid var(--line);margin-top:38px;padding-top:18px;font-si
 <section id="results" class="results" aria-live="polite"></section>
 <div class="notes"><strong>Statusuitleg:</strong> “Advertentie zichtbaar” betekent dat de individuele advertentiepagina bereikbaar was of een positieve productstatus gaf. Ontbrekende InStock-metadata is geen reden voor een afwijkende weergave. De technische controle-uitkomst staat per advertentie vermeld. Een bereikbare pagina garandeert niet dat het toestel nog te koop is. “Niet meer beschikbaar” betekent een expliciete verwijderingsmelding, HTTP 404/410 of niet-beschikbare productstatus; dit betekent niet noodzakelijk verkocht. Historische en niet-beschikbare advertenties zijn standaard verborgen. Gereserveerde advertenties zijn niet te koop. Verzendtarieven zijn indicatief; kopersbescherming kan extra kosten. Kandidaten uit de zoekfunctie zijn niet automatisch gecontroleerd op verkopershistorie of totale kosten. Rijafstanden zijn schattingen tussen plaatscoördinaten (OSRM, <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-bijdragers</a>; <a href="https://www.openstreetmap.org/">kaart verbeteren</a>). Bij onbekende afstand blijft de kandidaat zichtbaar, met waarschuwing.
 </div>
-<footer>Alleen iPhones met USB-C en minimaal 256 GB opslag. Privéverkopers zijn niet onafhankelijk geverifieerd. Koop bij voorkeur door ter plaatse te testen: iCloud/MDM, Face ID, scherm, camera’s, simlock, batterij en reparatiegeschiedenis. Aanbiedingen veranderen zonder waarschuwing.<div id="site-build-version" style="margin-top:8px">v1.4.0 · 8 december 2026 om 15:12 (NL) · uitgebreide filters</div></footer>
+<footer>Alleen iPhones met USB-C en minimaal 256 GB opslag. Privéverkopers zijn niet onafhankelijk geverifieerd. Koop bij voorkeur door ter plaatse te testen: iCloud/MDM, Face ID, scherm, camera’s, simlock, batterij en reparatiegeschiedenis. Aanbiedingen veranderen zonder waarschuwing.<div id="site-build-version" style="margin-top:8px">v1.4.1 · 8 december 2026 om 15:12 (NL) · uitgebreide filters</div></footer>
 </main>
 <script>
 "use strict";
@@ -84,12 +84,12 @@ const distanceOrder=(a,b)=>hasDistance(a)?hasDistance(b)?a.roadKm-b.roadKm:-1:ha
 const routeInfo=x=>hasDistance(x)?`ca. ${Math.round(x.roadKm).toLocaleString("nl-NL")} km rijden vanaf Roodhuis`:"Rijafstand onbekend";
 const isVisible=x=>['zichtbaar','bereikbaar'].includes(x.status);
 const batteryValue=x=>{const m=String(x.battery??'').match(/(\d{1,3})\s*%/);return m&&Number(m[1])<=100?Number(m[1]):null};
-const ageMonths=x=>{const t=String(x.age??'').toLowerCase();const m=t.match(/(\d+(?:[,.]\d+)?)\s*\+?\s*(jaar|maand(?:en)?|wek(?:en)?|week|dag(?:en)?)/);if(!m)return null;const n=Number(m[1].replace(',','.'));return m[2]==='jaar'?n*12:m[2].startsWith('maand')?n:m[2].startsWith('we')?n/4.345:n/30.44};
+const ageMonths=x=>{const t=String(x.age??'').toLowerCase();const m=t.match(/(\d+(?:[,.]\d+)?)\s*\+?\s*(jaar|maand(?:en)?|weken|week|dag(?:en)?)/);if(!m)return null;const n=Number(m[1].replace(',','.'));return m[2]==='jaar'?n*12:m[2].startsWith('maand')?n:m[2].startsWith('we')?n/4.345:n/30.44};
 const conditionGroup=x=>{const t=String(x.condition??'').toLowerCase();return /refurbished/.test(t)?'refurbished':/zo goed als nieuw|krasvrij|zonder schade|nieuwstaat|zeer goede staat/.test(t)?'excellent':/\bnieuw\b|ongebruikt/.test(t)?'new':/gebruikt|gebruiksspor|barst|kras|schade|nette staat/.test(t)?'used':'unknown'};
 const shippingPossible=x=>typeof x.shipping==='number'||/verzenden|verzending/i.test(x.delivery??'');
 const selected=id=>new Set([...el(id).querySelectorAll('input:checked')].map(n=>n.value));
 const numericLimit=id=>el(id).value.trim()===''?Infinity:Math.max(0,Number(el(id).value));
-const matchesMinimum=(value,min,includeUnknown)=>min<=0||(value===null?includeUnknown:value>=min);
+const matchesMinimum=(value,min,includeUnknown)=>value===null?includeUnknown:value>=min;
 const filterIds=['query','sort','maxPrice','minBattery','maxDistance','delivery','condition','sellerAge','includeUnknownBattery','includeUnknownDistance','includeUnknownAge','includeHistory','includeUnavailable','includeOutside'];
 function initChips(id,values,format){
   const target=el(id);
