@@ -3427,7 +3427,7 @@ body[data-layout] #providerList .playerMetricLine[data-player-metric="weights"]{
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="67" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 67 · Laatst gewijzigd: <time datetime="2026-12-08T14:03:21+01:00">08-12-2026 14:03</time></p>
+<p id="versionTimestamp" data-revision="68" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 68 · Laatst gewijzigd: <time datetime="2026-12-08T14:14:02+01:00">08-12-2026 14:14</time></p>
 </div>
 <div id="syncPairBox" hidden>
  <div id="syncPairViewport">
@@ -4379,6 +4379,7 @@ function refreshProviderPlainSummary(row,key,type,rank){
  var s=rank.sample,f=rank.film,p=rank.factors;
  info.rank=rank.platformGroup===1?'Niet-werkend':rank.confirmed>0||rank.platformFilm?'Werkend · positieve indicatie':'Onbekend';
  if(rank.platformFilm)info.rank+=' · Windows: beeld getest met één film';
+ info.ps4=rank.ps4.label;
  info.rank+=' · '+providerSampleLabels[s.group]+' · '+rank.score.toFixed(1)+'/100 binnen groep';
  info.sample=s.count===null?'Niet getest':s.count+'/3 streamverwijzingen · Windows, 8 dec · geen beeldtest';
  info.episodes=m?m.slice(0,3).map(function(v,i){return windowsAuditEpisodes[i][1]+': '+(windowsEpisodeStream(v)?v+' (stream)':v);}).join(' | '):'Geen metingen';
@@ -4394,7 +4395,7 @@ function refreshProviderPlainSummary(row,key,type,rank){
  info.quality=rank.quality.notes||'Geen eigen waarnemingen';
  info.weights=['title','ads','language','subtitles','stability','speed','ease'].map(function(k,i){return ['Titel','Reclame','Voorkeurstaal','Labels','Stabiliteit','Snelheid','Gemak'][i]+' '+(p[k]*playerRankWeights[k]).toFixed(1)+'/'+playerRankWeights[k];}).join(' · ');
  info.film=f?windowsFilmDetail(key,'window',windowsFilmAudit[key].window)+' '+windowsFilmDetail(key,'inline',windowsFilmAudit[key].inline):'Niet getest met beeld';
- ['rank','sample','episodes','sub','ads','speed','stability','ease','inline','windows','film','feedback','quality','relation','weights','test','extra'].forEach(function(field){
+ ['rank','ps4','sample','episodes','sub','ads','speed','stability','ease','inline','windows','film','feedback','quality','relation','weights','test','extra'].forEach(function(field){
   var node=row.querySelector('[data-provider-info="'+field+'"]');if(!node)return;
   renderPlayerMetric(node,info[field]);node.parentNode.hidden=!info[field];
  });
@@ -4453,6 +4454,16 @@ function providerFeedbackStats(key,target){
  return {good:good,bad:bad,value:value,reason:reason,seriesGood:seriesGood,otherGood:otherGood,otherBad:otherBad,legacyGood:legacyGood,legacyBad:legacyBad};
 }
 function preciseFeedbackPlatform(device){return validFeedbackPlatform(device)&&['other','mobile','tv'].indexOf(device)<0;}
+// PS4 candidate list from the user's supplied JavaScript audit assessment; not a playback test.
+var ps4LikelyPlayers=["audit_fmov","audit_flaxmovies","audit_insertunit","audit_le_movie","audit_vidlux","audit_vixsrc","audit_vumeto","audit_atlantic","audit_autoembed_co","audit_cinextream","audit_filmu","audit_vaplayer","audit_vidapi","audit_vidly","audit_vidora","audit_vidsrc_su","audit_vidsrc_wtf","audit_vidy","audit_xpass","audit_cinejoy","audit_vidcore_io","audit_vidcore","vidfast","audit_vidfast_pro","pk"],ps4ModernPlayers=["audit_nxsha","audit_nxsha_app","viduki"];
+function ps4Preference(key,type,device,confirmed,blocked){
+ if(device!=='ps4')return {tier:0,label:''};
+ if(blocked)return {tier:4,label:'Eerdere negatieve afspeelindicatie op PS4'};
+ if(practicalPlatformSuccess(key,type,device)||confirmed>=5)return {tier:0,label:'Positieve praktijkfeedback op PS4 of gelijk browserprofiel'};
+ if(ps4LikelyPlayers.indexOf(key)>=0)return {tier:1,label:'PS4-kandidaat volgens JavaScript-inschatting; afspelen niet bevestigd'};
+ if(ps4ModernPlayers.indexOf(key)>=0)return {tier:3,label:'Modernere JavaScript in audit; compatibiliteit onzeker, niet bewezen incompatibel'};
+ return {tier:2,label:'PS4-compatibiliteit onbekend'};
+}
 function practicalPlatformSuccess(key,type,device){
  // User-reported PS4 tests of series, not verified tests of movies or every episode.
  return device==='ps4'&&type==='tv'&&(key==='audit_fmov'||key==='audit_flaxmovies');
@@ -4798,9 +4809,10 @@ function providerRanking(key,type,pref,target){
  var sampleIndex=windowsEpisodeIndex(target),exactStream=sampleIndex>=0&&windowsEpisodeAudit[key]?windowsEpisodeStream(windowsEpisodeAudit[key][sampleIndex]):null;
  var exactFilm=target==='tt0013442'&&film,platformFilm=device==='windows'&&film&&film.success>0;
  var negativeTitle=titleEvidence.exactMissing&&!titleEvidence.conflict;
- var practicalFailure=device==='ps4'&&type==='tv'&&['audit_vumeto','audit_123embed','apiplayer','audit_cinejoy'].indexOf(key)>=0;
+ var practicalFailure=device==='ps4'&&['audit_vumeto','audit_123embed','apiplayer','audit_cinejoy'].indexOf(key)>=0;
  var currentProblem=compatibility.blocked||(!good&&(bad>0||practicalFailure)&&!platformFilm);
  var platformGroup=currentProblem?1:0;
+ var ps4=ps4Preference(key,type,device,confirmed,currentProblem);
  var titleScore=titleEvidence.exactGood?1:titleEvidence.conflict ? .5 : titleEvidence.exactMissing?0:exactFilm&&film.success>0 ? .75+.25*film.success : exactStream===true ? .85 : titleEvidence.catalogueGood ? .7 : titleEvidence.catalogueMissing ? .25 : titleEvidence.seriesGood ? .65 : exactStream===false ? .35 : .5;
  if(exactFilm&&film.success===0&&!titleEvidence.exactGood&&!titleEvidence.catalogueGood)titleScore=.2;
  var adsScore=sample.ads===null?(oldAd===null ? .5 : oldAd):1/(1+sample.ads/3);
@@ -4819,7 +4831,7 @@ function providerRanking(key,type,pref,target){
  var score=Object.keys(playerRankWeights).reduce(function(sum,k){return sum+playerRankWeights[k]*rankClamp(factors[k]);},0);
  var feedback=20*(stats.good-stats.bad)/(stats.good+stats.bad+3)+(stats.value===1?10:stats.value===-1?-10:0);
  var oldTechnical=[2,6,7,8].indexOf(route)>=0;
- return {key:key,group:currentProblem?'technical':'players',platformGroup:platformGroup,sample:sample,film:film,exactStream:exactStream,score:score,factors:factors,titleEvidence:titleEvidence,adTier:sample.ads===0?0:sample.ads===null?1:2,adBurden:sample.ads===null?0:sample.ads,subtitleCount:subtitleCount,languageScore:languageScore,feedback:feedback,confirmed:confirmed,platformScore:compatibility.score,capabilityLabel:compatibility.label,capabilityBlocked:compatibility.blocked,capabilityShared:cs,capabilityLocal:local,practice:practice,sharedGood:shared.good,good:stats.good,bad:stats.bad,currentFeedback:stats.value,currentReason:stats.reason,seriesGood:stats.seriesGood,family:providerFamily(key,type),nl:nl,en:en,oldTechnical:oldTechnical,route:route,speed:speed,platformFilm:platformFilm,platformGood:good,platformBad:bad,quality:quality,negativeTitle:negativeTitle};
+ return {key:key,group:currentProblem?'technical':'players',platformGroup:platformGroup,sample:sample,film:film,exactStream:exactStream,score:score,factors:factors,titleEvidence:titleEvidence,adTier:sample.ads===0?0:sample.ads===null?1:2,adBurden:sample.ads===null?0:sample.ads,subtitleCount:subtitleCount,languageScore:languageScore,feedback:feedback,confirmed:confirmed,platformScore:compatibility.score,capabilityLabel:compatibility.label,capabilityBlocked:compatibility.blocked,capabilityShared:cs,capabilityLocal:local,practice:practice,sharedGood:shared.good,good:stats.good,bad:stats.bad,currentFeedback:stats.value,currentReason:stats.reason,seriesGood:stats.seriesGood,family:providerFamily(key,type),nl:nl,en:en,oldTechnical:oldTechnical,route:route,speed:speed,platformFilm:platformFilm,platformGood:good,platformBad:bad,quality:quality,negativeTitle:negativeTitle,ps4:ps4};
 }
 // Group only measured relationships; partial upstream overlap alone is not enough.
 var providerFamilyLabels={
@@ -4835,7 +4847,7 @@ var providerFamilyLabels={
  'le-vumeto-tv':'Doorverwijzing bij series'
 };
 function compareProviderRanks(a,b){
- return a.platformGroup-b.platformGroup||Number(a.negativeTitle)-Number(b.negativeTitle)||a.sample.group-b.sample.group||b.score-a.score||b.confirmed-a.confirmed||b.platformScore-a.platformScore||b.feedback-a.feedback||Number(a.oldTechnical)-Number(b.oldTechnical)||a.index-b.index;
+ return a.platformGroup-b.platformGroup||Number(a.negativeTitle)-Number(b.negativeTitle)||a.ps4.tier-b.ps4.tier||a.sample.group-b.sample.group||b.score-a.score||b.confirmed-a.confirmed||b.platformScore-a.platformScore||b.feedback-a.feedback||Number(a.oldTechnical)-Number(b.oldTechnical)||a.index-b.index;
 }
 // Automatic selection considers compatibility and title evidence independently.
 // A catalogue hit is not a playback test. Never infer title availability from generic browser feedback.
@@ -4885,6 +4897,7 @@ function autoSelectProvider(){
  var specific=providerByTitle[titleProviderKey(current)]||'',candidate=pickAutomaticProvider(ranks,evidence,specific,lastChosenProvider);
  if(!candidate){text(el('providerAutoStatus'),'Geen geschikte automatische keuze op basis van de bekende gegevens. Kies handmatig.');return false;}
  var key=candidate.rank.key,reason=candidate.knownCompatible?'Positieve platformindicatie':currentFeedbackDevice()==='chromecast'?'Castcompatibiliteit niet bevestigd':'Browsercompatibiliteit niet bevestigd';
+ if(candidate.rank.ps4.label)reason+=' · '+candidate.rank.ps4.label;
  if(candidate.evidence.exactGood)reason+=' · eerder positief voor deze titel/aflevering';
  else if(candidate.evidence.catalogueGood)reason+=' · titel in catalogus gevonden';
  else if(candidate.evidence.seriesGood)reason+=' · andere aflevering eerder positief';
@@ -5115,7 +5128,7 @@ function renderProviderList(){
  var movieLoaded=0,tvLoaded=0;
  Object.keys(measuredProviderAudit).forEach(function(k){var r=measuredProviderAudit[k];if(r[0]===0)movieLoaded++;if(r[1]===0)tvLoaded++;});
  renderFeedbackPlatform();renderBrowserCapabilities();
- text(el('providerNetworkSummary'),'Sortering: werkend of onbekend → niet-werkend. Binnen beide groepen: ontbrekende huidige titel lager, daarna aanbod en pop-ups (3/3, 2/3, 1/3, onbekend, 0/3) en gewogen score. Onbekende waarden tellen neutraal; geen pop-ups gemeten is niet reclamevrij. De gekozen player blijft apart bovenaan.');
+ text(el('providerNetworkSummary'),'Sortering: werkend of onbekend → niet-werkend. Binnen beide groepen: ontbrekende huidige titel lager, op PS4 positieve praktijkfeedback en JavaScript-kandidaten eerst, daarna aanbod en pop-ups (3/3, 2/3, 1/3, onbekend, 0/3) en gewogen score. Onbekende waarden tellen neutraal; geen pop-ups gemeten is niet reclamevrij. De gekozen player blijft apart bovenaan.');
  text(el('providerCatalogueText'),providerCatalogueEvidence+'\n\nDe players zijn op één film en één aflevering onderzocht. Er is niet daadwerkelijk afgespeeld. Steekproef: Fight Club (film), Married… with Children S1E1 (serie). Windows/Chromium; video, manifesten, DRM, ondertitelbestanden en niet-GET/HEAD-verkeer geblokkeerd. Geen afspeeltest; reclame tijdens playback niet gemeten. HTTP-status, DNS, scripts en hosts zijn geen onafhankelijkheidsbewijs. De auditgegevens zijn een momentopname, de titelchecks hieronder zijn live.');
  Array.prototype.forEach.call(select.options,function(opt){
   var li=document.createElement('li'),b=document.createElement('button');
@@ -5125,7 +5138,7 @@ function renderProviderList(){
   label.className='providerLabel';
   var providerText=opt.textContent,separator=providerText.indexOf(' — ');
   var providerName=document.createElement('span');providerName.className='providerName';var rankNumber=document.createElement('span');rankNumber.setAttribute('data-provider-rank-number','');providerName.appendChild(rankNumber);providerName.appendChild(document.createTextNode(separator<0?providerText:providerText.slice(0,separator)));label.appendChild(providerName);
-  var fields=[['rank','Ranking'],['sample','Aanbod'],['episodes','Steekproef'],['ads','Reclame'],['sub','Ondertiteling'],['speed','Snelheid'],['stability','Stabiliteit'],['ease','Gebruiksgemak'],['inline','Op deze pagina'],['windows','Huidige titel · Windows'],['film','Filmtest · beide afspeelwijzen'],['feedback','Feedback'],['quality','Eigen waarnemingen'],['relation','Verwante players'],['weights','Scoreverdeling'],['test','Oude routetest'],['extra','Notitie']];
+  var fields=[['rank','Ranking'],['ps4','PS4-inschatting'],['sample','Aanbod'],['episodes','Steekproef'],['ads','Reclame'],['sub','Ondertiteling'],['speed','Snelheid'],['stability','Stabiliteit'],['ease','Gebruiksgemak'],['inline','Op deze pagina'],['windows','Huidige titel · Windows'],['film','Filmtest · beide afspeelwijzen'],['feedback','Feedback'],['quality','Eigen waarnemingen'],['relation','Verwante players'],['weights','Scoreverdeling'],['test','Oude routetest'],['extra','Notitie']];
   fields.forEach(function(field){
    var line=document.createElement('span'),value=document.createElement('span');
    line.className='providerPlainLine playerMetricLine';line.setAttribute('data-player-metric',field[0]);
