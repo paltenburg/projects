@@ -36,6 +36,9 @@ jobs:
           fi
       - uses: actions/checkout@v6
         if: steps.optin.outputs.enabled == 'true'
+        with:
+          ref: main
+          fetch-depth: 0
       - name: Validate search and sync locally
         if: steps.optin.outputs.enabled == 'true'
         run: python3 -m unittest discover -s iphone/tools -p 'test_*.py'
@@ -80,6 +83,7 @@ jobs:
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
             git add iphone/index.html
             git commit -m 'Synchronize iPhone candidate index and availability'
+            git pull --rebase origin main
             git push origin HEAD:main
             gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
           fi
