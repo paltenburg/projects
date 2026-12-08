@@ -150,9 +150,10 @@ def apply_results(source, results, now=None):
         if status not in {"zichtbaar", "niet_beschikbaar", "gereserveerd", "bereikbaar"}:
             continue
         # Do not revive a previously removed or reserved ad on HTTP 200 alone.
-        if status == "bereikbaar" and row.get("status") in {"niet_beschikbaar", "historisch", "gereserveerd"}:
+        if status == "bereikbaar" and row.get("status") in {"niet_beschikbaar", "historisch", "gereserveerd"} and not row.get("searchHitAgain"):
             continue
-        if row.get("status") == status and row.get("availabilityCheck"):
+        hit_again = row.pop("searchHitAgain", None)
+        if row.get("status") == status and row.get("availabilityCheck") and not hit_again:
             continue
         row["status"] = status
         row["availabilityCheck"] = {"at": stamp, "evidence": evidence}
@@ -175,14 +176,19 @@ def apply_results(source, results, now=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--limit", type=int, default=30, choices=range(1, 51))
+    parser.add_argument("--limit", type=int, default=250, choices=range(1, 501))
     parser.add_argument("--apply", action="store_true", help="Update statuses of existing website records only")
     args = parser.parse_args()
     source = SITE.read_text(encoding="utf-8")
     start = re.search(r"const listings\s*=\s*", source).end()
     rows, _ = json.JSONDecoder().raw_decode(source[start:])
     eligible = [r for r in rows if re.fullmatch(r"[ma]\d+", r["id"]) and matching_url(r.get("url") or "", r["id"])]
-    eligible.sort(key=lambda r: r.get("status") != "onbevestigd")
+    # Old unavailable entries remain in history; revisit them only after a new search hit.
+    eligible = [r for r in eligible if r.get("status") not in {"niet_beschikbaar","historisch"} or r.get("searchHitAgain")]
+    eligible.sort(key=lambda r: (r.get("status") != "onbevestigd", r["id"]))
+    if len(eligible) > args.limit:
+        shift = (datetime.now(ZoneInfo("Europe/Amsterdam")).date().toordinal() * args.limit) % len(eligible)
+        eligible = eligible[shift:] + eligible[:shift]
     opener = urllib.request.build_opener(SameHostRedirect())
     counts = {}
     results = {}
