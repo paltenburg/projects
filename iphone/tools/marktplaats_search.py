@@ -1,0 +1,131 @@
+"""Personal-use Marktplaats candidate search; no automatic publication.
+Python 3 standard library only. Run locally for private JSON output.
+"""
+import argparse
+import collections
+import json
+import re
+import time
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+BASE = "https://www.marktplaats.nl"
+QUERIES = ["iphone 15", "iphone 16", "iphone 17", "iphone 18", "iphone air"]
+MODEL = re.compile(r"\biphone\s*(air|(?:1[5-9]|[2-9]\d)(?:\s*(?:pro\s*max|pro|plus|e|air))?)\b", re.I)
+STORAGE = re.compile(r"\b(128|256|512|1024|2048)\s*gb\b|\b([12])\s*tb\b", re.I)
+
+def models(value):
+    return {" ".join(m.group(1).lower().split()).replace("promax", "pro max") for m in MODEL.finditer(value or "")}
+
+def storage(value):
+    return {int(m.group(1)) if m.group(1) else int(m.group(2))*1024
+            for m in STORAGE.finditer(value or "")}
+
+def candidate(row):
+    if row.get("categoryId") != 1953 or row.get("reserved") is not False:
+        return None, "category_or_reserved"
+    price = row.get("priceInfo") or {}
+    cents = price.get("priceCents")
+    if price.get("priceType") != "FIXED" or type(cents) is not int or not 0 < cents < 60000:
+        return None, "price"
+    attrs = {}
+    for a in (row.get("attributes") or []) + (row.get("extendedAttributes") or []):
+        attrs.setdefault(str(a.get("key", "")).lower(), []).append(str(a.get("value", "")))
+    title = row.get("title") or ""
+    desc = row.get("description") or ""
+    def vals(key):
+        return " ".join(attrs.get(key, []))
+    title_models, attr_models = models(title), models(vals("type"))
+    title_gb, attr_gb = storage(title), storage(vals("storage"))
+    ms = title_models | attr_models
+    gs = title_gb | attr_gb
+    if len(ms) != 1 or len(gs) != 1 or min(gs) < 256:
+        return None, "model_storage_missing_or_conflicting"
+    # Descriptions can mention another phone; flag rather than silently resolve.
+    flags = ["seller_history_unverified", "fees_unverified", "availability_unverified",
+             "activation_lock_mdm_and_repairs_unverified"]
+    if storage(desc) - gs or models(desc) - ms:
+        flags.append("description_mentions_other_model_or_storage")
+    if re.search(r"\b(?:defect|onderdelen|mankementen|kapot|werkt niet)\b", title, re.I) or "niet werkend" in vals("condition").lower():
+        return None, "apparent_defect"
+    if re.search(r"\b(?:hoesje voor|case voor|screenprotector|dummy|doos zonder)\b", title, re.I):
+        return None, "apparent_accessory"
+    url = urllib.parse.urljoin(BASE, row.get("vipUrl") or "")
+    item_id = row.get("itemId") or ""
+    parsed = urllib.parse.urlsplit(url)
+    if not re.fullmatch(r"[ma]\d+", item_id) or parsed.netloc != "www.marktplaats.nl" or not parsed.path.startswith("/v/") or item_id not in parsed.path:
+        return None, "missing_link"
+    loc = row.get("location") or {}
+    return {"id": item_id, "model": "iPhone " + next(iter(ms)), "gb": next(iter(gs)),
+            "price_cents": cents, "place": loc.get("cityName"), "delivery": vals("delivery"),
+            "battery": vals("battery health") or None, "url": BASE + parsed.path,
+            "status": "candidate_unverified", "flags": flags}, None
+
+def existing():
+    html = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
+    start = html.index("const listings=") + len("const listings=")
+    rows, _ = json.JSONDecoder().raw_decode(html[start:].lstrip())
+    return {r["id"]: r for r in rows}
+
+def search(query, offset, limit):
+    params = dict(query=query, offset=offset, limit=limit, l1CategoryId=820, l2CategoryId=1953)
+    url = BASE + "/lrp/api/search?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"Accept": "application/json",
+                               "User-Agent": "Personal-iPhone-search/0.1"})
+    with urllib.request.urlopen(req, timeout=25) as response:
+        data = json.load(response)
+    if data.get("hasErrors") or not isinstance(data.get("listings"), list):
+        raise RuntimeError("Search API returned an invalid response")
+    return data
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pages", type=int, default=2, choices=range(1, 12))
+    parser.add_argument("--output", type=Path, help="Local private candidate JSON; omit for aggregate diagnostics only")
+    args = parser.parse_args()
+    known = existing()
+    seen, matches = set(), {}
+    rejected = collections.Counter()
+    limit = 30
+    for query in QUERIES:
+        previous = set()
+        for page in range(args.pages):
+            if seen:
+                time.sleep(2)
+            data = search(query, page * limit, limit)
+            rows = data["listings"]
+            ids = {r.get("itemId") for r in rows if r.get("itemId")}
+            print(f"{query}: offset={page*limit} returned={len(rows)} overlap={len(ids & previous)} total={data.get('totalResultCount')} maxPages={data.get('maxAllowedPageNumber')}", flush=True)
+            if page == 0:
+                request = data.get("searchRequest") or {}
+                print("Search request pagination:", {k: v for k,v in request.items() if k in ("offset","limit","page","pageNumber","l1CategoryId","l2CategoryId")}, flush=True)
+            previous = ids
+            for row in rows:
+                ident = row.get("itemId")
+                if not ident or ident in seen:
+                    continue
+                seen.add(ident)
+                result, reason = candidate(row)
+                if reason:
+                    rejected[reason] += 1
+                    continue
+                old = known.get(ident)
+                if old:
+                    result["previous_price_cents"] = round(float(old["price"])*100)
+                    result["change"] = "price_drop" if result["price_cents"] < result["previous_price_cents"] else "existing"
+                else:
+                    result["change"] = "new_candidate"
+                matches[ident] = result
+            if not rows:
+                break
+    print("Unique scanned:", len(seen))
+    print("Rejection counts:", dict(rejected))
+    print("Candidate counts:", dict(collections.Counter(r["change"] for r in matches.values())))
+    print("Candidates by model:", dict(collections.Counter(r["model"] for r in matches.values())))
+    print("Partial search only; no verified offers, no inferred sold status, no website writes.")
+    if args.output:
+        args.output.write_text(json.dumps(sorted(matches.values(), key=lambda r:r["price_cents"]), indent=2, ensure_ascii=False), encoding="utf-8")
+
+if __name__ == "__main__":
+    main()
