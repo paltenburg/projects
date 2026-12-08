@@ -1,6 +1,8 @@
 name: Marktplaats existing listing recheck
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '15 8 * * *'
   push:
     paths:
       - iphone/tools/recheck_listings.py
@@ -14,9 +16,42 @@ jobs:
   recheck:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
+      - name: Validate update logic offline
+        run: |
+          cd iphone/tools
+          python3 - <<'PY'
+          import json
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          import recheck_listings as m
+          rows = [{"id":"m123","status":"zichtbaar"},{"id":"m456","status":"niet_beschikbaar"},{"id":"m789","status":"onbevestigd"}]
+          s = '<span id="availability-update">old</span><div id="site-build-version">v1.2.1 · old</div>\nconst listings='+json.dumps(rows)+';'
+          results = {"m123":("niet_beschikbaar","HTTP 410"),"m456":("bereikbaar","HTTP 200"),"m789":("onzeker","HTTP 403")}
+          updated, count = m.apply_results(s,results,datetime(2026,12,8,14,0,tzinfo=ZoneInfo("Europe/Amsterdam")))
+          assert count == 1
+          assert "v1.2.2" in updated
+          assert m.apply_results(updated,results)[1] == 0
+          assert m.classify("m123",410,"","")[0] == "niet_beschikbaar"
+          print("Status and versioning tests passed")
+          PY
       - name: Check existing links and report evidence
+        if: github.event_name == 'push'
         run: python3 iphone/tools/recheck_listings.py
+      - name: Recheck and update existing records
+        if: github.event_name != 'push'
+        run: |
+          set -euo pipefail
+          python3 iphone/tools/recheck_listings.py --apply
+          if git diff --quiet -- iphone/index.html; then
+            echo "No status changes; no commit"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add iphone/index.html
+          git commit -m "Update existing iPhone listing availability"
+          git push
