@@ -64,6 +64,8 @@ def candidate(row):
     return {"id": item_id, "model": "iPhone " + next(iter(ms)), "gb": next(iter(gs)),
             "price_cents": cents, "place": loc.get("cityName"), "delivery": vals("delivery"),
             "battery": vals("battery health") or None, "url": BASE + parsed.path,
+            "condition": vals("condition"), "color": vals("color"),
+            "latitude": loc.get("latitude"), "longitude": loc.get("longitude"),
             "status": "candidate_unverified", "flags": flags}, None
 
 def existing():
@@ -128,7 +130,7 @@ def main():
             print("Fixed price >= EUR 600 in response:", fixed_over_budget, flush=True)
             for row in rows:
                 ident = row.get("itemId")
-                if not ident or ident in seen:
+                if not ident or ident in matches:
                     continue
                 seen.add(ident)
                 result, reason = candidate(row)
@@ -157,7 +159,7 @@ def main():
     print("Rejection counts:", dict(rejected))
     print("Candidate counts:", dict(collections.Counter(r["change"] for r in matches.values())))
     print("Candidates by model:", dict(collections.Counter(r["model"] for r in matches.values())))
-    print("Coverage not guaranteed; no verified offers, no inferred sold status, no website writes.")
+    print("Coverage not guaranteed; search candidates are not verified offers.")
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
     ordered = sorted(matches.values(), key=lambda r: (r["change"] == "existing", r["price_cents"]))
     # Keep only candidate records, never raw listings or personal contact details.
@@ -166,11 +168,11 @@ def main():
         history[row["id"]] = {"price_cents": row["price_cents"], "last_seen": now}
     if args.output:
         atomic_write(args.output, json.dumps({"checked_at": now, "incomplete_queries": incomplete,
-                     "candidates": ordered[:100], "candidate_count": len(ordered)}, indent=2, ensure_ascii=False))
+                     "candidates": ordered, "candidate_count": len(ordered)}, indent=2, ensure_ascii=False))
     if args.report:
         render_report(args.report, ordered, now, incomplete)
     if args.history:
-        history = dict(sorted(history.items(), key=lambda item: item[1]["last_seen"], reverse=True)[:100])
+        history = dict(sorted(history.items(), key=lambda item: item[1]["last_seen"], reverse=True))
         atomic_write(args.history, json.dumps(history, indent=2, ensure_ascii=False))
 
 def atomic_write(path, content):
@@ -183,7 +185,7 @@ def render_report(path, rows, now, incomplete):
     def esc(value):
         return html.escape(str(value if value is not None else "Onbekend"), quote=True)
     body = []
-    for r in rows[:100]:
+    for r in rows:
         price = f'{r["price_cents"]/100:.2f}'
         change = {"new_candidate":"Nieuw", "price_drop":"Prijsdaling", "existing":"Bekend"}[r["change"]]
         body.append(f'<tr><td>{esc(change)}</td><td>{esc(r["model"])} · {r["gb"]} GB</td>'
@@ -192,7 +194,7 @@ def render_report(path, rows, now, incomplete):
     atomic_write(path, '<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
                  '<title>Privé iPhone-zoekrapport</title><style>body{font:16px system-ui;max-width:1100px;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%}td,th{padding:.6rem;text-align:left;border-bottom:1px solid #ccc}th{position:sticky;top:0;background:#eee}a{color:#2463a0}</style>'
                  '<h1>Privé iPhone-zoekrapport</h1>'
-                 f'<p>Controle: {esc(now)} · {len(rows)} kandidaten, maximaal 100 weergegeven.</p>'
+                 f'<p>Controle: {esc(now)} · {len(rows)} kandidaten.</p>'
                  '<p>Ongeverifieerd: vraagprijs is exclusief eventuele verplichte kosten. Beschikbaarheid, verkopershistorie, rijafstand, reparaties en iCloud/MDM moeten nog gecontroleerd worden. Niet gevonden betekent niet verkocht.</p>'
                  f'<p>Onvolledige zoekopdrachten: {esc(", ".join(incomplete) or "geen afgebroken op basis van paginabudget (volledigheid niet gegarandeerd)")}</p>'
                  '<table><thead><tr><th>Wijziging</th><th>Model</th><th>Vraagprijs</th><th>Plaats</th><th>Accu</th><th>Levering</th><th>Link</th></tr></thead><tbody>'
