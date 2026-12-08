@@ -28,9 +28,9 @@ jobs:
           else
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         if: steps.optin.outputs.enabled == 'true'
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v5
         if: steps.optin.outputs.enabled == 'true'
         with:
           path: .mp-cache/history.7z
@@ -53,14 +53,14 @@ jobs:
           rm -f .mp-cache/history.7z
           (cd "$private"; 7z a -t7z -mhe=on -p"$REPORT_PASSWORD" "$GITHUB_WORKSPACE/.mp-cache/history.7z" history.json >/dev/null)
           7z t -p"$REPORT_PASSWORD" marktplaats-report.7z >/dev/null
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: steps.optin.outputs.enabled == 'true'
         with:
           name: marktplaats-private-report
           path: marktplaats-report.7z
           if-no-files-found: error
           retention-days: 7
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v5
         if: steps.optin.outputs.enabled == 'true'
         with:
           path: .mp-cache/history.7z
