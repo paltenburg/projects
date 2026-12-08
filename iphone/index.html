@@ -39,9 +39,9 @@ footer{border-top:1px solid var(--line);margin-top:38px;padding-top:18px;font-si
 </div>
 <label class="switch" style="margin:10px 0"><input id="includeUnavailable" type="checkbox"> Ook niet meer beschikbare / historische</label><label class="switch" style="margin:10px 0"><input id="includeOutside" type="checkbox"> Ook buiten rijbereik / andere bronnen</label><div class="notes"><strong>Live zoeken op Marktplaats:</strong> <a href="https://www.marktplaats.nl/l/telecommunicatie/mobiele-telefoons-apple-iphone/q/iphone+256gb/#PriceCentsTo:59999|postcode:8736|distanceMeters:125000" target="_blank" rel="noopener noreferrer">256 GB</a> · <a href="https://www.marktplaats.nl/l/telecommunicatie/mobiele-telefoons-apple-iphone/q/iphone+512gb/#PriceCentsTo:59999|postcode:8736|distanceMeters:125000" target="_blank" rel="noopener noreferrer">512 GB</a> · <a href="https://www.marktplaats.nl/l/telecommunicatie/mobiele-telefoons-apple-iphone/q/iphone+1tb/#PriceCentsTo:59999|postcode:8736|distanceMeters:125000" target="_blank" rel="noopener noreferrer">1 TB</a>. De links gebruiken voorlopig een straal van 125 km rond Roodhuis (hemelsbreed, geen rijafstand); controleer model, opslag, prijs en route. De inventaris hieronder is een momentopname en kan advertenties missen.</div><div class="summary"><span id="countLabel"></span><span>Laatste zoekronde: 7 december 2026 (NL) · niet volledig</span></div><div class="summary"><span id="availability-update">Statuscontrole bijgewerkt: 8 december 2026, 13:56 (NL)</span></div>
 <section id="results" class="results" aria-live="polite"></section>
-<div class="notes"><strong>Statusuitleg:</strong> “Advertentie zichtbaar” betekent dat de individuele webpagina bij een eerdere controle werd uitgelezen; de site kan een cache tonen en beschikbaarheid is niet realtime gegarandeerd. “Pagina bereikbaar” betekent HTTP 200 zonder bevestigde verkoopstatus. “Niet meer beschikbaar” betekent een expliciete verwijderingsmelding, HTTP 404/410 of niet-beschikbare productstatus; dit betekent niet noodzakelijk verkocht. Historische en niet-beschikbare advertenties zijn standaard verborgen. Gereserveerde advertenties zijn niet te koop. Verzendtarieven zijn indicatief; kopersbescherming kan extra kosten.
+<div class="notes"><strong>Statusuitleg:</strong> “Advertentie zichtbaar” betekent dat de individuele advertentiepagina bereikbaar was of een positieve productstatus gaf. Ontbrekende InStock-metadata is geen reden voor een afwijkende weergave. De technische controle-uitkomst staat per advertentie vermeld. Een bereikbare pagina garandeert niet dat het toestel nog te koop is. “Niet meer beschikbaar” betekent een expliciete verwijderingsmelding, HTTP 404/410 of niet-beschikbare productstatus; dit betekent niet noodzakelijk verkocht. Historische en niet-beschikbare advertenties zijn standaard verborgen. Gereserveerde advertenties zijn niet te koop. Verzendtarieven zijn indicatief; kopersbescherming kan extra kosten.
 </div>
-<footer>Alleen iPhones met USB-C en minimaal 256 GB opslag. Privéverkopers zijn niet onafhankelijk geverifieerd. Koop bij voorkeur door ter plaatse te testen: iCloud/MDM, Face ID, scherm, camera’s, simlock, batterij en reparatiegeschiedenis. Aanbiedingen veranderen zonder waarschuwing.<div id="site-build-version" style="margin-top:8px">v1.2.1 · 8 december 2026, 13:56 (NL) · directe advertentiecontrole</div></footer>
+<footer>Alleen iPhones met USB-C en minimaal 256 GB opslag. Privéverkopers zijn niet onafhankelijk geverifieerd. Koop bij voorkeur door ter plaatse te testen: iCloud/MDM, Face ID, scherm, camera’s, simlock, batterij en reparatiegeschiedenis. Aanbiedingen veranderen zonder waarschuwing.<div id="site-build-version" style="margin-top:8px">v1.2.2 · 8 december 2026 om 14:05 (NL) · uniforme advertentieweergave</div></footer>
 </main>
 <script>
 "use strict";
@@ -51,30 +51,31 @@ const el=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const outsidePlaces=new Set(["Nootdorp","Eindhoven","Dordrecht","Rotterdam"]);
 const inScope=x=>!outsidePlaces.has(x.place)&&(!x.url||x.url.startsWith("https://www.marktplaats.nl/"));
+const isVisible=x=>['zichtbaar','bereikbaar'].includes(x.status);
 function render(){
   const q=el('query').value.trim().toLocaleLowerCase('nl');
   const model=el('model').value, storage=el('storage').value, history=el('includeHistory').checked;
-  let filtered=listings.filter(x=>(el('includeOutside').checked||inScope(x)) && (!model||x.model===model) && (!storage||x.gb===Number(storage)) && (el('includeUnavailable').checked||!['niet_beschikbaar','historisch'].includes(x.status)) && (history||x.status==='zichtbaar'||(el('includeUnavailable').checked&&['niet_beschikbaar','historisch'].includes(x.status))) && (!q||[x.model,x.place,x.seller,x.color,x.note].join(' ').toLocaleLowerCase('nl').includes(q)));
+  let filtered=listings.filter(x=>(el('includeOutside').checked||inScope(x)) && (!model||x.model===model) && (!storage||x.gb===Number(storage)) && (el('includeUnavailable').checked||!['niet_beschikbaar','historisch'].includes(x.status)) && (history||isVisible(x)||(el('includeUnavailable').checked&&['niet_beschikbaar','historisch'].includes(x.status))) && (!q||[x.model,x.place,x.seller,x.color,x.note].join(' ').toLocaleLowerCase('nl').includes(q)));
   const sort=el('sort').value;
   filtered.sort((a,b)=>sort==='model'?a.model.localeCompare(b.model,'nl'):sort==='battery'?(parseFloat(b.battery)||0)-(parseFloat(a.battery)||0):a.total-b.total||a.price-b.price);
   const scoped=el('includeOutside').checked?listings:listings.filter(inScope);
   el('countLabel').textContent=filtered.length+' van '+scoped.length+' kandidaten';
   el('totalCount').textContent=scoped.length;
-  const visible=scoped.filter(x=>x.status==='zichtbaar');
+  const visible=scoped.filter(isVisible);
   el('visibleCount').textContent=visible.length;
   el('minPrice').textContent=visible.length?euro(Math.min(...visible.map(x=>x.total))):'—';
   el('results').innerHTML=filtered.length?filtered.map(x=>{
-    const active=x.status==='zichtbaar';
-    const txt=x.status==='zichtbaar'?'Advertentie zichtbaar':x.status==='gereserveerd'?'Gereserveerd':x.status==='historisch'?'Link ontbreekt':x.status==='niet_beschikbaar'?'Niet meer beschikbaar':x.status==='bereikbaar'?'Pagina bereikbaar':'Hercontrole nodig';
+    const active=isVisible(x);
+    const txt=active?'Advertentie zichtbaar':x.status==='gereserveerd'?'Gereserveerd':x.status==='historisch'?'Link ontbreekt':x.status==='niet_beschikbaar'?'Niet meer beschikbaar':'Hercontrole nodig';
     const extra=x.shipping==null?'Alleen ophalen / verzendprijs onbekend':x.pickup?'Ophalen '+euro(x.price)+' · verzending vanaf '+euro(x.shipping):'Incl. verzending '+euro(x.shipping);
     return '<article class="listing '+(active?'':'inactive')+'"><div class="title-col"><div class="title">'+esc(x.model)+' · '+esc(x.gb)+' GB <span class="small">· '+esc(x.color)+'</span></div><span class="tag '+(active?'':['gereserveerd','niet_beschikbaar'].includes(x.status)?'bad':'unknown')+'">'+esc(txt)+'</span><div class="meta">'+esc(x.place)+' · '+esc(x.condition)+(inScope(x)?'':' · Buiten rijbereik / andere bron')+'</div></div><div class="price"><div class="amount">'+euro(x.total)+'</div><div class="extra">'+esc(extra)+'</div></div><div class="seller"><strong>'+esc(x.battery)+'</strong><div class="meta">Batterij</div><div class="meta">'+esc(x.seller)+' · '+esc(x.age)+'</div></div><div class="condition"><div class="detail">'+esc(x.note)+(x.availabilityCheck?'<div class="meta">Hercontrole '+esc(x.availabilityCheck.at)+' · '+esc(x.availabilityCheck.evidence)+'</div>':'')+'</div></div><div class="source">'+(x.url?'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">Advertentie ↗</a>':'<span class="small">Geen link</span>')+'</div></article>';
   }).join(''):'<div class="empty">Geen kandidaten voor dit filter.</div>';
 }
 for(const model of [...new Set(listings.map(x=>x.model))])if(!Array.from(el('model').options).some(o=>o.value===model))el('model').add(new Option(model,model));
-const active=listings.filter(x=>x.status==='zichtbaar');
+const active=listings.filter(isVisible);
 el('visibleCount').textContent=active.length;
 el('totalCount').textContent=listings.length;
-el('minPrice').textContent=euro(Math.min(...active.map(x=>x.total)));
+el('minPrice').textContent=active.length?euro(Math.min(...active.map(x=>x.total))):'—';
 ['query','model','storage','sort','includeHistory','includeOutside','includeUnavailable'].forEach(id=>el(id).addEventListener('input',render));render();
 </script>
 </body></html>
