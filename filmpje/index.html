@@ -943,6 +943,9 @@ body[data-layout] #providerList li{display:flex;align-items:stretch}
 body[data-layout] #providerList .providerSelect{flex:1 1 0;min-width:0;width:auto;margin-right:0}
 body[data-layout] #providerList .providerPlay{flex:0 0 48px;width:48px;min-width:48px;min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;margin-left:6px;font-size:20px;line-height:1;border:0;border-radius:0;background:transparent;box-shadow:none}
 
+#windowsPlaybackAdvice{font-size:13px;margin:0 0 8px}#windowsPlaybackAdvice:empty{display:none}
+#windowsAuditSummary{font-size:13px;margin:8px 0 12px}#windowsAuditSummary:empty{display:none}
+#providerList .windowsAuditDetails div{white-space:pre-line}
 #inlinePlayback{margin:0 0 8px}#inlinePlayback small{display:inline-block;margin:4px 0;font-size:12px}#inlinePlayback button{min-height:44px}
 #providerPlayStatus{font-size:14px;margin:6px 0;color:inherit}#providerPlayStatus:empty{display:none}
 
@@ -3321,6 +3324,7 @@ html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme=
 <div id="providerArea">
 <h2 id="providerHeading">Players</h2>
 <div id="selectedPlayerSummary" style="display:flex;align-items:center;gap:12px;padding:10px 12px;margin:0 0 12px;background:rgba(128,128,128,.13);border-radius:8px"><div style="flex:1;min-width:0"><small style="display:block;opacity:.8">Geselecteerde player</small><strong id="selectedPlayerName" aria-live="polite"></strong></div><button id="selectedPlayerPlay" type="button" aria-label="Geselecteerde player afspelen" title="Afspelen" style="flex:0 0 auto;min-width:40px;padding:6px 10px">▶</button></div>
+<p id="windowsPlaybackAdvice"></p>
 <div id="inlinePlayback" hidden><button id="inline" type="button" aria-controls="screen" aria-expanded="false">Speel op deze pagina</button> <small id="inlinePlaybackNote"></small></div>
 <p id="providerPlayStatus" role="status" aria-live="polite"></p>
 <div id="screen" hidden></div>
@@ -3341,6 +3345,7 @@ html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme=
  <button id="providerFilterClear" type="button" aria-label="Wis playerfilter" hidden>✕</button>
 </div>
 <small id="providerFilterStatus" role="status" aria-live="polite" hidden></small>
+<p id="windowsAuditSummary"></p>
 <ul id="providerList" aria-labelledby="providerHeading"></ul>
 <details id="providerAuditDetails"><summary id="providerAuditTitle">Onderzoeksdetails</summary><div id="providerAuditText"></div></details>
 <details id="providerCatalogueDetails"><summary>Hoe zijn de players onderzocht?</summary><div id="providerCatalogueText"></div></details>
@@ -3387,7 +3392,7 @@ html[data-keyboard-focus] body[data-mode="cinema"][data-layout][data-cine-theme=
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="64" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 64 · Laatst gewijzigd: <time datetime="2026-12-08T11:32:39+01:00">08-12-2026 11:32</time></p>
+<p id="versionTimestamp" data-revision="65" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 65 · Laatst gewijzigd: <time datetime="2026-12-08T13:30:41+01:00">08-12-2026 13:30</time></p>
 </div>
 <div id="syncPairBox" hidden>
  <div id="syncPairViewport">
@@ -4100,12 +4105,75 @@ function showPlayerLoading(tab,provider,title,episodeLabel,error){
 }
 // Only film routes that returned a stream playlist in the sandboxed Filmpje test.
 var inlinePlaybackAudit={"audit_atlantic":true,"audit_cinesrc":true,"audit_cinextream":true,"audit_cinezo":false,"audit_embed_api":false,"audit_embedheaven":true,"audit_embedwave":false,"audit_fmov":false,"audit_framextv":true,"audit_nxsha":false,"audit_nxsha_app":false,"audit_rivestream":false,"audit_smashy":true,"audit_vidlux":false,"audit_vidnest_pro":true,"audit_vidora":true,"audit_vidzee":false,"audit_vidzen":true,"audit_vumeto":false,"pk":true};
+// Windows/Chrome audit, 8 December 2026, from the supplied CSV and report.
+var windowsAuditEpisodes=[
+ ["tt0413573:17:13","Grey’s Anatomy S17E13",41],
+ ["tt0106179:6:18","The X-Files S6E18",34],
+ ["tt0371775:1:1","Reno 911! S1E1",30]
+];
+var windowsEpisodeAudit={"audit_111movies":["anti-bot","anti-bot","anti-bot",3,0],"audit_123embed":["geen stream","geen stream","geen stream",0,0],"audit_1embed":["fout","fout","fout",0,0],"audit_2embed_cc":["geen stream","geen stream","geen stream",0,0],"audit_2embed_stream":["geen stream","geen stream","geen stream",0,0],"audit_anyembed":["niet gevonden","niet gevonden","niet gevonden",0,0],"apiplayer":["geen stream","geen stream","geen stream",0,0],"audit_atlantic":["✓ 6s NL","✓ 6s NL","✓ 13s ond.",6,0],"auto":["HTTP 522","HTTP 522","HTTP 522",6,0],"audit_autoembed_co":["✓ 20s","✓ 10s","✓ 27s",6,0],"binge":["geen stream","geen stream","geen stream",0,0],"audit_bingr":["✓ 3s ond.","✓ 2s ond.","✓ 3s ond.",6,0],"audit_cinejoy":["✓ 17s NL","geen stream","geen stream",0,0],"audit_cinemaos":["geen stream","geen stream","geen stream",0,0],"audit_cinesrc":["HTTP 404","HTTP 404","HTTP 404",0,0],"audit_cinextream":["✓ 10s ond.","✓ 9s ond.","✓ 20s ond.",4,0],"audit_cinezo":["✓ 14s NL","✓ 4s ond.","✓ 18s ond.",3,0],"audit_embed_api":["✓ 22s NL","✓ 9s","✓ 24s ond.",3,0],"audit_embedheaven":["geen stream","geen stream","geen stream",0,0],"audit_embedwave":["✓ 22s ond.","geen stream","geen stream",0,0],"audit_filmu":["✓ 5s ond.","✓ 2s ond.","✓ 4s ond.",3,0],"audit_flaxmovies":["✓ 28s NL","✓ 5s NL","✓ mp4 ond.",0,0],"audit_fmov":["✓ 12s NL","✓ 6s NL","✓ 10s NL",0,0],"audit_framextv":["geen stream","geen stream","geen stream",0,0],"audit_frembed_help":["HTTP 404","HTTP 404","HTTP 404",0,0],"audit_frembed_mom":["geen stream","geen stream","geen stream",0,0],"audit_frembed_uno":["geen stream","geen stream","niet gevonden",0,0],"audit_godrive":["anti-bot","anti-bot","anti-bot",0,0],"audit_hnembed":["HTTP 404","HTTP 404","HTTP 404",0,0],"audit_insertunit":["✓ mp4","✓ mp4","✓ 2s",0,0],"audit_le_movie":["✓ 9s","✓ mp4","✓ mp4 ond.",0,0],"audit_mapple_fun":["✓ 13s","✓ 9s","geen stream",6,6],"audit_mapple_rip":["✓ 17s","✓ 4s","geen stream",4,3],"audit_mapple":["✓ 10s","geen stream","geen stream",4,3],"audit_moviesapi_to":["fout","fout","fout",0,0],"audit_multiembed":["geen stream","geen stream","geen stream",0,0],"audit_nontongo":["geen stream","geen stream","geen stream",0,0],"audit_nxsha":["✓ mp4 ond.","✓ mp4 ond.","✓ 40s ond.",0,0],"audit_nxsha_app":["✓ mp4 ond.","✓ mp4 ond.","✓ 32s ond.",0,0],"audit_peachify":["HTTP 523","HTTP 523","fout",4,0],"primesrc":["anti-bot","anti-bot","anti-bot",3,0],"audit_pstream":["anti-bot","anti-bot","anti-bot",0,0],"audit_rivestream":["geen stream","geen stream","geen stream",0,0],"audit_smashy":["✓ 13s ond.","niet gevonden","✓ 16s ond.",4,0],"audit_spencerdevs":["geen stream","geen stream","geen stream",0,0],"audit_streamsito":["geen stream","geen stream","geen stream",0,0],"audit_superflix_lifestyle":["anti-bot","anti-bot","anti-bot",0,0],"audit_superflix":["anti-bot","anti-bot","anti-bot",0,0],"audit_vaplayer":["✓ 15s","✓ 9s","✓ 21s",6,0],"audit_velarium":["anti-bot","anti-bot","anti-bot",6,6],"audit_vidapi":["✓ 17s","✓ 10s","✓ 16s",6,0],"audit_vidbinge":["HTTP 404","HTTP 404","HTTP 404",0,0],"audit_vidbolt_pro":["HTTP 404","HTTP 404","HTTP 404",0,0],"audit_vidbolt":["HTTP 404","HTTP 404","HTTP 404",0,0],"audit_vidcore_io":["✓ 13s ond.","✓ 4s ond.","niet gevonden",3,0],"audit_vidcore":["✓ 12s ond.","✓ 5s ond.","niet gevonden",3,0],"audit_videasy":["fout","fout","fout",0,0],"audit_videm":["HTTP 403","HTTP 403","HTTP 403",0,0],"vidfast":["geen stream","geen stream","niet gevonden",6,0],"audit_vidfast_pro":["geen stream","geen stream","niet gevonden",6,0],"audit_vidflix":["geen stream","geen stream","geen stream",0,0],"audit_vidgold":["anti-bot","anti-bot","anti-bot",0,0],"audit_vidify":["HTTP 522","HTTP 522","HTTP 522",6,0],"audit_vidjoy":["geen stream","geen stream","geen stream",0,0],"audit_vidlink":["geen stream","geen stream","geen stream",2,2],"audit_vidlux":["✓ 12s ond.","✓ 4s ond.","✓ 4s ond.",0,0],"audit_vidly":["✓ 6s ond.","✓ 2s ond.","✓ 2s ond.",3,0],"audit_vidmario":["anti-bot","anti-bot","anti-bot",3,0],"audit_vidnest":["geen stream","geen stream","geen stream",0,0],"audit_vidnest_pro":["geen stream","geen stream","geen stream",6,0],"audit_vidora":["✓ 16s NL","✓ 16s NL","✓ 14s ond.",5,0],"audit_vidrift_in":["✓ 21s ond.","geen stream","geen stream",3,0],"audit_vidrift":["✓ 21s ond.","geen stream","geen stream",3,0],"audit_vidrock":["✓ 32s NL","✓ 4s NL","✓ 5s ond.",4,4],"audit_vidrock_ru":["fout","fout","fout",0,0],"audit_vidrock_to":["✓ 17s NL","✓ 4s NL","✓ 5s ond.",3,3],"audit_vidsrc_embed_ru":["geen stream","geen stream","geen stream",0,0],"audit_vidsrc_me_ru":["geen stream","geen stream","geen stream",0,0],"audit_vidsrc_me_su":["geen stream","geen stream","geen stream",0,0],"audit_vidsrc_cc":["HTTP 522","HTTP 522","HTTP 522",6,0],"audit_vidsrc_me":["geen stream","geen stream","geen stream",0,0],"audit_vidsrc_nl":["geen stream","geen stream","geen stream",0,0],"pk":["✓ 3s ond.","✓ 3s ond.","geen stream",3,0],"audit_vidsrc_rip":["geen stream","geen stream","geen stream",0,0],"sh":["geen stream","geen stream","geen stream",0,0],"audit_vidsrc_su":["✓ 14s","✓ 4s","✓ mp4",3,0],"audit_vidsrc_to":["geen stream","geen stream","geen stream",0,0],"audit_vidsrc_wtf":["✓ 19s ond.","✓ 10s NL","✓ 10s ond.",3,0],"audit_vidsrcme_ru":["geen stream","geen stream","geen stream",0,0],"audit_vidsrcme_su":["geen stream","geen stream","geen stream",0,0],"audit_vidstorm":["fout","fout","fout",0,0],"audit_vidstuck":["geen stream","geen stream","geen stream",0,0],"audit_vidsync":["fout","fout","fout",0,0],"viduki":["✓ 4s NL","✓ 10s","✓ 9s ond.",0,0],"audit_viduki2":["✓ 13s NL","niet gevonden","niet gevonden",0,0],"audit_vidup":["geen stream","geen stream","geen stream",6,0],"audit_vidy":["✓ 6s","✓ 3s","✓ 6s",6,0],"audit_vidzee":["✓ 5s NL","✓ 3s","✓ 3s ond.",4,0],"audit_vidzen":["✓ 6s NL","✓ 6s NL","✓ 5s ond.",6,6],"audit_vixsrc":["✓ 5s ond.","✓ 4s ond.","✓ 2s ond.",0,0],"audit_vsembed":["geen stream","geen stream","geen stream",0,0],"audit_vsrc_su":["geen stream","geen stream","geen stream",0,0],"audit_vumeto":["✓ 3s","✓ mp4","✓ mp4 ond.",0,0],"audit_xpass":["✓ 20s ond.","✓ 20s NL","✓ 20s ond.",3,0],"audit_ythd":["geen stream","geen stream","geen stream",0,0],"audit_zxcstream":["geen stream","geen stream","geen stream",0,0]};
+var windowsFilmAudit={"audit_fmov":{"window":["3/3","22 s","3/3",0,0,0,0,0,4],"inline":["3/3","4 s","3/3",0,0,0,0,0,0]},"audit_vidora":{"window":["3/3","7,1 s","3/3",0,0,0,0,0,0],"inline":["2/3","11,05 s","2/3",0,0,0,0,0,2]},"audit_atlantic":{"window":["2/3","6,35 s","2/3",0,0,0,0,0,2],"inline":["2/3","21,05 s","2/3",0,0,0,0,4,4]},"pk":{"inline":["0/3","—","0/3",0,0,0,0,3,6],"window":["0/3","—","0/3",3,0,0,0,0,6]}};
+var windowsLookupTimeouts={audit_atlantic:{window:1,inline:1},audit_vidora:{inline:1}};
+function windowsEpisodeIndex(target){
+ for(var i=0;i<windowsAuditEpisodes.length;i++)if(windowsAuditEpisodes[i][0]===target)return i;
+ return -1;
+}
+function windowsEpisodeStream(value){return value.charAt(0)==='✓';}
+function windowsEpisodeStatus(value){
+ if(windowsEpisodeStream(value)){
+  var sec=/ (\d+)s/.exec(value);
+  return (/ mp4/.test(value)?'MP4-verwijzing':'Playlist')+' gevonden'+(sec?' na '+sec[1]+' s':'')+'; beeld niet getest';
+ }
+ if(value==='anti-bot')return 'Geblokkeerd door anti-botcontrole';
+ if(value==='HTTP 403')return 'Toegang geweigerd (HTTP 403)';
+ if(value==='HTTP 522')return 'Server-time-out (HTTP 522)';
+ if(value==='HTTP 523')return 'Bronserver onbereikbaar (HTTP 523)';
+ if(value==='HTTP 404')return 'Route niet gevonden (HTTP 404)';
+ if(value==='niet gevonden')return 'Speler meldde: niet gevonden';
+ if(value==='geen stream')return 'Geen stream gevonden';
+ return 'Testfout; oorzaak niet vastgelegd';
+}
+function windowsEpisodeLine(value){
+ return windowsEpisodeStatus(value)+' · EN: onbekend · NL: '+(/ NL$/.test(value)?'track gevonden, niet op beeld getest':'onbekend')+(/ ond\.$/.test(value)?' · ondertitelsignaal zonder taal':'');
+}
+function windowsAuditShortlist(rank,index){
+ var m=windowsEpisodeAudit[rank.key];
+ return index>=0&&m&&m[3]===0&&windowsEpisodeStream(m[0])&&windowsEpisodeStream(m[1])&&windowsEpisodeStream(m[2])&&!rank.capabilityBlocked&&!(rank.titleEvidence&&rank.titleEvidence.missing);
+}
+function windowsFilmLine(r){
+ return r[0]+' beeld'+(r[1]!=='—'?' · '+r[1]+' mediaan':'')+' · '+r[2]+' 30 s doorgespeeld';
+}
+function windowsFilmAdvice(key,target){
+ var m=windowsFilmAudit[key];
+ if(target!=='tt0013442'||!m)return '';
+ var tip={audit_fmov:'Sneller in deze test: op deze pagina. ',audit_vidora:'Beste resultaat in deze test: nieuw venster. ',audit_atlantic:'Sneller in deze test: nieuw venster. ',pk:'Geen beeld in beide afspeelwijzen. '}[key];
+ return 'Windows · Nosferatu: '+tip+'Nieuw venster: '+windowsFilmLine(m.window)+'; op deze pagina: '+windowsFilmLine(m.inline)+'.';
+}
+function windowsFilmDetail(key,mode,r){
+ var n=windowsLookupTimeouts[key]&&windowsLookupTimeouts[key][mode];
+ return (mode==='window'?'Nieuw venster':'Op deze pagina')+': '+windowsFilmLine(r)+' · '+r[3]+' reclamevensters, '+r[4]+' reclame-doorverwijzingen, '+r[5]+' overlays, '+r[6]+' pre-rolls gezien · '+r[7]+' pop-uppogingen geblokkeerd · '+r[8]+' extra spelerklikken in 3 pogingen'+(n?' · '+n+' Filmpje-time-out bij het opzoeken van het TMDB-ID':'')+'.';
+}
+function windowsAuditDetails(key){
+ var m=windowsEpisodeAudit[key],f=windowsFilmAudit[key],lines=[];
+ if(m){
+  lines.push('Afleveringen · Windows/Chrome · directe playerlinks, twee klikken per test. Video niet afgespeeld.');
+  windowsAuditEpisodes.forEach(function(a,i){lines.push(a[1]+': '+windowsEpisodeLine(m[i])+'.');});
+  lines.push('Over de drie afleveringen: '+m[3]+' pop-ups verschenen, '+m[4]+' pop-uppogingen geblokkeerd. Geen uitspraak over reclame in beeld.');
+ }
+ if(f){
+  lines.push('','Nosferatu (1922) · Windows/Chrome · drie pogingen per afspeelwijze. Engelse en Nederlandse ondertitels niet op beeld getest.');
+  lines.push(windowsFilmDetail(key,'window',f.window),windowsFilmDetail(key,'inline',f.inline));
+  if(key==='audit_atlantic'||key==='audit_vidora')lines.push('Atlantic toonde in deze test de Vidora-player.');
+ }
+ return lines.join('\n');
+}
 function inlinePlaybackAvailable(key){return Object.prototype.hasOwnProperty.call(inlinePlaybackAudit,key);}
 function inlinePopupNote(key){
  return inlinePlaybackAudit[key]===true?'Pop-up geblokkeerd bij de filmtest op 8 december. Reclame in de speler zelf niet gemeten.':'';
 }
 function syncInlinePlayback(){
  var key=el('provider').value;
+ text(el('windowsPlaybackAdvice'),windowsFilmAdvice(key,providerTarget()));
  el('inlinePlayback').hidden=!providerTarget()||!inlinePlaybackAvailable(key);
  text(el('inlinePlaybackNote'),el('inlinePlayback').hidden?'':inlinePopupNote(key)||(current.type==='series'?'Getest met een film, niet met een aflevering.':''));
 }
@@ -4271,7 +4339,9 @@ function providerPlainSummary(key,type){
 function refreshProviderPlainSummary(row,key,type){
  var info=providerPlainSummary(key,type);
  info.inline=inlinePopupNote(key);
- ['sub','ads','inline','test','extra'].forEach(function(field){
+ var target=providerTarget(),index=windowsEpisodeIndex(target),m=windowsEpisodeAudit[key];
+ info.windows=index>=0&&m?windowsEpisodeLine(m[index])+' · '+m[3]+' pop-ups verschenen, '+m[4]+' geblokkeerd (3 afl.)':windowsFilmAdvice(key,target);
+ ['sub','ads','inline','windows','test','extra'].forEach(function(field){
   var node=row.querySelector('[data-provider-info="'+field+'"]');if(!node)return;
   node.textContent=info[field];node.parentNode.hidden=!info[field];
  });
@@ -4772,7 +4842,7 @@ function refreshProviderVisibility(){
    return;
   }
   var group=row.getAttribute('data-provider-group'),family=row.getAttribute('data-provider-family'),alternative=row.getAttribute('data-provider-alternative')==='true';
-  if(group==='confirmed'){row.hidden=false;return;}
+  if(group==='confirmed'||group==='windows-trial'){row.hidden=false;return;}
   row.hidden=!(providerGroupExpanded[group]&&(!alternative||providerFamilyExpanded[family]));
  });
  Array.prototype.forEach.call(list.querySelectorAll('.providerFamilyHeader'),function(row){
@@ -4811,7 +4881,18 @@ function layoutProviderList(){
    titleLabel.textContent=parts.join(' · ');titleLabel.setAttribute('data-state',state);
   }
  }
- var ordered=partitionProviderRanks(ranks),families=groupProviderRanks(ordered.remaining);
+ var episodeIndex=windowsEpisodeIndex(target),ordered=partitionProviderRanks(ranks),trial=[];
+ if(episodeIndex>=0){
+  ordered.remaining=ordered.remaining.filter(function(rank){
+   if(!windowsAuditShortlist(rank,episodeIndex))return true;
+   trial.push(rank);return false;
+  });
+  trial.sort(compareProviderRanks);
+ }
+ var families=groupProviderRanks(ordered.remaining);
+ text(el('windowsAuditSummary'),episodeIndex>=0?
+  'Windows · 8 december: '+windowsAuditEpisodes[episodeIndex][2]+'/106 players leverden voor deze aflevering een streamverwijzing. Beeld is niet getest.':
+  target==='tt0013442'?'Windows · 8 december: bij vier players is zichtbaar beeld getest, in beide afspeelwijzen.':'');
  families.forEach(function(family){
   var group=family.primary.group;
   if(!groups[group])groups[group]=[];
@@ -4832,6 +4913,13 @@ function layoutProviderList(){
   confirmedHead.textContent='Positieve compatibiliteitsfeedback ('+ordered.confirmed.length+')';
   list.appendChild(confirmedHead);
   ordered.confirmed.forEach(function(rank){appendPromoted(rank,'confirmed');});
+ }
+ if(trial.length){
+  var trialHead=document.createElement('li');
+  trialHead.className='providerGroupHeader';
+  trialHead.textContent='Eerst proberen · stream bij alle 3, geen pop-ups gezien ('+trial.length+')';
+  list.appendChild(trialHead);
+  trial.forEach(function(rank){appendPromoted(rank,'windows-trial');});
  }
  providerGroupOrder.forEach(function(spec){
   var group=spec[0],items=groups[group]||[];
@@ -5002,7 +5090,7 @@ function renderProviderList(){
   label.className='providerLabel';
   var providerText=opt.textContent,separator=providerText.indexOf(' — ');
   var providerName=document.createElement('span');providerName.className='providerName';providerName.textContent=separator<0?providerText:providerText.slice(0,separator);label.appendChild(providerName);
-  var fields=[['sub','Ondertiteling'],['ads','Reclame'],['inline','Op deze pagina'],['test','Testprobleem'],['extra','']];
+  var fields=[['sub','Ondertiteling'],['ads','Reclame'],['inline','Op deze pagina'],['windows','Windows-meting'],['test','Testprobleem'],['extra','']];
   fields.forEach(function(field){
    var line=document.createElement('span'),value=document.createElement('span');
    line.className='providerPlainLine';
@@ -5033,6 +5121,12 @@ function renderProviderList(){
   var popupNote=inlinePopupNote(opt.value);if(popupNote)fullNotes+='\n\nOp deze pagina: '+popupNote;
   if(old)fullNotes+='\n\nEerdere documentatie (niet opnieuw bevestigd):\n'+old.detail;
   notesBody.textContent=fullNotes;
+  var windowsDetail=windowsAuditDetails(opt.value);
+  if(windowsDetail){
+   var d=document.createElement('details'),h=document.createElement('summary'),v=document.createElement('div');
+   d.className='providerRowNotes windowsAuditDetails';h.textContent='Windows-meting · alle resultaten';
+   v.textContent=windowsDetail;d.appendChild(h);d.appendChild(v);li.appendChild(d);
+  }
   notes.appendChild(notesHeading);notes.appendChild(notesBody);li.appendChild(makeProviderUserNotes(opt.value,shortName));li.appendChild(notes);
   li.setAttribute('data-provider-row',opt.value);li.setAttribute('data-provider-name',shortName);providerRows[opt.value]=li;list.appendChild(li);
   b.title=fullNotes;
