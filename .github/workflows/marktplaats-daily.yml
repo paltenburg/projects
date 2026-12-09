@@ -61,7 +61,7 @@ jobs:
           if [ -f .mp-cache/history.7z ]; then
             7z x -p"$REPORT_PASSWORD" -o"$private" .mp-cache/history.7z >/dev/null
           fi
-          python3 iphone/tools/marktplaats_search.py --pages 100 --broad-pages 5 --max-requests 150 --full --history "$private/history.json" --output "$private/report/candidates.json" --report "$private/report/overzicht.html"
+          python3 iphone/tools/marktplaats_search.py --pages 100 --max-requests 150 --full --history "$private/history.json" --output "$private/report/candidates.json" --report "$private/report/overzicht.html"
           python3 iphone/tools/sync_listings.py "$private/report/candidates.json"
           (cd "$private/report"; 7z a -t7z -mhe=on -p"$REPORT_PASSWORD" "$GITHUB_WORKSPACE/marktplaats-report.7z" overzicht.html candidates.json >/dev/null)
           rm -f .mp-cache/history.7z
