@@ -1,13 +1,11 @@
 name: Marktplaats website filter comparison
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - .github/workflows/marktplaats-facet-test.yml
 permissions:
   contents: read
 jobs:
   compare:
+    if: vars.MARKTPLAATS_AUTOMATION_AUTHORIZED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -16,7 +14,7 @@ jobs:
           python3 - <<'PY'
           import collections, json, time, urllib.parse, urllib.request
           base = 'https://www.marktplaats.nl/lrp/api/search'
-          models = [14051,14052,14053,14054,14223,14224,14225,14226,14227]
+          models = [14051,14052,14053,14054,14223,14224,14225,14226,14227,448180,448181,448182,448183,448184,448185]
           # Example URL: 512 GB and 1 TB, iPhone 15/16 variants, price <= 600.
           # No personal postcode is embedded; this is a nationwide comparison.
           cases = [
