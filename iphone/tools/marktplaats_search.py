@@ -6,6 +6,8 @@ import collections
 import datetime
 import html
 import json
+import os
+import urllib.error
 import re
 import time
 import urllib.parse
@@ -14,30 +16,31 @@ from pathlib import Path
 
 BASE = "https://www.marktplaats.nl"
 GENERATIONS = ["iphone 15", "iphone 16", "iphone 17", "iphone 18", "iphone air"]
-CAPACITIES = ["256gb", "512gb", "1tb", "2tb"]
-MODEL_FACETS_15_16 = (14051, 14052, 14053, 14054, 14223, 14224, 14225, 14226, 14227)
-# Known IDs from the actual Marktplaats browser request, tested against the live API.
-# Storage-only passes also cover new models whose facet IDs are not yet known.
-FACET_QUERIES = {
-    "filters: 512GB / 1TB, iPhone 15/16": (12826, 13829, *MODEL_FACETS_15_16),
-    "filters: 512GB, all models": (12826,),
-    "filters: 1TB, all models": (13829,),
-    "filters: 256GB, iPhone 15/16": (12825, *MODEL_FACETS_15_16),
-    "filters: 256GB, all models": (12825,),
-}
-QUERIES = [*FACET_QUERIES, "iphone 2tb"]
-TEXT_FALLBACKS = [f"{generation} {capacity}" for generation in GENERATIONS for capacity in CAPACITIES]
+# Snapshot from the 2026-12-09 research; --full refreshes from live facets.
+# Duo is not assumed to be USB-C merely because a facet exists.
+MODEL_IDS = (14051, 14052, 14053, 14054, 14223, 14224, 14225, 14226, 14227,
+             448180, 448181, 448182, 448183, 448184, 448185)
+STORAGE_IDS = {12825: 256, 12826: 512, 13829: 1024}
+FACET_QUERIES = {f"filters: {gb} GB": (*MODEL_IDS, ident) for ident,gb in STORAGE_IDS.items()}
+QUERIES = list(FACET_QUERIES)
+PAGE = 30
 MODEL = re.compile(r"\biphone\s*(air|(?:1[5-9]|[2-9]\d)(?:\s*(?:pro\s*max|pro|plus|e|air))?)\b", re.I)
 STORAGE = re.compile(r"\b(128|256|512|1024|2048)\s*(?:gb|gigabyte(?:s)?)\b|\b([12])\s*(?:tb|terabyte(?:s)?)\b", re.I)
 
 def models(value):
-    return {re.sub(r"^(\d+)(?=pro|plus|air)", r"\1 ", " ".join(m.group(1).lower().split())).replace("promax", "pro max") for m in MODEL.finditer(value or "")}
+    out = set()
+    for m in MODEL.finditer(value or ""):
+        model = re.sub(r"^(\d+)(?=pro|plus|air)", r"\1 ", " ".join(m.group(1).lower().split())).replace("promax", "pro max")
+        if model == "17 air":
+            model = "air"
+        out.add(model)
+    return out
 
 def storage(value):
     return {int(m.group(1)) if m.group(1) else int(m.group(2))*1024
             for m in STORAGE.finditer(value or "")}
 
-def candidate(row):
+def candidate(row, facet_gb=None):
     if row.get("categoryId") != 1953 or row.get("reserved") is not False:
         return None, "category_or_reserved"
     price = row.get("priceInfo") or {}
@@ -55,13 +58,33 @@ def candidate(row):
     title_gb, attr_gb = storage(title), storage(vals("storage"))
     ms = title_models | attr_models
     gs = title_gb | attr_gb
-    if len(ms) != 1 or len(gs) != 1 or min(gs) < 256:
-        return None, "model_storage_missing_or_conflicting"
-    # Descriptions can mention another phone; flag rather than silently resolve.
     flags = ["seller_history_unverified", "fees_unverified", "availability_unverified",
              "activation_lock_mdm_and_repairs_unverified"]
+    # A single-storage facet identifies the selected capacity even when the response
+    # omits it. Seller-entered attributes are not proof that the hardware matches.
+    if facet_gb is not None:
+        if gs and gs != {facet_gb}:
+            flags.append("model_storage_conflict")
+        if not gs:
+            flags.append("storage_from_search_facet")
+        gs = {facet_gb}
+        if len(ms) != 1:
+            flags.append("exact_model_unconfirmed")
+        if re.search(r"\biphone\s*(?:[1-9]|1[0-4])\b", title, re.I):
+            flags.append("model_storage_conflict")
+    else:
+        if not gs:
+            gs = storage(desc)
+            if gs:
+                flags.append("storage_from_description")
+        if len(ms) != 1 or len(gs) != 1 or min(gs) < 256:
+            return None, "model_storage_missing_or_conflicting"
     if storage(desc) - gs or models(desc) - ms:
         flags.append("description_mentions_other_model_or_storage")
+    if len(ms) != 1:
+        model = "iPhone (model onbekend)"
+    else:
+        model = "iPhone " + next(iter(ms))
     if re.search(r"\b(?:defect|onderdelen|mankementen|kapot|werkt niet)\b", title, re.I) or "niet werkend" in vals("condition").lower():
         return None, "apparent_defect"
     if re.search(r"\b(?:hoesje voor|case voor|screenprotector|dummy|doos zonder|gezocht|inkoop|te koop gevraagd|abonnement)\b", title, re.I):
@@ -72,11 +95,12 @@ def candidate(row):
     if not re.fullmatch(r"[ma]\d+", item_id) or parsed.netloc != "www.marktplaats.nl" or not parsed.path.startswith("/v/") or item_id not in parsed.path:
         return None, "missing_link"
     loc = row.get("location") or {}
-    return {"id": item_id, "model": "iPhone " + next(iter(ms)), "gb": next(iter(gs)),
+    return {"id": item_id, "model": model, "gb": next(iter(gs)),
             "price_cents": cents, "place": loc.get("cityName"), "delivery": vals("delivery"),
             "battery": vals("battery health") or None, "url": BASE + parsed.path,
             "condition": vals("condition"), "color": vals("color"),
             "latitude": loc.get("latitude"), "longitude": loc.get("longitude"),
+            "source": "facet" if facet_gb is not None else "text",
             "status": "candidate_unverified", "flags": flags}, None
 
 def existing():
@@ -85,21 +109,27 @@ def existing():
     rows, _ = json.JSONDecoder().raw_decode(html[start:].lstrip())
     return {r["id"]: r for r in rows}
 
-def search_url(query, offset, limit):
+def search_url(query, offset, limit, sort="SORT_INDEX"):
+    if not 1 <= limit <= PAGE:
+        raise ValueError("limit must be 1..30")
     attrs = FACET_QUERIES.get(query, ())
     params = [
-        ("query", "iphone" if attrs else query), ("offset", offset), ("limit", limit),
+        ("offset", offset), ("limit", limit),
         ("l1CategoryId", 820), ("l2CategoryIds[]", 1953),
-        ("sortBy", "PRICE"), ("sortOrder", "INCREASING"),
+        ("sortBy", sort), ("sortOrder", "DECREASING" if sort == "SORT_INDEX" else "INCREASING"),
         ("attributeRanges[]", "PriceCents:null:59999"),
         ("searchInTitleAndDescription", "true"), ("viewOptions", "list-view"),
     ]
+    if not attrs and query:
+        params.append(("query", query))
     params.extend(("attributesById[]", attr) for attr in attrs)
     # Nationwide search: no postcode or radius, road distance calculated independently.
     return BASE + "/lrp/api/search?" + urllib.parse.urlencode(params)
 
-def search(query, offset, limit):
-    url = search_url(query, offset, limit)
+def search(query, offset, limit, sort="SORT_INDEX"):
+    if os.environ.get("MARKTPLAATS_AUTOMATION_AUTHORIZED") != "true":
+        raise RuntimeError("Live access disabled: documented authorization required; see docs/marktplaats/README.md")
+    url = search_url(query, offset, limit, sort)
     req = urllib.request.Request(url, headers={"Accept": "application/json",
                                "User-Agent": "Personal-iPhone-search/0.1"})
     with urllib.request.urlopen(req, timeout=25) as response:
@@ -114,6 +144,26 @@ def search(query, offset, limit):
     if expected and not set(expected).issubset(set(original.get("attributesById") or [])):
         raise RuntimeError("API did not confirm the requested attribute filters")
     return data
+
+def discover_facets(data):
+    model_ids, storage_ids = {}, {}
+    for facet in data.get("facets") or []:
+        for v in facet.get("attributeGroup") or []:
+            ident, label = v.get("attributeValueId"), str(v.get("attributeValueLabel") or "").strip()
+            if type(ident) is not int:
+                continue
+            if facet.get("key") == "type":
+                if models(label):
+                    model_ids[ident] = label
+            elif facet.get("key") == "storage":
+                match = re.fullmatch(r"(\d+)\s*(GB|TB)", label, re.I)
+                if match:
+                    gb = int(match[1]) * (1024 if match[2].lower() == "tb" else 1)
+                    if gb >= 256:
+                        storage_ids[ident] = gb
+    if not model_ids or not storage_ids:
+        raise RuntimeError("Model or storage facets not found; no silent fallback to broad search")
+    return model_ids, storage_ids
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -131,65 +181,95 @@ def main():
         history = json.loads(args.history.read_text(encoding="utf-8"))
     seen, matches = set(), {}
     requests = 0
+    model_labels = []
+    if args.full:
+        models_found, storage_found = discover_facets(search("", 0, 1))
+        requests += 1
+        FACET_QUERIES.clear()
+        STORAGE_IDS.clear()
+        STORAGE_IDS.update(storage_found)
+        FACET_QUERIES.update({f"filters: {gb} GB": (*models_found, ident) for ident,gb in storage_found.items()})
+        model_labels = list(models_found.values())
     incomplete = []
     rejected = collections.Counter()
-    limit = 30
-    queries = QUERIES + TEXT_FALLBACKS + GENERATIONS if args.full else QUERIES
+    limit = PAGE
+    queries = list(FACET_QUERIES) if args.full else QUERIES
+    if args.full:
+        generations = set(GENERATIONS)
+        for label in model_labels:
+            match = re.match(r"iphone\s+(\d+)", label, re.I)
+            if match:
+                generations.add("iphone " + match[1])
+        queries += sorted(generations)
+    diagnostics = []
     for query in queries:
-        previous = set()
-        for page in range(args.pages if query in FACET_QUERIES else min(args.pages, args.broad_pages)):
-            if requests >= args.max_requests:
-                incomplete.append(query)
+        regular, all_rows = set(), {}
+        expected = None
+        facet_gb = STORAGE_IDS.get(FACET_QUERIES[query][-1]) if query in FACET_QUERIES else None
+        budget = args.pages if facet_gb is not None else min(args.pages, args.broad_pages)
+        truncated = False
+        for sort in ("SORT_INDEX", "PRICE"):
+            if sort == "PRICE" and (facet_gb is None or expected is None or len(regular) >= expected):
                 break
-            if requests:
-                time.sleep(2)
-            data = search(query, page * limit, limit)
-            requests += 1
-            rows = data["listings"]
-            ids = {r.get("itemId") for r in rows if r.get("itemId")}
-            print(f"{query}: offset={page*limit} returned={len(rows)} overlap={len(ids & previous)} total={data.get('totalResultCount')} maxPages={data.get('maxAllowedPageNumber')}", flush=True)
-            if page == 0:
-                request = (data.get("searchRequest") or {}).get("originalRequest") or {}
-                print("Search request pagination:", {k: v for k,v in request.items() if k in ("pagination","categories","attributeRanges","attributesById","sortOptions")}, flush=True)
-            previous = ids
-            fixed_over_budget = sum(
-                1 for row in rows if (row.get("priceInfo") or {}).get("priceType") == "FIXED"
-                and ((row.get("priceInfo") or {}).get("priceCents") or 0) >= 60000)
-            print("Fixed price >= EUR 600 in response:", fixed_over_budget, flush=True)
-            for row in rows:
-                ident = row.get("itemId")
-                if not ident or ident in matches:
-                    continue
-                seen.add(ident)
-                result, reason = candidate(row)
-                if reason:
-                    rejected[reason] += 1
-                    continue
-                old = known.get(ident)
-                previous_price = history.get(ident, {}).get("price_cents")
-                if previous_price is None and old:
-                    previous_price = round(float(old["price"])*100)
-                if previous_price is not None:
-                    result["previous_price_cents"] = previous_price
-                    result["change"] = "price_drop" if result["price_cents"] < result["previous_price_cents"] else "existing"
-                else:
-                    result["change"] = "new_candidate"
-                matches[ident] = result
-            max_pages = data.get("maxAllowedPageNumber")
-            total = data.get("totalResultCount")
-            if not rows:
-                if type(total) is int and page * limit < total:
-                    incomplete.append(query)
-                break
-            if type(max_pages) is int and page + 1 >= max_pages:
-                if type(total) is int and (page+1)*limit < total:
-                    incomplete.append(query)
-                break
-            if type(total) is int and (page+1)*limit >= total:
-                break
-        else:
+            for page in range(budget):
+                if requests >= args.max_requests:
+                    truncated = True
+                    break
+                if requests:
+                    time.sleep(2)
+                data = search(query, page * limit, limit) if sort == "SORT_INDEX" else search(query, page * limit, limit, sort)
+                requests += 1
+                rows = data["listings"]
+                total = data.get("totalResultCount")
+                if expected is None and type(total) is int:
+                    expected = total
+                for row in rows:
+                    ident = row.get("itemId")
+                    if isinstance(ident,str) and ident.startswith("m"):
+                        regular.add(ident)
+                    if ident:
+                        all_rows.setdefault(ident, row)
+                for row in data.get("topBlock") or []:
+                    ident = row.get("itemId")
+                    if ident:
+                        all_rows.setdefault(ident, row)
+                print(f"{query}: {sort} offset={page*limit} regular_unique={len(regular)} total={total}", flush=True)
+                if not rows or (type(total) is int and (page+1)*limit >= total):
+                    break
+                max_pages = data.get("maxAllowedPageNumber")
+                if type(max_pages) is int and page + 1 >= max_pages:
+                    if type(total) is int and (page+1)*limit < total:
+                        truncated = True
+                    break
+            else:
+                truncated = True
+        if truncated or expected is None or len(regular) < expected:
             incomplete.append(query)
-            print("Page budget reached for:", query, flush=True)
+        diagnostics.append({"query":query,"expected_regular":expected,"unique_regular":len(regular),"unique_all":len(all_rows),"incomplete":query in incomplete})
+        for ident,row in all_rows.items():
+            seen.add(ident)
+            result, reason = candidate(row, facet_gb)
+            if reason:
+                rejected[reason] += 1
+                continue
+            if ident in matches:
+                old_result = matches[ident]
+                # Don't overwrite a facet-derived record with a less precise text match.
+                if old_result["source"] == "facet":
+                    if result["source"] == "facet" and result["gb"] != old_result["gb"]:
+                        if "model_storage_conflict" not in old_result["flags"]:
+                            old_result["flags"].append("model_storage_conflict")
+                    continue
+            old = known.get(ident)
+            previous_price = history.get(ident, {}).get("price_cents")
+            if previous_price is None and old:
+                previous_price = round(float(old["price"])*100)
+            if previous_price is not None:
+                result["previous_price_cents"] = previous_price
+                result["change"] = "price_drop" if result["price_cents"] < previous_price else "existing"
+            else:
+                result["change"] = "new_candidate"
+            matches[ident] = result
     print("Requests:", requests, "Incomplete queries:", len(incomplete))
     print("Unique scanned:", len(seen))
     print("Rejection counts:", dict(rejected))
@@ -204,7 +284,7 @@ def main():
         history[row["id"]] = {"price_cents": row["price_cents"], "last_seen": now}
     if args.output:
         atomic_write(args.output, json.dumps({"checked_at": now, "incomplete_queries": incomplete,
-                     "candidates": ordered, "candidate_count": len(ordered)}, indent=2, ensure_ascii=False))
+                     "candidates": ordered, "candidate_count": len(ordered), "query_diagnostics": diagnostics}, indent=2, ensure_ascii=False))
     if args.report:
         render_report(args.report, ordered, now, incomplete)
     if args.history:
@@ -231,7 +311,7 @@ def render_report(path, rows, now, incomplete):
                  '<title>Privé iPhone-zoekrapport</title><style>body{font:16px system-ui;max-width:1100px;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%}td,th{padding:.6rem;text-align:left;border-bottom:1px solid #ccc}th{position:sticky;top:0;background:#eee}a{color:#2463a0}</style>'
                  '<h1>Privé iPhone-zoekrapport</h1>'
                  f'<p>Controle: {esc(now)} · {len(rows)} kandidaten.</p>'
-                 '<p>Ongeverifieerd: vraagprijs is exclusief eventuele verplichte kosten. Beschikbaarheid, verkopershistorie, rijafstand, reparaties en iCloud/MDM moeten nog gecontroleerd worden. Niet gevonden betekent niet verkocht.</p>'
+                 '<p>Ongeverifieerd: ontbrekende of tegenstrijdige modelkenmerken blijven te controleren. Vraagprijs is exclusief eventuele verplichte kosten. Beschikbaarheid, verkopershistorie, rijafstand, reparaties en iCloud/MDM moeten nog gecontroleerd worden. Niet gevonden betekent niet verkocht.</p>'
                  f'<p>Onvolledige zoekopdrachten: {esc(", ".join(incomplete) or "geen afgebroken op basis van paginabudget (volledigheid niet gegarandeerd)")}</p>'
                  '<table><thead><tr><th>Wijziging</th><th>Model</th><th>Vraagprijs</th><th>Plaats</th><th>Accu</th><th>Levering</th><th>Link</th></tr></thead><tbody>'
                  + "".join(body) + '</tbody></table></html>')
