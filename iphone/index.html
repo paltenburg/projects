@@ -62,6 +62,7 @@ footer{border-top:1px solid var(--line);margin-top:38px;padding-top:18px;font-si
 .scatter-tooltip .hover-price{font-size:18px;font-weight:750;margin:2px 0}
 .scatter-tooltip .hover-row+.hover-row{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
 .scatter-tooltip .hover-note{color:var(--sub);margin-top:5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#scatterGraph .point.approximate{stroke:var(--ink);stroke-dasharray:2 2;stroke-width:1.6}
 #scatterGraph .point.selected{stroke:var(--ink);stroke-width:2.5;opacity:1}
 #scatterGraph .point-hit{fill:transparent;stroke:none;cursor:pointer;outline:none}
 #scatterGraph .point-hit:focus-visible{stroke:var(--blue);stroke-width:1.5;stroke-dasharray:2 2}
@@ -77,7 +78,7 @@ footer{border-top:1px solid var(--line);margin-top:38px;padding-top:18px;font-si
 <div class="filter-panel">
 <div class="filters">
 <input id="query" type="search" placeholder="Zoek model, plaats, aanbieder…" aria-label="Zoek in aanbiedingen">
-<select id="sort" aria-label="Sorteer"><option value="price">Prijs: laag naar hoog</option><option value="priceDesc">Prijs: hoog naar laag</option><option value="distance">Rijafstand: dichtbij naar ver</option><option value="battery">Batterij: hoog naar laag</option><option value="storage">Opslag: groot naar klein</option><option value="model">Model</option></select>
+<select id="sort" aria-label="Sorteer"><option value="price">Prijs: laag naar hoog</option><option value="priceDesc">Prijs: hoog naar laag</option><option value="distance">Afstand: dichtbij naar ver</option><option value="battery">Batterij: hoog naar laag</option><option value="storage">Opslag: groot naar klein</option><option value="model">Model</option></select>
 <button id="resetFilters" type="button">Wis filters</button>
 </div>
 <div class="facet-grid">
@@ -88,14 +89,14 @@ footer{border-top:1px solid var(--line);margin-top:38px;padding-top:18px;font-si
 <div class="numeric-filters">
 <label>Maximale prijs (€)<input id="maxPrice" type="number" min="0" max="600" step="1" value="600"></label>
 <label>Minimale batterijconditie<select id="minBattery"><option value="0">Alle percentages</option><option value="80">80% of meer</option><option value="85">85% of meer</option><option value="90">90% of meer</option><option value="95">95% of meer</option><option value="100">100%</option></select></label>
-<label>Maximale rijafstand (km)<input id="maxDistance" type="number" min="0" step="1" placeholder="Geen extra limiet"></label>
+<label>Maximale afstand (km)<input id="maxDistance" type="number" min="0" step="1" placeholder="Geen extra limiet"></label>
 <label>Levering<select id="delivery"><option value="">Alle opties</option><option value="pickup">Ophalen mogelijk</option><option value="shipping">Verzenden mogelijk</option></select></label>
 <label>Conditie<select id="condition"><option value="">Alle condities</option><option value="new">Nieuw / ongebruikt</option><option value="excellent">Zo goed als nieuw / krasvrij</option><option value="refurbished">Refurbished</option><option value="used">Gebruikt</option><option value="unknown">Overig / onbekend</option></select></label>
 <label>Verkopershistorie<select id="sellerAge"><option value="0">Alle verkopers</option><option value="6">Minimaal 6 maanden</option><option value="12">Minimaal 1 jaar</option><option value="36">Minimaal 3 jaar</option></select></label>
 </div>
 <div class="filter-switches">
 <label class="switch"><input id="includeUnknownBattery" type="checkbox" checked> Ook onbekende batterijconditie</label>
-<label class="switch"><input id="includeUnknownDistance" type="checkbox" checked> Ook onbekende rijafstand</label>
+<label class="switch"><input id="includeUnknownDistance" type="checkbox" checked> Ook onbekende afstand</label>
 <label class="switch"><input id="includeUnknownAge" type="checkbox" checked> Ook onbekende verkopershistorie</label>
 <label class="switch"><input id="includeHistory" type="checkbox" checked> Ook onzekere/gereserveerde</label>
 <label class="switch"><input id="includeUnavailable" type="checkbox"> Ook niet meer beschikbare / historische</label>
@@ -103,9 +104,9 @@ footer{border-top:1px solid var(--line);margin-top:38px;padding-top:18px;font-si
 </div></details>
 </div><div class="notes"><strong>Live zoeken op Marktplaats:</strong> <a href="https://www.marktplaats.nl/l/telecommunicatie/mobiele-telefoons-apple-iphone/f/256-gb/12825/#PriceCentsTo:59999|postcode:8736|distanceMeters:125000" target="_blank" rel="noopener noreferrer">256 GB</a> · <a href="https://www.marktplaats.nl/l/telecommunicatie/mobiele-telefoons-apple-iphone/f/512-gb/12826/#PriceCentsTo:59999|postcode:8736|distanceMeters:125000" target="_blank" rel="noopener noreferrer">512 GB</a> · <a href="https://www.marktplaats.nl/l/telecommunicatie/mobiele-telefoons-apple-iphone/f/1-tb/13829/#PriceCentsTo:59999|postcode:8736|distanceMeters:125000" target="_blank" rel="noopener noreferrer">1 TB</a>. De links gebruiken het opslagfilter van Marktplaats, zonder verplichte opslagzoekterm. Ze gebruiken voorlopig een straal van 125 km rond Roodhuis (hemelsbreed, geen rijafstand); controleer model, opslag, prijs en route. De inventaris hieronder is een momentopname en kan advertenties missen.</div><div class="summary"><span id="countLabel"></span><span id="search-update">Zoekgegevens bijgewerkt: 8 december 2026, 14:41 (NL) · dekking niet gegarandeerd</span></div><div class="summary"><span id="availability-update">Statuscontrole gedeeltelijk bijgewerkt: 9 december 2026, 09:13 (NL)</span></div>
 <section class="scatter-panel" aria-labelledby="scatterHeading">
-<h2 id="scatterHeading">Puntdiagram</h2><p class="small">Elke stip is een advertentie. Klik op een stip voor de details en advertentielink.</p>
-<div class="scatter-controls"><label>X-as<select id="scatterX"><option value="distance" selected>Rijafstand (km)</option><option value="price">Vraagprijs (€)</option><option value="battery">Batterij (%)</option><option value="storage">Opslag (GB)</option><option value="age">Verkopershistorie (jaar)</option></select></label>
-<label>Y-as<select id="scatterY"><option value="distance">Rijafstand (km)</option><option value="price" selected>Vraagprijs (€)</option><option value="battery">Batterij (%)</option><option value="storage">Opslag (GB)</option><option value="age">Verkopershistorie (jaar)</option></select></label></div>
+<h2 id="scatterHeading">Puntdiagram</h2><p class="small">Elke stip is een advertentie. Afstand = rijafstand indien bekend, anders hemelsbreed (gestippelde rand). Klik op een stip voor alle details.</p>
+<div class="scatter-controls"><label>X-as<select id="scatterX"><option value="distance" selected>Afstand (km)</option><option value="price">Vraagprijs (€)</option><option value="battery">Batterij (%)</option><option value="storage">Opslag (GB)</option><option value="age">Verkopershistorie (jaar)</option></select></label>
+<label>Y-as<select id="scatterY"><option value="distance">Afstand (km)</option><option value="price" selected>Vraagprijs (€)</option><option value="battery">Batterij (%)</option><option value="storage">Opslag (GB)</option><option value="age">Verkopershistorie (jaar)</option></select></label></div>
 <svg id="scatterGraph" role="group" aria-label="Interactief puntdiagram van gefilterde iPhone-advertenties"></svg>
 <div id="scatterTooltip" class="scatter-tooltip" role="tooltip" hidden></div>
 <div class="scatter-legend"><span>Advertentie zichtbaar</span><span>Andere status</span></div>
@@ -115,7 +116,7 @@ footer{border-top:1px solid var(--line);margin-top:38px;padding-top:18px;font-si
 <section id="results" class="results" aria-live="polite"></section>
 <div class="notes"><strong>Statusuitleg:</strong> “Advertentie zichtbaar” betekent dat de individuele advertentiepagina bereikbaar was of een positieve productstatus gaf. Ontbrekende InStock-metadata is geen reden voor een afwijkende weergave. De technische controle-uitkomst staat per advertentie vermeld. Een bereikbare pagina garandeert niet dat het toestel nog te koop is. “Niet meer beschikbaar” betekent een expliciete verwijderingsmelding, HTTP 404/410 of niet-beschikbare productstatus; dit betekent niet noodzakelijk verkocht. Historische en niet-beschikbare advertenties zijn standaard verborgen. Gereserveerde advertenties zijn niet te koop. Verzendtarieven zijn indicatief; kopersbescherming kan extra kosten. Kandidaten uit de zoekfunctie zijn niet automatisch gecontroleerd op verkopershistorie of totale kosten. Rijafstanden zijn schattingen tussen plaatscoördinaten (OSRM, <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-bijdragers</a>; <a href="https://www.openstreetmap.org/">kaart verbeteren</a>). Bij onbekende afstand blijft de kandidaat zichtbaar, met waarschuwing.
 </div>
-<footer>Alleen iPhones met USB-C en minimaal 256 GB opslag. Privéverkopers zijn niet onafhankelijk geverifieerd. Koop bij voorkeur door ter plaatse te testen: iCloud/MDM, Face ID, scherm, camera’s, simlock, batterij en reparatiegeschiedenis. Aanbiedingen veranderen zonder waarschuwing.<div id="site-build-version" style="margin-top:8px">v1.5.1 · 9 december 2026 om 12:05 (NL) · uitgebreide puntdetails</div></footer>
+<footer>Alleen iPhones met USB-C en minimaal 256 GB opslag. Privéverkopers zijn niet onafhankelijk geverifieerd. Koop bij voorkeur door ter plaatse te testen: iCloud/MDM, Face ID, scherm, camera’s, simlock, batterij en reparatiegeschiedenis. Aanbiedingen veranderen zonder waarschuwing.<div id="site-build-version" style="margin-top:8px">v1.5.2 · 9 december 2026 om 12:15 (NL) · hemelsbrede afstand als fallback</div></footer>
 </main>
 <script>
 "use strict";
@@ -124,10 +125,13 @@ const euro=n=>new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).f
 const el=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const outsidePlaces=new Set(["Nootdorp","Eindhoven","Dordrecht","Rotterdam"]);
-const inScope=x=>(x.inRoadRange!==false&&(x.inRoadRange===true||!outsidePlaces.has(x.place)))&&(!x.url||x.url.startsWith("https://www.marktplaats.nl/"));
-const hasDistance=x=>typeof x.roadKm==="number"&&Number.isFinite(x.roadKm)&&x.roadKm>=0;
-const distanceOrder=(a,b)=>hasDistance(a)?hasDistance(b)?a.roadKm-b.roadKm:-1:hasDistance(b)?1:0;
-const routeInfo=x=>hasDistance(x)?`ca. ${Math.round(x.roadKm).toLocaleString("nl-NL")} km rijden vanaf Roodhuis`:"Rijafstand onbekend";
+const inScope=x=>(hasRoadDistance(x)?x.inRoadRange!==false:x.inRoadRange===false?false:hasStraightDistance(x)&&Number.isFinite(x.straightReferenceKm)?x.straightKm<=x.straightReferenceKm:!outsidePlaces.has(x.place))&&(!x.url||x.url.startsWith("https://www.marktplaats.nl/"));
+const hasRoadDistance=x=>typeof x.roadKm==="number"&&Number.isFinite(x.roadKm)&&x.roadKm>=0;
+const hasStraightDistance=x=>typeof x.straightKm==="number"&&Number.isFinite(x.straightKm)&&x.straightKm>=0;
+const distanceValue=x=>hasRoadDistance(x)?x.roadKm:hasStraightDistance(x)?x.straightKm:null;
+const hasDistance=x=>distanceValue(x)!==null;
+const distanceOrder=(a,b)=>(distanceValue(a)??Infinity)-(distanceValue(b)??Infinity);
+const routeInfo=x=>hasRoadDistance(x)?`ca. ${Math.round(x.roadKm).toLocaleString("nl-NL")} km rijden vanaf Roodhuis`:hasStraightDistance(x)?`ca. ${Math.round(x.straightKm).toLocaleString("nl-NL")} km hemelsbreed vanaf Roodhuis · rijafstand onbekend`:"Afstand onbekend";
 const isVisible=x=>['zichtbaar','bereikbaar'].includes(x.status);
 const batteryValue=x=>{const m=String(x.battery??'').match(/(\d{1,3})\s*%/);return m&&Number(m[1])<=100?Number(m[1]):null};
 const ageMonths=x=>{const t=String(x.age??'').toLowerCase();const m=t.match(/(\d+(?:[,.]\d+)?)\s*\+?\s*(jaar|maand(?:en)?|weken|week|dag(?:en)?)/);if(!m)return null;const n=Number(m[1].replace(',','.'));return m[2]==='jaar'?n*12:m[2].startsWith('maand')?n:m[2].startsWith('we')?n/4.345:n/30.44};
@@ -155,7 +159,7 @@ function render(){
     (unavailable||!['niet_beschikbaar','historisch'].includes(x.status)) &&
     (history||isVisible(x)||(unavailable&&['niet_beschikbaar','historisch'].includes(x.status))) &&
     x.total<=maxPrice &&
-    (hasDistance(x)?x.roadKm<=maxDistance:el('includeUnknownDistance').checked) &&
+    (hasDistance(x)?distanceValue(x)<=maxDistance:el('includeUnknownDistance').checked) &&
     matchesMinimum(batteryValue(x),minBattery,el('includeUnknownBattery').checked) &&
     matchesMinimum(ageMonths(x),minAge,el('includeUnknownAge').checked) &&
     (!delivery||(delivery==='pickup'?x.pickup===true:shippingPossible(x))) &&
@@ -179,7 +183,7 @@ function listingCard(x){
 const storageLabel=gb=>gb>=1024?gb/1024+' TB':gb+' GB';
 
 const scatterAxes={
-  distance:{label:'Rijafstand vanaf Roodhuis (km)',value:x=>hasDistance(x)?x.roadKm:null,format:n=>n.toLocaleString('nl-NL',{maximumFractionDigits:1})+' km'},
+  distance:{label:'Afstand vanaf Roodhuis (km)',value:distanceValue,format:n=>n.toLocaleString('nl-NL',{maximumFractionDigits:1})+' km'},
   price:{label:'Vraagprijs (€)',value:x=>typeof x.price==='number'&&x.price>0?x.price:null,format:euro},
   battery:{label:'Batterij (%)',value:batteryValue,format:n=>n.toLocaleString('nl-NL')+'%'},
   storage:{label:'Opslag (GB)',value:x=>typeof x.gb==='number'&&x.gb>0?x.gb:null,format:n=>n.toLocaleString('nl-NL')+' GB'},
@@ -264,7 +268,7 @@ function renderScatter(rows){
   const pointNodes=new Map();
   for(const [key,g] of groups){
     const radius=g.rows.length>1?Math.min(11,7+Math.sqrt(g.rows.length)):5.5;
-    const c=node('circle',{cx:px(g.x),cy:py(g.y),r:radius,class:'point'+(g.rows.some(isVisible)?'':' inactive')+(key===activeKey?' selected':''),'aria-hidden':'true','pointer-events':'none'});
+    const c=node('circle',{cx:px(g.x),cy:py(g.y),r:radius,class:'point'+(g.rows.some(isVisible)?'':' inactive')+(key===activeKey?' selected':'')+((xKey==='distance'||yKey==='distance')&&g.rows.some(r=>!hasRoadDistance(r))?' approximate':''),'aria-hidden':'true','pointer-events':'none'});
     pointNodes.set(key,c);
     if(g.rows.length>1)node('text',{x:px(g.x),y:py(g.y)+3,'text-anchor':'middle',class:'point-count'},g.rows.length);
     hitAreas.push({key,g,radius});
