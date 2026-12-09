@@ -34,6 +34,40 @@ def coord(row):
     # Town-level approximation, not an exact seller address.
     return (round(lon,2), round(lat,2))
 
+def straight_km(point, origin=ORIGIN):
+    lon1, lat1, lon2, lat2 = map(math.radians, (*origin, *point))
+    a = math.sin((lat2-lat1)/2)**2 + math.cos(lat1)*math.cos(lat2)*math.sin((lon2-lon1)/2)**2
+    return round(6371.0088 * 2 * math.asin(min(1, math.sqrt(a))), 1)
+
+def town_coordinates(rows):
+    """Only unambiguous exact town-name matches from public PDOK data."""
+    names = sorted({r.get("place") for r in rows if r.get("place") and
+                    r.get("roadKm") is None and r.get("straightKm") is None and coord(r) is None})
+    result = {}
+    for name in names[:30]:
+        params = dict(q=name, fq="type:woonplaats", fl="woonplaatsnaam,centroide_ll", rows=10)
+        url = "https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?" + urllib.parse.urlencode(params)
+        try:
+            req = urllib.request.Request(url,headers={"User-Agent":"Personal-iPhone-distance/1.0","Accept":"application/json"})
+            with urllib.request.urlopen(req,timeout=10) as res:
+                docs = json.load(res)["response"]["docs"]
+            points = set()
+            for doc in docs:
+                if doc.get("woonplaatsnaam","").casefold() != name.casefold():
+                    continue
+                m = re.fullmatch(r"POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)",doc.get("centroide_ll",""))
+                if m:
+                    point = tuple(map(float,m.groups()))
+                    if 3 < point[0] < 8 and 50 < point[1] < 54:
+                        points.add(point)
+            if len(points)==1:
+                result[name] = next(iter(points))
+        except (OSError,ValueError,TypeError,KeyError):
+            print("PDOK lookup unavailable; remaining town distances unknown.")
+            break
+        time.sleep(0.3)
+    return result
+
 def road_distances(rows):
     points = sorted({c for r in rows if (c := coord(r)) is not None})
     distances = {}
@@ -59,10 +93,11 @@ def road_distances(rows):
         time.sleep(2)
     return distances
 
-def merge(source, candidates, distances=None, now=None):
+def merge(source, candidates, distances=None, now=None, towns=None):
     start, consumed, rows = read_rows(source)
     known = {r["id"]:r for r in rows}
     distances = distances or {}
+    towns = towns or {}
     now = now or datetime.datetime.now(ZoneInfo("Europe/Amsterdam"))
     checked = stamp(now)
     added = changed = 0
@@ -82,6 +117,7 @@ def merge(source, candidates, distances=None, now=None):
         price = cents/100
         delivery = c.get("delivery") or ""
         pickup = "ophalen" in delivery.lower()
+        point = coord(c) or towns.get(c.get('place'))
         route = distances.get(coord(c))
         old = known.get(ident)
         if old is None:
@@ -98,6 +134,9 @@ def merge(source, candidates, distances=None, now=None):
                 row["note"] += " Omschrijving bevat mogelijk afwijkend model of opslag; controleren."
             if route:
                 row.update(roadKm=route[0],referenceKm=route[1],inRoadRange=route[2])
+            if point:
+                row['straightKm'] = straight_km(point)
+                row['straightReferenceKm'] = straight_km(UTRECHT)
             rows.append(row)
             known[ident]=row
             added+=1
@@ -119,9 +158,17 @@ def merge(source, candidates, distances=None, now=None):
             old["battery"]=c["battery"]
         if route:
             old.update(roadKm=route[0],referenceKm=route[1],inRoadRange=route[2])
+        if point:
+            old['straightKm'] = straight_km(point)
+            old['straightReferenceKm'] = straight_km(UTRECHT)
         if json.dumps(old,sort_keys=True,ensure_ascii=False)!=before:
             old["checked"]=checked
             changed+=1
+    for row in rows:
+        if row.get("roadKm") is None and row.get("straightKm") is None and row.get("place") in towns:
+            row["straightKm"] = straight_km(towns[row["place"]])
+            row["straightReferenceKm"] = straight_km(UTRECHT)
+            changed += 1
     if not added and not changed:
         return source,0,0
     serialized=json.dumps(rows,ensure_ascii=False,separators=(",",":")).replace("<","\\u003c")
@@ -145,7 +192,9 @@ def main():
         raise ValueError("Candidate output is truncated")
     source=SITE.read_text(encoding="utf-8")
     distances={} if args.no_routing else road_distances(candidates)
-    updated,added,changed=merge(source,candidates,distances)
+    _,_,existing_rows = read_rows(source)
+    towns = town_coordinates(existing_rows + candidates)
+    updated,added,changed=merge(source,candidates,distances,towns=towns)
     if updated!=source:
         if SITE.read_text(encoding="utf-8")!=source:
             raise RuntimeError("Concurrent website change")
