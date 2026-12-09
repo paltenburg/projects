@@ -102,6 +102,9 @@ def merge(source, candidates, distances=None, now=None, towns=None):
     checked = stamp(now)
     added = changed = 0
     for c in candidates:
+        # Ambiguous facet hits stay in the private report until checked.
+        if set(c.get("flags", [])) & {"model_storage_conflict", "exact_model_unconfirmed"}:
+            continue
         ident = c.get("id","")
         cents = c.get("price_cents")
         gb = c.get("gb")
