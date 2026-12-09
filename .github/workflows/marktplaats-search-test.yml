@@ -33,5 +33,7 @@ jobs:
           7z x -p"$password" -orestored history.7z >/dev/null
           cmp history.json restored/history.json
       - name: Run limited candidate search
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && vars.MARKTPLAATS_AUTOMATION_AUTHORIZED == 'true'
+        env:
+          MARKTPLAATS_AUTOMATION_AUTHORIZED: 'true'
         run: python3 iphone/tools/marktplaats_search.py --pages 2
