@@ -7,7 +7,6 @@ import datetime
 import html
 import json
 import os
-import urllib.error
 import re
 import time
 import urllib.parse
@@ -140,6 +139,8 @@ def search(query, offset, limit, sort="SORT_INDEX"):
     categories = (original.get("categories") or {}).get("l2Categories") or []
     if not any(c.get("id") == 1953 for c in categories):
         raise RuntimeError("API did not confirm the requested Apple iPhone subcategory")
+    if (original.get("sortOptions") or {}).get("sortBy") != sort:
+        raise RuntimeError("API did not confirm the requested sort order")
     expected = FACET_QUERIES.get(query, ())
     if expected and not set(expected).issubset(set(original.get("attributesById") or [])):
         raise RuntimeError("API did not confirm the requested attribute filters")
@@ -248,7 +249,7 @@ def main():
         diagnostics.append({"query":query,"expected_regular":expected,"unique_regular":len(regular),"unique_all":len(all_rows),"incomplete":query in incomplete})
         for ident,row in all_rows.items():
             seen.add(ident)
-            result, reason = candidate(row, facet_gb)
+            result, reason = candidate(row, facet_gb if ident.startswith('m') else None)
             if reason:
                 rejected[reason] += 1
                 continue
@@ -304,7 +305,9 @@ def render_report(path, rows, now, incomplete):
     for r in rows:
         price = f'{r["price_cents"]/100:.2f}'
         change = {"new_candidate":"Nieuw", "price_drop":"Prijsdaling", "existing":"Bekend"}[r["change"]]
-        body.append(f'<tr><td>{esc(change)}</td><td>{esc(r["model"])} · {r["gb"]} GB</td>'
+        body.append(f'<tr><td>{esc(change)}</td><td>{esc(r["model"])} · {r["gb"]} GB'
+                    + ('<br><small>Controle vereist: ' + esc(", ".join(f for f in r["flags"] if f in {"exact_model_unconfirmed","model_storage_conflict","storage_from_search_facet","storage_from_description","description_mentions_other_model_or_storage"})) + '</small>' if any(f in {"exact_model_unconfirmed","model_storage_conflict","storage_from_search_facet","storage_from_description","description_mentions_other_model_or_storage"} for f in r["flags"]) else '') + '</td>'
+                    +
                     f'<td>€ {price}</td><td>{esc(r["place"])}</td><td>{esc(r["battery"])}</td>'
                     f'<td>{esc(r["delivery"])}</td><td><a href="{esc(r["url"])}" target="_blank" rel="noopener noreferrer">Advertentie controleren</a></td></tr>')
     atomic_write(path, '<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
