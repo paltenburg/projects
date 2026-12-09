@@ -4,4 +4,4 @@ For every user-facing change, increment the visible version of the affected site
 
 # Shared technical knowledge
 
-Read relevant documentation under `docs/` before modifying integrations. For Marktplaats, start with `docs/marktplaats/README.md` and `access.md`. Record new verified findings with source and date. Keep offline tests separate from live access. Do not silently re-enable automated retrieval or public republication without documented authorization.
+Read relevant documentation under `docs/` before modifying integrations. For Marktplaats, start with `docs/marktplaats/README.md` and `access.md`. Record new verified findings with source and date. Keep offline tests separate from live access. Do not silently change the project's synchronization schedule or publication settings. Respect access constraints and never bypass blocks. Document the relevant terms and operational limits.
