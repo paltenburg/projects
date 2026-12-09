@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from urllib.parse import urlsplit, parse_qs
 from pathlib import Path
 from unittest.mock import patch
 import marktplaats_search as mp
@@ -17,6 +18,17 @@ def example():
     }
 
 class Tests(unittest.TestCase):
+    def test_browser_facet_request(self):
+        query = next(iter(mp.FACET_QUERIES))
+        params = parse_qs(urlsplit(mp.search_url(query, 30, 30)).query)
+        self.assertEqual(params["l2CategoryIds[]"], ["1953"])
+        self.assertNotIn("l2CategoryId", params)
+        self.assertEqual(params["query"], ["iphone"])
+        self.assertEqual(params["attributesById[]"], [str(v) for v in mp.FACET_QUERIES[query]])
+        self.assertEqual(params["attributeRanges[]"], ["PriceCents:null:59999"])
+        self.assertEqual(params["offset"], ["30"])
+        self.assertNotIn("postcode", params)
+
     def test_candidate(self):
         r, reason = mp.candidate(example())
         self.assertIsNone(reason)
