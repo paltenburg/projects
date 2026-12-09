@@ -13,12 +13,15 @@ concurrency:
   cancel-in-progress: false
 jobs:
   report:
+    # Only enable after documented authorization covering automated retrieval.
+    if: vars.MARKTPLAATS_AUTOMATION_AUTHORIZED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
       contents: write
       pages: write
     env:
+      MARKTPLAATS_AUTOMATION_AUTHORIZED: 'true'
       REPORT_PASSWORD: ${{ secrets.MARKTPLAATS_REPORT_PASSWORD }}
     steps:
       - name: Check opt-in
@@ -70,7 +73,7 @@ jobs:
         if: steps.optin.outputs.enabled == 'true'
         run: python3 iphone/tools/recheck_listings.py --apply --limit 250
       - name: Publish changes to existing iPhone page
-        if: steps.optin.outputs.enabled == 'true'
+        if: steps.optin.outputs.enabled == 'true' && vars.MARKTPLAATS_PUBLICATION_AUTHORIZED == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
