@@ -172,8 +172,9 @@ def main():
     parser.add_argument("--max-requests", type=int, default=100, choices=range(1, 201))
     parser.add_argument("--history", type=Path, help="Private JSON price history")
     parser.add_argument("--report", type=Path, help="Private HTML report")
-    parser.add_argument("--broad-pages", type=int, default=5, choices=range(1, 21))
-    parser.add_argument("--full", action="store_true", help="Follow reported pagination up to --pages per query; include broad model searches for ads without storage in title")
+    parser.add_argument("--broad-pages", type=int, default=None, choices=range(1, 201),
+                        help="Optional explicit cap for text searches; default follows --pages")
+    parser.add_argument("--full", action="store_true", help="Discover facets and follow pagination for facet and text searches within the shared request budget")
     parser.add_argument("--output", type=Path, help="Local private candidate JSON; omit for aggregate diagnostics only")
     args = parser.parse_args()
     known = existing()
@@ -207,7 +208,11 @@ def main():
         regular, all_rows = set(), {}
         expected = None
         facet_gb = STORAGE_IDS.get(FACET_QUERIES[query][-1]) if query in FACET_QUERIES else None
-        budget = args.pages if facet_gb is not None else min(args.pages, args.broad_pages)
+        # All searches follow the reported pagination, unless the caller explicitly
+        # requests a smaller text cap. The shared request budget still applies.
+        budget = args.pages if facet_gb is not None or args.broad_pages is None else min(args.pages, args.broad_pages)
+        query_start_requests = requests
+        incomplete_reasons = set()
         truncated = False
         for sort in ("SORT_INDEX", "PRICE"):
             if sort == "PRICE" and (facet_gb is None or expected is None or len(regular) >= expected):
@@ -215,6 +220,7 @@ def main():
             for page in range(budget):
                 if requests >= args.max_requests:
                     truncated = True
+                    incomplete_reasons.add("request_budget")
                     break
                 if requests:
                     time.sleep(2)
@@ -241,12 +247,18 @@ def main():
                 if type(max_pages) is int and page + 1 >= max_pages:
                     if type(total) is int and (page+1)*limit < total:
                         truncated = True
+                        incomplete_reasons.add("api_page_limit")
                     break
             else:
                 truncated = True
+                incomplete_reasons.add("query_page_limit")
+        if expected is None:
+            incomplete_reasons.add("missing_total")
+        elif len(regular) < expected:
+            incomplete_reasons.add("unique_count_below_total")
         if truncated or expected is None or len(regular) < expected:
             incomplete.append(query)
-        diagnostics.append({"query":query,"expected_regular":expected,"unique_regular":len(regular),"unique_all":len(all_rows),"incomplete":query in incomplete})
+        diagnostics.append({"query":query,"expected_regular":expected,"unique_regular":len(regular),"unique_all":len(all_rows),"requests":requests-query_start_requests,"incomplete":query in incomplete,"incomplete_reasons":sorted(incomplete_reasons)})
         for ident,row in all_rows.items():
             seen.add(ident)
             result, reason = candidate(row, facet_gb if ident.startswith('m') else None)
@@ -271,7 +283,9 @@ def main():
             else:
                 result["change"] = "new_candidate"
             matches[ident] = result
-    print("Requests:", requests, "Incomplete queries:", len(incomplete))
+    print("Requests:", requests, "of", args.max_requests, "Incomplete queries:", len(incomplete))
+    for diagnostic in diagnostics:
+        print("Query coverage:", json.dumps(diagnostic, ensure_ascii=False), flush=True)
     print("Unique scanned:", len(seen))
     print("Rejection counts:", dict(rejected))
     print("Candidate counts:", dict(collections.Counter(r["change"] for r in matches.values())))
@@ -285,7 +299,7 @@ def main():
         history[row["id"]] = {"price_cents": row["price_cents"], "last_seen": now}
     if args.output:
         atomic_write(args.output, json.dumps({"checked_at": now, "incomplete_queries": incomplete,
-                     "candidates": ordered, "candidate_count": len(ordered), "query_diagnostics": diagnostics}, indent=2, ensure_ascii=False))
+                     "candidates": ordered, "candidate_count": len(ordered), "requests_used": requests, "request_budget": args.max_requests, "query_diagnostics": diagnostics}, indent=2, ensure_ascii=False))
     if args.report:
         render_report(args.report, ordered, now, incomplete)
     if args.history:
