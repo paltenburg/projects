@@ -42,13 +42,16 @@ footer{border-top:1px solid var(--line);margin-top:38px;padding-top:18px;font-si
 #scatterGraph .axis{stroke:var(--sub);stroke-width:1}
 #scatterGraph text{fill:currentColor;font:11px system-ui,sans-serif}
 #scatterGraph .axis-title{font-size:12px;font-weight:650}
-#scatterGraph .point{fill:var(--blue);stroke:var(--surface);stroke-width:1;cursor:pointer;opacity:.82}
-#scatterGraph .point.inactive{fill:var(--sub);opacity:.65}
+#scatterGraph .point{fill:var(--point-fill,var(--blue));stroke:var(--surface);stroke-width:1;cursor:pointer;opacity:.82}
+#scatterGraph .point.inactive{opacity:.52}
 #scatterGraph .point:hover,#scatterGraph .point:focus{opacity:1;stroke:var(--ink);stroke-width:2;outline:none}
 #scatterGraph .point-count{fill:var(--surface);font-size:9px;font-weight:700;pointer-events:none}
 .scatter-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin:7px 0}
-.scatter-legend span:before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--blue);margin-right:5px}
-.scatter-legend span:last-child:before{background:var(--sub)}
+.scatter-legend .legend-item{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.scatter-legend .legend-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px 13px;width:100%}
+.scatter-legend .legend-row b{font-size:11px}
+.scatter-legend .legend-icon{width:15px;height:15px;flex:none;overflow:visible}
+#scatterGraph .point-count{paint-order:stroke;stroke:#18212b;stroke-width:2px;fill:white}
 #scatterSelection{font-size:13px;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
 #scatterSelection ul{padding-left:20px;margin:5px 0}
 #scatterSelection li{margin:5px 0}
@@ -106,17 +109,19 @@ footer{border-top:1px solid var(--line);margin-top:38px;padding-top:18px;font-si
 <section class="scatter-panel" aria-labelledby="scatterHeading">
 <h2 id="scatterHeading">Puntdiagram</h2><p class="small">Elke stip is een advertentie. Afstand = rijafstand indien bekend, anders hemelsbreed (gestippelde rand). Klik op een stip voor alle details.</p>
 <div class="scatter-controls"><label>X-as<select id="scatterX"><option value="distance" selected>Afstand (km)</option><option value="price">Vraagprijs (€)</option><option value="battery">Batterij (%)</option><option value="storage">Opslag (GB)</option><option value="age">Verkopershistorie (jaar)</option></select></label>
-<label>Y-as<select id="scatterY"><option value="distance">Afstand (km)</option><option value="price" selected>Vraagprijs (€)</option><option value="battery">Batterij (%)</option><option value="storage">Opslag (GB)</option><option value="age">Verkopershistorie (jaar)</option></select></label></div>
+<label>Y-as<select id="scatterY"><option value="distance">Afstand (km)</option><option value="price" selected>Vraagprijs (€)</option><option value="battery">Batterij (%)</option><option value="storage">Opslag (GB)</option><option value="age">Verkopershistorie (jaar)</option></select></label>
+<label>Kleur<select id="scatterColor"><option value="storage" selected>Opslag</option><option value="model">Modelgeneratie</option><option value="variant">Modelvariant</option><option value="battery">Batterijconditie</option><option value="condition">Conditie</option><option value="status">Advertentiestatus</option><option value="none">Eén kleur</option></select></label>
+<label>Vorm<select id="scatterShape"><option value="none" selected>Cirkel</option><option value="storage">Opslag</option><option value="model">Modelgeneratie</option><option value="variant">Modelvariant</option><option value="battery">Batterijconditie</option><option value="condition">Conditie</option><option value="status">Advertentiestatus</option></select></label></div>
 <svg id="scatterGraph" role="group" aria-label="Interactief puntdiagram van gefilterde iPhone-advertenties"></svg>
 <div id="scatterTooltip" class="scatter-tooltip" role="tooltip" hidden></div>
-<div class="scatter-legend"><span>Advertentie zichtbaar</span><span>Andere status</span></div>
+<div class="scatter-legend" id="scatterLegend" aria-label="Diagramlegenda"></div>
 <p class="small" id="scatterCount" aria-live="polite"></p>
 <div id="scatterSelection" aria-live="polite"><p>Kies een stip om de bijbehorende advertentie(s) te bekijken.</p></div>
 </section>
 <section id="results" class="results" aria-live="polite"></section>
 <div class="notes"><strong>Statusuitleg:</strong> “Advertentie zichtbaar” betekent dat de individuele advertentiepagina bereikbaar was of een positieve productstatus gaf. Ontbrekende InStock-metadata is geen reden voor een afwijkende weergave. De technische controle-uitkomst staat per advertentie vermeld. Een bereikbare pagina garandeert niet dat het toestel nog te koop is. “Niet meer beschikbaar” betekent een expliciete verwijderingsmelding, HTTP 404/410 of niet-beschikbare productstatus; dit betekent niet noodzakelijk verkocht. Historische en niet-beschikbare advertenties zijn standaard verborgen. Gereserveerde advertenties zijn niet te koop. Verzendtarieven zijn indicatief; kopersbescherming kan extra kosten. Kandidaten uit de zoekfunctie zijn niet automatisch gecontroleerd op verkopershistorie of totale kosten. Rijafstanden zijn schattingen tussen plaatscoördinaten (OSRM, <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-bijdragers</a>; <a href="https://www.openstreetmap.org/">kaart verbeteren</a>). Bij onbekende afstand blijft de kandidaat zichtbaar, met waarschuwing.
 </div>
-<footer>Alleen iPhones met USB-C en minimaal 256 GB opslag. Privéverkopers zijn niet onafhankelijk geverifieerd. Koop bij voorkeur door ter plaatse te testen: iCloud/MDM, Face ID, scherm, camera’s, simlock, batterij en reparatiegeschiedenis. Aanbiedingen veranderen zonder waarschuwing.<div id="site-build-version" style="margin-top:8px">v1.5.2 · 9 december 2026 om 12:15 (NL) · hemelsbrede afstand als fallback</div></footer>
+<footer>Alleen iPhones met USB-C en minimaal 256 GB opslag. Privéverkopers zijn niet onafhankelijk geverifieerd. Koop bij voorkeur door ter plaatse te testen: iCloud/MDM, Face ID, scherm, camera’s, simlock, batterij en reparatiegeschiedenis. Aanbiedingen veranderen zonder waarschuwing.<div id="site-build-version" style="margin-top:8px">v1.6.0 · 9 december 2026 om 12:35 (NL) · lokale voorkeuren, kleuren en vormen</div></footer>
 </main>
 <script>
 "use strict";
@@ -141,11 +146,41 @@ const selected=id=>new Set([...el(id).querySelectorAll('input:checked')].map(n=>
 const numericLimit=id=>el(id).value.trim()===''?Infinity:Math.max(0,Number(el(id).value));
 const matchesMinimum=(value,min,includeUnknown)=>value===null?includeUnknown:value>=min;
 const filterIds=['query','sort','maxPrice','minBattery','maxDistance','delivery','condition','sellerAge','includeUnknownBattery','includeUnknownDistance','includeUnknownAge','includeHistory','includeUnavailable','includeOutside'];
+const settingsKey='iphone-search-settings-v1';
+const chartIds=['scatterX','scatterY','scatterColor','scatterShape'];
+function saveSettings(){
+  try{
+    const controls={};
+    for(const id of [...filterIds,...chartIds]){
+      const n=el(id);controls[id]=n.type==='checkbox'?n.checked:n.value;
+    }
+    localStorage.setItem(settingsKey,JSON.stringify({controls,models:[...selected('modelOptions')],storages:[...selected('storageOptions')],advanced:document.querySelector('.advanced').open}));
+  }catch(e){/* Site remains usable without local storage. */}
+}
+function restoreSettings(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(settingsKey)||'null');
+    if(!saved||typeof saved!=='object')return;
+    for(const id of [...filterIds,...chartIds]){
+      const n=el(id),v=saved.controls?.[id];
+      if(n.type==='checkbox'){if(typeof v==='boolean')n.checked=v;}
+      else if(typeof v==='string'){
+        if(n.tagName==='SELECT'){if([...n.options].some(o=>o.value===v))n.value=v;}
+        else if(n.type!=='number'||v===''||(Number.isFinite(Number(v))&&Number(v)>=0))n.value=v;
+      }
+    }
+    for(const [id,values] of [['modelOptions',saved.models],['storageOptions',saved.storages]]){
+      if(Array.isArray(values))el(id).querySelectorAll('input').forEach(n=>n.checked=values.includes(n.value));
+    }
+    if(typeof saved.advanced==='boolean')document.querySelector('.advanced').open=saved.advanced;
+  }catch(e){/* Invalid storage: use defaults. */}
+}
 function initChips(id,values,format){
   const target=el(id);
   for(const value of values){const label=document.createElement('label');label.className='chip';const input=document.createElement('input');input.type='checkbox';input.value=String(value);input.setAttribute('aria-label',format(value));label.append(input,document.createTextNode(format(value)));target.append(label);input.addEventListener('change',render);}
 }
 function render(){
+  saveSettings();
   const q=el('query').value.trim().toLocaleLowerCase('nl');
   const models=selected('modelOptions'),storages=selected('storageOptions');
   const history=el('includeHistory').checked,unavailable=el('includeUnavailable').checked;
@@ -189,6 +224,81 @@ const scatterAxes={
   storage:{label:'Opslag (GB)',value:x=>typeof x.gb==='number'&&x.gb>0?x.gb:null,format:n=>n.toLocaleString('nl-NL')+' GB'},
   age:{label:'Verkopershistorie (jaar)',value:x=>{const n=ageMonths(x);return n===null?null:n/12},format:n=>n.toLocaleString('nl-NL',{maximumFractionDigits:1})+' jaar'}
 };
+const scatterPalette=['#3679df','#d97c20','#169b70','#a45cd4','#c34a69','#168d9f','#8a7521','#b75927'];
+const scatterShapes=['circle','square','diamond','triangle','down','hexagon','cross','star'];
+const scatterUnknown={key:'unknown',label:'Onbekend',color:'#87929e',shape:'cross',order:999};
+function scatterCategory(row,mode){
+  function category(key,label,index){return {key:String(key),label,color:scatterPalette[index%scatterPalette.length],shape:scatterShapes[index%scatterShapes.length],order:index};}
+  if(mode==='storage'){
+    const n=Number(row.gb),i=[256,512,1024,2048].indexOf(n);
+    return i>=0?category(n,storageLabel(n),i):n>0?{key:String(n),label:storageLabel(n),color:'#168d9f',shape:'hexagon',order:10}:scatterUnknown;
+  }
+  if(mode==='model'){
+    if(/\bair\b/i.test(row.model)&&!/\d/.test(row.model))return category('air','Air',5);
+    const m=String(row.model).match(/\b(\d+)\b/);
+    if(!m)return scatterUnknown;
+    const n=Number(m[1]);return category(n,'iPhone '+n,Math.max(0,n-15));
+  }
+  if(mode==='variant'){
+    const model=String(row.model).toLowerCase();
+    const i=/pro\s*max/.test(model)?2:/\bpro\b/.test(model)?1:/\bplus\b/.test(model)?3:/\d+e\b/.test(model)?4:/\bair\b/.test(model)?5:0;
+    return category(i,['Standaard','Pro','Pro Max','Plus','e','Air'][i],i);
+  }
+  if(mode==='battery'){
+    const n=batteryValue(row);if(n===null)return scatterUnknown;
+    const i=n>=95?0:n>=90?1:n>=85?2:3;
+    return {...category(i,['95–100%','90–94%','85–89%','Onder 85%'][i],i),color:['#169b70','#3679df','#d9a125','#c34a69'][i]};
+  }
+  if(mode==='condition'){
+    const keys=['new','excellent','refurbished','used'],i=keys.indexOf(conditionGroup(row));
+    return i<0?scatterUnknown:category(keys[i],['Nieuw','Zo goed als nieuw','Refurbished','Gebruikt'][i],i);
+  }
+  if(mode==='status'){
+    const i=isVisible(row)?0:row.status==='gereserveerd'?1:['historisch','niet_beschikbaar'].includes(row.status)?2:3;
+    return {...category(i,['Advertentie zichtbaar','Gereserveerd','Niet beschikbaar / historisch','Hercontrole nodig'][i],i),color:['#169b70','#d97c20','#c34a69','#87929e'][i]};
+  }
+  return {key:'all',label:'Alle advertenties',color:'var(--blue)',shape:'circle',order:0};
+}
+function scatterCategories(rows,mode){
+  const m=new Map();
+  for(const row of rows){const info=scatterCategory(row,mode);if(!m.has(info.key))m.set(info.key,{...info,count:0});m.get(info.key).count++;}
+  return [...m.values()].sort((a,b)=>a.order-b.order);
+}
+function scatterSymbol(shape,x,y,r){
+  const points=arr=>arr.map(([a,b])=>(x+a*r)+','+(y+b*r)).join(' ');
+  if(shape==='circle')return ['circle',{cx:x,cy:y,r}];
+  if(shape==='square')return ['rect',{x:x-r*.8,y:y-r*.8,width:r*1.6,height:r*1.6,rx:.5}];
+  if(shape==='diamond')return ['polygon',{points:points([[0,-1.2],[1,0],[0,1.2],[-1,0]])}];
+  if(shape==='triangle'||shape==='down'){const d=shape==='down'?-1:1;return ['polygon',{points:points([[0,-1.15*d],[1,d*.75],[-1,d*.75]])}];}
+  if(shape==='cross')return ['polygon',{points:points([[-.35,-1],[.35,-1],[.35,-.35],[1,-.35],[1,.35],[.35,.35],[.35,1],[-.35,1],[-.35,.35],[-1,.35],[-1,-.35],[-.35,-.35]])}];
+  const n=shape==='star'?10:6;
+  return ['polygon',{points:points(Array.from({length:n},(_,i)=>{const a=i*2*Math.PI/n-Math.PI/2,k=shape==='star'&&i%2?.45:1;return [Math.cos(a)*k,Math.sin(a)*k];}))}];
+}
+function scatterLegend(groups,colorMode,shapeMode,usesDistance){
+  const target=el('scatterLegend');target.replaceChildren();
+  const rows=groups.flatMap(g=>g.rows),ns='http://www.w3.org/2000/svg';
+  function line(label,items){
+    if(!items.length)return;
+    const row=document.createElement('div');row.className='legend-row';
+    const title=document.createElement('b');title.textContent=label;row.append(title);
+    for(const item of items){
+      const entry=document.createElement('span');entry.className='legend-item';
+      const svg=document.createElementNS(ns,'svg');svg.setAttribute('class','legend-icon');svg.setAttribute('viewBox','0 0 16 16');svg.setAttribute('aria-hidden','true');
+      const [tag,attrs]=scatterSymbol(item.shape||'circle',8,8,6);
+      const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));
+      n.setAttribute('fill',item.color||'var(--sub)');if(item.dashed){n.setAttribute('fill','none');n.setAttribute('stroke','currentColor');n.setAttribute('stroke-dasharray','2 2');}if(item.dim)n.setAttribute('opacity','.52');
+      svg.append(n);entry.append(svg,document.createTextNode(item.label));row.append(entry);
+    }
+    target.append(row);
+  }
+  if(colorMode!=='none')line('Kleur:',scatterCategories(rows,colorMode).map(c=>({...c,shape:'circle',label:c.label+' ('+c.count+')'})));
+  if(shapeMode!=='none')line('Vorm:',scatterCategories(rows,shapeMode).map(c=>({...c,color:'var(--sub)',label:c.label+' ('+c.count+')'})));
+  const notes=[];
+  if(rows.some(r=>!isVisible(r)))notes.push({label:'Lichter: andere status',dim:true});
+  if(usesDistance&&rows.some(r=>!hasRoadDistance(r)))notes.push({label:'Hemelsbreed',dashed:true});
+  if(groups.some(g=>scatterCategories(g.rows,colorMode).length>1||scatterCategories(g.rows,shapeMode).length>1))notes.push({label:'Gemengde symbolen: overlappende advertenties',shape:'diamond'});
+  line('Overig:',notes);
+}
 let scatterRows=[],scatterSelected=null,scatterLastWidth=0;
 function scatterScale(values,key){
   const max=Math.max(...values);
@@ -242,6 +352,7 @@ function renderScatter(rows){
   scatterLastWidth=width;svg.setAttribute('viewBox','0 0 '+width+' '+height);svg.replaceChildren();
   const ns='http://www.w3.org/2000/svg';
   function node(tag,attrs={},content){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(content!==undefined)n.textContent=content;svg.append(n);return n;}
+  const colorMode=el('scatterColor').value,shapeMode=el('scatterShape').value;
   const groups=new Map();
   let shown=0;
   for(const row of rows){
@@ -251,6 +362,7 @@ function renderScatter(rows){
     if(!groups.has(key))groups.set(key,{x,y,rows:[]});
     groups.get(key).rows.push(row);
   }
+  scatterLegend([...groups.values()],colorMode,shapeMode,xKey==='distance'||yKey==='distance');
   el('scatterCount').textContent=shown+' van '+rows.length+' gefilterde advertenties in beeld'+(shown<rows.length?' · '+(rows.length-shown)+' zonder bekende waarde op een van de assen':'')+'. Samenvallende punten zijn gegroepeerd.';
   if(!groups.size){node('text',{x:width/2,y:height/2,'text-anchor':'middle'},'Geen advertenties met beide waarden.');scatterSelected=null;scatterDetails(null,ax,ay);return;}
   const points=[...groups.values()],sx=scatterScale(points.map(g=>g.x),xKey),sy=scatterScale(points.map(g=>g.y),yKey);
@@ -266,9 +378,27 @@ function renderScatter(rows){
   const activeKey=scatterSelected&&scatterSelected.axes===xKey+'|'+yKey?scatterSelected.key:null;
   const hitAreas=[];
   const pointNodes=new Map();
+  const defs=node('defs');
+  let gradientId=0;
   for(const [key,g] of groups){
     const radius=g.rows.length>1?Math.min(11,7+Math.sqrt(g.rows.length)):5.5;
-    const c=node('circle',{cx:px(g.x),cy:py(g.y),r:radius,class:'point'+(g.rows.some(isVisible)?'':' inactive')+(key===activeKey?' selected':'')+((xKey==='distance'||yKey==='distance')&&g.rows.some(r=>!hasRoadDistance(r))?' approximate':''),'aria-hidden':'true','pointer-events':'none'});
+    const colors=scatterCategories(g.rows,colorMode),shapes=scatterCategories(g.rows,shapeMode);
+    const [tag,attrs]=scatterSymbol(shapes.length===1?shapes[0].shape:'diamond',px(g.x),py(g.y),radius);
+    const c=node(tag,{...attrs,class:'point'+(g.rows.some(isVisible)?'':' inactive')+(key===activeKey?' selected':'')+((xKey==='distance'||yKey==='distance')&&g.rows.some(r=>!hasRoadDistance(r))?' approximate':''),'aria-hidden':'true','pointer-events':'none'});
+    let fill=colors[0].color;
+    if(colors.length>1){
+      const grad=document.createElementNS(ns,'linearGradient');const id='scatter-fill-'+(++gradientId);
+      grad.setAttribute('id',id);grad.setAttribute('x1','0%');grad.setAttribute('x2','100%');
+      let n=0;
+      for(const color of colors){
+        for(const offset of [n/g.rows.length,(n+color.count)/g.rows.length]){
+          const stop=document.createElementNS(ns,'stop');stop.setAttribute('offset',String(offset));stop.setAttribute('stop-color',color.color);grad.append(stop);
+        }
+        n+=color.count;
+      }
+      defs.append(grad);fill='url(#'+id+')';
+    }
+    c.style.setProperty('--point-fill',fill);
     pointNodes.set(key,c);
     if(g.rows.length>1)node('text',{x:px(g.x),y:py(g.y)+3,'text-anchor':'middle',class:'point-count'},g.rows.length);
     hitAreas.push({key,g,radius});
@@ -298,12 +428,14 @@ function renderScatter(rows){
   else{scatterSelected=null;scatterDetails(null,ax,ay);}
 }
 window.addEventListener('scroll',scatterHideTooltip,{passive:true});
-for(const id of ['scatterX','scatterY'])el(id).addEventListener('change',()=>{scatterSelected=null;renderScatter(scatterRows);});
+for(const id of chartIds)el(id).addEventListener('change',()=>{if(id==='scatterX'||id==='scatterY')scatterSelected=null;saveSettings();renderScatter(scatterRows);});
 if(typeof ResizeObserver==='function')new ResizeObserver(()=>{const w=Math.round(el('scatterGraph').getBoundingClientRect().width);if(w>0&&Math.max(280,w)!==scatterLastWidth)renderScatter(scatterRows);}).observe(el('scatterGraph'));
 
 initChips('modelOptions',[...new Set(listings.map(x=>x.model))].sort((a,b)=>a.localeCompare(b,'nl',{numeric:true})),x=>x.replace(/^iPhone /,''));
 initChips('storageOptions',[...new Set([256,512,1024,2048,...listings.map(x=>x.gb)])].sort((a,b)=>a-b),storageLabel);
 for(const button of document.querySelectorAll('[data-clear]'))button.addEventListener('click',()=>{el(button.dataset.clear).querySelectorAll('input').forEach(x=>x.checked=false);render();});
+restoreSettings();
+document.querySelector('.advanced').addEventListener('toggle',saveSettings);
 filterIds.forEach(id=>el(id).addEventListener('input',render));
 el('resetFilters').addEventListener('click',()=>{
   document.querySelectorAll('.chip input').forEach(x=>x.checked=false);
