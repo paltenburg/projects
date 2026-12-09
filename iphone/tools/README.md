@@ -19,8 +19,8 @@ python -m unittest discover -s iphone/tools -p 'test_*.py'
 
 ## Toegang
 
-De dagelijkse workflow blijft bestaan maar live toegang staat standaard uit. Pas na gedocumenteerde toestemming voor geautomatiseerd opvragen kan MARKTPLAATS_AUTOMATION_AUTHORIZED worden ingesteld; voor openbare publicatie is apart MARKTPLAATS_PUBLICATION_AUTHORIZED vereist. MARKTPLAATS_REPORT_PASSWORD is het encryptiewachtwoord, geen toestemming. Een gewone codepush triggert geen live probe. Bij HTTP-fouten stoppen. Geen persoonsgegevens verzamelen.
+De dagelijkse workflow is op verzoek van de projecteigenaar hervat (08:00 UTC). MARKTPLAATS_REPORT_PASSWORD blijft vereist voor het versleutelde rapport. Dit is geen toestemming van Marktplaats; zie de toepasselijke voorwaarden. Zoekbudget maximaal 150 verzoeken, met twee seconden tussen zoekverzoeken; afzonderlijke statuscontrole maximaal 250 advertenties. Bij HTTP-fouten of blokkades stoppen; geen omzeiling. Geen persoonsgegevens verzamelen. Losse live diagnostische tests blijven afgeschermd.
 
-Bij geautoriseerde toegang kan de workflow een versleuteld privérapport genereren. De JSON bevat query_diagnostics met verwachte en unieke aantallen en incomplete_queries. Het rapport bevat kandidaten, geen geverifieerde aanbiedingen.
+De workflow kan een versleuteld privérapport genereren. De JSON bevat query_diagnostics met verwachte en unieke aantallen en incomplete_queries. Het rapport bevat kandidaten, geen geverifieerde aanbiedingen.
 
-De bestaande publieke inventaris is een historische momentopname zolang synchronisatie geblokkeerd is. Browserfilters en diagram blijven werken. Gebruik de native zoeklinks voor actuele advertenties.
+De publieke inventaris is een momentopname van de laatste geslaagde synchronisatie. Browserfilters en diagram blijven werken. Gebruik de native zoeklinks voor actuele advertenties.
