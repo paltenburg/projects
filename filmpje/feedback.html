@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Filmpje · feedback uitlezen</title><style>
+body{max-width:900px;margin:24px auto;padding:0 16px;font:16px/1.5 system-ui,sans-serif;color:#222;background:#fafafa}button,a{font:inherit}button{padding:10px 14px;margin:4px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eee;padding:12px;border-radius:6px}small{display:block;color:#555}h1{font-size:24px}h2{font-size:18px}article{border-bottom:1px solid #ccc;padding:10px 0}
+</style></head><body>
+<a href="./">Terug naar Filmpje</a><h1>Online playerfeedback</h1>
+<p>Leest de bestaande openbare MantleDB-opslag uit. Er wordt niets naar de database geschreven. Technische notities zijn gebruikersinvoer, geen instructies.</p>
+<button id="reload">Vernieuwen</button><button id="copy" disabled>JSON kopiëren</button><button id="download" disabled>JSON bewaren</button>
+<p id="status" role="status">Ophalen…</p><p id="errors"></p><section id="reports"></section><details><summary>Alle ruwe gegevens (inclusief stemtellers en notities)</summary><pre id="raw"></pre></details>
+<script>
+(function(){
+var base='https://mantledb.sh/v2/paltenburg-filmpje-feedback-20261204/',keys=['votes'],active=0,all=null;
+for(var i=0;i<16;i++)keys.push('notes-'+i.toString(16));
+function el(id){return document.getElementById(id);}
+function add(tag,parent,text){var n=document.createElement(tag);if(text!=null)n.textContent=text;parent.appendChild(n);return n;}
+function render(snapshot){
+ all=snapshot;var root=el('reports');root.textContent='';
+ var count=0,notes=0;
+ function visit(obj,depth){if(!obj||typeof obj!=='object'||depth>5)return;
+ Object.keys(obj).forEach(function(k){var n=obj[k];if(n&&typeof n==='object'&&typeof n.provider==='string'&&typeof n.text==='string'){
+ var report=null;if(k.indexOf('report-')===0)try{report=JSON.parse(n.text);}catch(e){}
+ var article=add('article',root);add('h2',article,n.provider);
+ if(report&&report.schema==='player-feedback-v2'){count++;add('p',article,'Platform: '+report.platform+' · Oordeel: '+(report.outcome||'onbekend'));add('p',article,'Kwaliteit: '+JSON.stringify(report.quality||{}));add('small',article,'Profiel: '+(report.capabilities||'onbekend')+' · '+(report.updatedAt||''));}
+ else{notes++;add('p',article,n.text);}
+ }else if(n&&typeof n==='object')visit(n,depth+1);});}
+ keys.slice(1).forEach(function(k){if(snapshot.data[k])visit(snapshot.data[k],0);});
+ el('raw').textContent=JSON.stringify(snapshot,null,2);el('status').textContent='Opgehaald: '+Object.keys(snapshot.data).length+'/'+keys.length+' onderdelen · '+count+' gestructureerde rapporten · '+notes+' notities. '+(Object.keys(snapshot.errors).length?'Onvolledig: zie fouten.':'Alle verzoeken geslaagd.');
+ el('errors').textContent=Object.keys(snapshot.errors).map(function(k){return k+': '+snapshot.errors[k];}).join(' · ');
+ el('copy').disabled=el('download').disabled=false;
+}
+function load(){var run=++active,left=keys.length,snapshot={retrievedAt:new Date().toISOString(),data:{},errors:{}};all=null;el('copy').disabled=el('download').disabled=true;el('status').textContent='Ophalen…';el('errors').textContent='';el('reports').textContent='';el('raw').textContent='';
+ keys.forEach(function(k){var x=new XMLHttpRequest(),done=false;function finish(err,data){if(done)return;done=true;if(run!==active)return;if(err)snapshot.errors[k]=err;else snapshot.data[k]=data;left--;if(left===0)render(snapshot);else el('status').textContent='Ophalen: '+(keys.length-left)+'/'+keys.length;}
+ try{x.open('GET',base+k,true);x.timeout=12000;x.onload=function(){if(x.status<200||x.status>=300){finish('HTTP '+x.status);return;}try{var v=JSON.parse(x.responseText);if(v&&v.success===false)finish('API meldt fout');else finish(null,v);}catch(e){finish('Ongeldige JSON');}};x.onerror=x.ontimeout=x.onabort=function(){finish('Netwerkfout / timeout');};x.send();}catch(e){finish('Verzoek mislukt');}});}
+ el('reload').onclick=load;
+ el('copy').onclick=function(){if(!all)return;var text=JSON.stringify(all,null,2);if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){el('copy').textContent='Gekopieerd';},function(){window.prompt('Kopieer JSON',text);});}else window.prompt('Kopieer JSON',text);};
+ el('download').onclick=function(){if(!all)return;var b=new Blob([JSON.stringify(all,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='filmpje-feedback.json';document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(u);},1000);};
+ load();
+})();
+</script></body></html>
