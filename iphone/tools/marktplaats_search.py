@@ -15,7 +15,18 @@ from pathlib import Path
 BASE = "https://www.marktplaats.nl"
 GENERATIONS = ["iphone 15", "iphone 16", "iphone 17", "iphone 18", "iphone air"]
 CAPACITIES = ["256gb", "512gb", "1tb", "2tb"]
-QUERIES = [f"{generation} {capacity}" for generation in GENERATIONS for capacity in CAPACITIES]
+MODEL_FACETS_15_16 = (14051, 14052, 14053, 14054, 14223, 14224, 14225, 14226, 14227)
+# Known IDs from the actual Marktplaats browser request, tested against the live API.
+# Storage-only passes also cover new models whose facet IDs are not yet known.
+FACET_QUERIES = {
+    "filters: 512GB / 1TB, iPhone 15/16": (12826, 13829, *MODEL_FACETS_15_16),
+    "filters: 512GB, all models": (12826,),
+    "filters: 1TB, all models": (13829,),
+    "filters: 256GB, iPhone 15/16": (12825, *MODEL_FACETS_15_16),
+    "filters: 256GB, all models": (12825,),
+}
+QUERIES = [*FACET_QUERIES, "iphone 2tb"]
+TEXT_FALLBACKS = [f"{generation} {capacity}" for generation in GENERATIONS for capacity in CAPACITIES]
 MODEL = re.compile(r"\biphone\s*(air|(?:1[5-9]|[2-9]\d)(?:\s*(?:pro\s*max|pro|plus|e|air))?)\b", re.I)
 STORAGE = re.compile(r"\b(128|256|512|1024|2048)\s*(?:gb|gigabyte(?:s)?)\b|\b([12])\s*(?:tb|terabyte(?:s)?)\b", re.I)
 
@@ -74,17 +85,34 @@ def existing():
     rows, _ = json.JSONDecoder().raw_decode(html[start:].lstrip())
     return {r["id"]: r for r in rows}
 
+def search_url(query, offset, limit):
+    attrs = FACET_QUERIES.get(query, ())
+    params = [
+        ("query", "iphone" if attrs else query), ("offset", offset), ("limit", limit),
+        ("l1CategoryId", 820), ("l2CategoryIds[]", 1953),
+        ("sortBy", "PRICE"), ("sortOrder", "INCREASING"),
+        ("attributeRanges[]", "PriceCents:null:59999"),
+        ("searchInTitleAndDescription", "true"), ("viewOptions", "list-view"),
+    ]
+    params.extend(("attributesById[]", attr) for attr in attrs)
+    # Nationwide search: no postcode or radius, road distance calculated independently.
+    return BASE + "/lrp/api/search?" + urllib.parse.urlencode(params)
+
 def search(query, offset, limit):
-    params = dict(query=query, offset=offset, limit=limit, l1CategoryId=820, l2CategoryId=1953,
-                  sortBy="SORT_INDEX", sortOrder="DECREASING")
-    params["attributeRanges[]"] = "PriceCents:1:59999"
-    url = BASE + "/lrp/api/search?" + urllib.parse.urlencode(params)
+    url = search_url(query, offset, limit)
     req = urllib.request.Request(url, headers={"Accept": "application/json",
                                "User-Agent": "Personal-iPhone-search/0.1"})
     with urllib.request.urlopen(req, timeout=25) as response:
         data = json.load(response)
     if data.get("hasErrors") or not isinstance(data.get("listings"), list):
         raise RuntimeError("Search API returned an invalid response")
+    original = (data.get("searchRequest") or {}).get("originalRequest") or {}
+    categories = (original.get("categories") or {}).get("l2Categories") or []
+    if not any(c.get("id") == 1953 for c in categories):
+        raise RuntimeError("API did not confirm the requested Apple iPhone subcategory")
+    expected = FACET_QUERIES.get(query, ())
+    if expected and not set(expected).issubset(set(original.get("attributesById") or [])):
+        raise RuntimeError("API did not confirm the requested attribute filters")
     return data
 
 def main():
@@ -106,10 +134,10 @@ def main():
     incomplete = []
     rejected = collections.Counter()
     limit = 30
-    queries = QUERIES + GENERATIONS if args.full else QUERIES
+    queries = QUERIES + TEXT_FALLBACKS + GENERATIONS if args.full else QUERIES
     for query in queries:
         previous = set()
-        for page in range(min(args.pages, args.broad_pages) if query in GENERATIONS else args.pages):
+        for page in range(args.pages if query in FACET_QUERIES else min(args.pages, args.broad_pages)):
             if requests >= args.max_requests:
                 incomplete.append(query)
                 break
@@ -149,7 +177,15 @@ def main():
                 matches[ident] = result
             max_pages = data.get("maxAllowedPageNumber")
             total = data.get("totalResultCount")
-            if not rows or (type(max_pages) is int and page + 1 >= max_pages) or (type(total) is int and (page+1)*limit >= total):
+            if not rows:
+                if type(total) is int and page * limit < total:
+                    incomplete.append(query)
+                break
+            if type(max_pages) is int and page + 1 >= max_pages:
+                if type(total) is int and (page+1)*limit < total:
+                    incomplete.append(query)
+                break
+            if type(total) is int and (page+1)*limit >= total:
                 break
         else:
             incomplete.append(query)
