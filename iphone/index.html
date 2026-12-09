@@ -52,6 +52,20 @@ footer{border-top:1px solid var(--line);margin-top:38px;padding-top:18px;font-si
 #scatterSelection{font-size:13px;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
 #scatterSelection ul{padding-left:20px;margin:5px 0}
 #scatterSelection li{margin:5px 0}
+#scatterSelection .scatter-selected-cards{display:grid;gap:8px;margin-top:8px}
+#scatterSelection .listing{border:1px solid var(--line);font-size:15px}
+#scatterSelection .scatter-selection-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#scatterSelection .scatter-selection-heading button{font-size:12px;padding:5px 9px}
+.scatter-tooltip{position:fixed;z-index:1000;width:max-content;max-width:min(360px,calc(100vw - 24px));max-height:65vh;overflow:hidden;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:0 6px 26px #0003;font:13px/1.45 system-ui,sans-serif;pointer-events:none}
+.scatter-tooltip[hidden]{display:none}
+.scatter-tooltip strong{display:block;font-size:14px}
+.scatter-tooltip .hover-price{font-size:18px;font-weight:750;margin:2px 0}
+.scatter-tooltip .hover-row+.hover-row{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+.scatter-tooltip .hover-note{color:var(--sub);margin-top:5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#scatterGraph .point.selected{stroke:var(--ink);stroke-width:2.5;opacity:1}
+#scatterGraph .point-hit{fill:transparent;stroke:none;cursor:pointer;outline:none}
+#scatterGraph .point-hit:focus-visible{stroke:var(--blue);stroke-width:1.5;stroke-dasharray:2 2}
+
 @media(max-width:430px){.scatter-panel{padding:10px}.scatter-controls{gap:7px}}
 </style>
 </head>
@@ -93,6 +107,7 @@ footer{border-top:1px solid var(--line);margin-top:38px;padding-top:18px;font-si
 <div class="scatter-controls"><label>X-as<select id="scatterX"><option value="distance" selected>Rijafstand (km)</option><option value="price">Vraagprijs (€)</option><option value="battery">Batterij (%)</option><option value="storage">Opslag (GB)</option><option value="age">Verkopershistorie (jaar)</option></select></label>
 <label>Y-as<select id="scatterY"><option value="distance">Rijafstand (km)</option><option value="price" selected>Vraagprijs (€)</option><option value="battery">Batterij (%)</option><option value="storage">Opslag (GB)</option><option value="age">Verkopershistorie (jaar)</option></select></label></div>
 <svg id="scatterGraph" role="group" aria-label="Interactief puntdiagram van gefilterde iPhone-advertenties"></svg>
+<div id="scatterTooltip" class="scatter-tooltip" role="tooltip" hidden></div>
 <div class="scatter-legend"><span>Advertentie zichtbaar</span><span>Andere status</span></div>
 <p class="small" id="scatterCount" aria-live="polite"></p>
 <div id="scatterSelection" aria-live="polite"><p>Kies een stip om de bijbehorende advertentie(s) te bekijken.</p></div>
@@ -100,7 +115,7 @@ footer{border-top:1px solid var(--line);margin-top:38px;padding-top:18px;font-si
 <section id="results" class="results" aria-live="polite"></section>
 <div class="notes"><strong>Statusuitleg:</strong> “Advertentie zichtbaar” betekent dat de individuele advertentiepagina bereikbaar was of een positieve productstatus gaf. Ontbrekende InStock-metadata is geen reden voor een afwijkende weergave. De technische controle-uitkomst staat per advertentie vermeld. Een bereikbare pagina garandeert niet dat het toestel nog te koop is. “Niet meer beschikbaar” betekent een expliciete verwijderingsmelding, HTTP 404/410 of niet-beschikbare productstatus; dit betekent niet noodzakelijk verkocht. Historische en niet-beschikbare advertenties zijn standaard verborgen. Gereserveerde advertenties zijn niet te koop. Verzendtarieven zijn indicatief; kopersbescherming kan extra kosten. Kandidaten uit de zoekfunctie zijn niet automatisch gecontroleerd op verkopershistorie of totale kosten. Rijafstanden zijn schattingen tussen plaatscoördinaten (OSRM, <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-bijdragers</a>; <a href="https://www.openstreetmap.org/">kaart verbeteren</a>). Bij onbekende afstand blijft de kandidaat zichtbaar, met waarschuwing.
 </div>
-<footer>Alleen iPhones met USB-C en minimaal 256 GB opslag. Privéverkopers zijn niet onafhankelijk geverifieerd. Koop bij voorkeur door ter plaatse te testen: iCloud/MDM, Face ID, scherm, camera’s, simlock, batterij en reparatiegeschiedenis. Aanbiedingen veranderen zonder waarschuwing.<div id="site-build-version" style="margin-top:8px">v1.5.0 · 9 december 2026, 11:56 (NL) · interactief puntdiagram</div></footer>
+<footer>Alleen iPhones met USB-C en minimaal 256 GB opslag. Privéverkopers zijn niet onafhankelijk geverifieerd. Koop bij voorkeur door ter plaatse te testen: iCloud/MDM, Face ID, scherm, camera’s, simlock, batterij en reparatiegeschiedenis. Aanbiedingen veranderen zonder waarschuwing.<div id="site-build-version" style="margin-top:8px">v1.5.1 · 9 december 2026 om 12:05 (NL) · uitgebreide puntdetails</div></footer>
 </main>
 <script>
 "use strict";
@@ -153,12 +168,13 @@ function render(){
   const visible=filtered.filter(isVisible);
   el('visibleCount').textContent=visible.length;
   el('minPrice').textContent=visible.length?euro(Math.min(...visible.map(x=>x.total))):'—';
-  el('results').innerHTML=filtered.length?filtered.map(x=>{
+  el('results').innerHTML=filtered.length?filtered.map(listingCard).join(''):'<div class="empty">Geen kandidaten voor dit filter.</div>';
+}
+function listingCard(x){
     const active=isVisible(x);
     const txt=active?'Advertentie zichtbaar':x.status==='gereserveerd'?'Gereserveerd':x.status==='historisch'?'Link ontbreekt':x.status==='niet_beschikbaar'?'Niet meer beschikbaar':'Hercontrole nodig';
     const extra=x.shipping==null?(x.delivery?.toLowerCase()==='ophalen'?'Alleen ophalen':x.pickup?'Ophalen mogelijk · verzendprijs onbekend':'Vraagprijs · bijkomende kosten onbekend'):x.pickup?'Ophalen '+euro(x.price)+' · verzending vanaf '+euro(x.shipping):'Incl. verzending '+euro(x.shipping);
     return '<article class="listing '+(active?'':'inactive')+'"><div class="title-col"><div class="title">'+esc(x.model)+' · '+esc(x.gb)+' GB <span class="small">· '+esc(x.color)+'</span></div><span class="tag '+(active?'':['gereserveerd','niet_beschikbaar'].includes(x.status)?'bad':'unknown')+'">'+esc(txt)+'</span><div class="meta">'+esc(x.place)+' · '+esc(x.condition)+(inScope(x)?'':' · Buiten rijbereik / andere bron')+'</div><div class="route-distance '+(hasDistance(x)?'':'unknown-distance')+'">'+esc(routeInfo(x))+'</div></div><div class="price"><div class="amount">'+euro(x.total)+'</div><div class="extra">'+esc(extra)+'</div></div><div class="seller"><strong>'+esc(x.battery)+'</strong><div class="meta">Batterij</div><div class="meta">'+esc(x.seller)+' · '+esc(x.age)+'</div></div><div class="condition"><div class="detail">'+esc(x.note)+(x.checked?'<div class="meta">Zoekgegevens: '+esc(x.checked)+'</div>':'')+(x.availabilityCheck?'<div class="meta">Hercontrole '+esc(x.availabilityCheck.at)+' · '+esc(x.availabilityCheck.evidence)+'</div>':'')+'</div></div><div class="source">'+(x.url?'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">Advertentie ↗</a>':'<span class="small">Geen link</span>')+'</div></article>';
-  }).join(''):'<div class="empty">Geen kandidaten voor dit filter.</div>';
 }
 const storageLabel=gb=>gb>=1024?gb/1024+' TB':gb+' GB';
 
@@ -180,19 +196,42 @@ function scatterScale(values,key){
 }
 function scatterDetails(group,ax,ay){
   const target=el('scatterSelection');target.replaceChildren();
-  if(!group){const p=document.createElement('p');p.textContent='Kies een stip om de bijbehorende advertentie(s) te bekijken.';target.append(p);return;}
-  const heading=document.createElement('strong');heading.textContent=ax.format(group.x)+' · '+ay.format(group.y)+(group.rows.length>1?' · '+group.rows.length+' advertenties':'');target.append(heading);
-  const ul=document.createElement('ul');
-  for(const row of group.rows){
-    const li=document.createElement('li');
-    const label=row.model+' · '+storageLabel(row.gb)+' · '+euro(row.price)+' · '+(row.place||'Plaats onbekend');
-    if(row.url&&/^https?:\/\//i.test(row.url)){const a=document.createElement('a');a.href=row.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label+' ↗';li.append(a);}else li.textContent=label;
-    li.append(document.createTextNode(' · '+routeInfo(row)+' · accu '+(row.battery||'onbekend')+' · '+row.status));
-    ul.append(li);
-  }
-  target.append(ul);
+  if(!group){const p=document.createElement('p');p.textContent='Kies een stip om de volledige advertentie(s) te bekijken.';target.append(p);return;}
+  const heading=document.createElement('div');heading.className='scatter-selection-heading';
+  const label=document.createElement('strong');label.textContent=ax.format(group.x)+' · '+ay.format(group.y)+' · '+group.rows.length+(group.rows.length===1?' advertentie':' advertenties');
+  const close=document.createElement('button');close.type='button';close.textContent='Sluiten';
+  close.addEventListener('click',()=>{scatterSelected=null;renderScatter(scatterRows);});
+  heading.append(label,close);target.append(heading);
+  const cards=document.createElement('div');cards.className='scatter-selected-cards';
+  cards.innerHTML=group.rows.map(listingCard).join('');
+  target.append(cards);
+}
+function scatterHideTooltip(){el('scatterTooltip').hidden=true;}
+function scatterMoveTooltip(clientX,clientY){
+  const tip=el('scatterTooltip');if(tip.hidden)return;
+  const w=tip.offsetWidth,h=tip.offsetHeight;
+  const left=clientX+16+w>window.innerWidth-8?clientX-w-16:clientX+16;
+  const top=clientY+16+h>window.innerHeight-8?clientY-h-16:clientY+16;
+  tip.style.left=Math.max(8,Math.min(left,window.innerWidth-w-8))+'px';
+  tip.style.top=Math.max(8,Math.min(top,window.innerHeight-h-8))+'px';
+}
+function scatterShowTooltip(group,clientX,clientY){
+  const tip=el('scatterTooltip');
+  const status=x=>isVisible(x)?'Advertentie zichtbaar':x.status==='gereserveerd'?'Gereserveerd':x.status==='niet_beschikbaar'?'Niet meer beschikbaar':x.status==='historisch'?'Historisch':'Hercontrole nodig';
+  tip.innerHTML=(group.rows.length>1?'<strong>'+group.rows.length+' advertenties op deze stip</strong>':'')+group.rows.slice(0,3).map(x=>
+    '<div class="hover-row"><strong>'+esc(x.model)+' · '+esc(storageLabel(x.gb))+(x.color?' · '+esc(x.color):'')+'</strong>'+
+    '<div class="hover-price">'+euro(x.price)+'</div>'+
+    '<div>'+esc(x.place||'Plaats onbekend')+' · '+esc(routeInfo(x))+'</div>'+
+    '<div>Batterij: '+esc(x.battery||'Onbekend')+' · '+esc(x.condition||'Conditie onbekend')+'</div>'+
+    '<div>Verkoper: '+esc(x.seller||'Onbekend')+' · '+esc(x.age||'Historie onbekend')+'</div>'+
+    '<div>'+esc(x.shipping==null?(x.delivery||'Verzendkosten onbekend'):'Verzending vanaf '+euro(x.shipping))+' · '+esc(status(x))+'</div>'+
+    (x.note?'<div class="hover-note">'+esc(x.note)+'</div>':'')+'</div>').join('')+
+    (group.rows.length>3?'<div class="hover-note">+'+(group.rows.length-3)+' overige advertenties</div>':'')+
+    '<div class="hover-note">Klik voor alle informatie en advertentielinks.</div>';
+  tip.hidden=false;scatterMoveTooltip(clientX,clientY);
 }
 function renderScatter(rows){
+  scatterHideTooltip();
   scatterRows=rows;
   const xKey=el('scatterX').value,yKey=el('scatterY').value,ax=scatterAxes[xKey],ay=scatterAxes[yKey],svg=el('scatterGraph');
   const width=Math.max(280,Math.round(svg.getBoundingClientRect().width)||800),height=330;
@@ -221,17 +260,40 @@ function renderScatter(rows){
   node('text',{x:L+W/2,y:height-9,'text-anchor':'middle',class:'axis-title'},ax.label);
   node('text',{x:14,y:T+H/2,transform:'rotate(-90 14 '+(T+H/2)+')','text-anchor':'middle',class:'axis-title'},ay.label);
   const activeKey=scatterSelected&&scatterSelected.axes===xKey+'|'+yKey?scatterSelected.key:null;
+  const hitAreas=[];
+  const pointNodes=new Map();
   for(const [key,g] of groups){
     const radius=g.rows.length>1?Math.min(11,7+Math.sqrt(g.rows.length)):5.5;
-    const c=node('circle',{cx:px(g.x),cy:py(g.y),r:radius,class:'point'+(g.rows.some(isVisible)?'':' inactive'),tabindex:0,role:'button','aria-label':g.rows.length+' advertentie(s): '+ax.format(g.x)+', '+ay.format(g.y)+(g.rows.length===1?', '+g.rows[0].model:'')});
-    const title=document.createElementNS(ns,'title');title.textContent=g.rows.map(r=>r.model+' · '+euro(r.price)+' · '+(r.place||'')).slice(0,8).join('\n')+(g.rows.length>8?'\n…':'');c.append(title);
+    const c=node('circle',{cx:px(g.x),cy:py(g.y),r:radius,class:'point'+(g.rows.some(isVisible)?'':' inactive')+(key===activeKey?' selected':''),'aria-hidden':'true','pointer-events':'none'});
+    pointNodes.set(key,c);
     if(g.rows.length>1)node('text',{x:px(g.x),y:py(g.y)+3,'text-anchor':'middle',class:'point-count'},g.rows.length);
-    const choose=()=>{scatterSelected={axes:xKey+'|'+yKey,key};scatterDetails(g,ax,ay);};
-    c.addEventListener('click',choose);c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();}});
+    hitAreas.push({key,g,radius});
+  }
+  for(const {key,g,radius} of hitAreas){
+    // Enlarged target without enlarging the displayed dot.
+    const hit=node('circle',{cx:px(g.x),cy:py(g.y),r:Math.max(radius+3,11),class:'point-hit',tabindex:0,role:'button','aria-label':g.rows.length+' advertentie(s): '+ax.format(g.x)+', '+ay.format(g.y)+(g.rows.length===1?', '+g.rows[0].model:''),'aria-pressed':String(key===activeKey)});
+    const choose=()=>{
+      scatterHideTooltip();scatterSelected={axes:xKey+'|'+yKey,key};
+      for(const [k,p] of pointNodes)p.classList.toggle('selected',k===key);
+      svg.querySelectorAll('.point-hit').forEach(n=>n.setAttribute('aria-pressed',String(n===hit)));
+      scatterDetails(g,ax,ay);
+      if(window.matchMedia('(pointer: coarse)').matches){
+        const target=el('scatterSelection'),rect=target.getBoundingClientRect();
+        if(rect.top>window.innerHeight-100)target.scrollIntoView({block:'nearest',behavior:'smooth'});
+      }
+    };
+    hit.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')scatterShowTooltip(g,e.clientX,e.clientY);});
+    hit.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')scatterMoveTooltip(e.clientX,e.clientY);});
+    hit.addEventListener('pointerleave',scatterHideTooltip);
+    hit.addEventListener('focus',()=>{if(hit.matches(':focus-visible')){const b=hit.getBoundingClientRect();scatterShowTooltip(g,b.right,b.top);}});
+    hit.addEventListener('blur',scatterHideTooltip);
+    hit.addEventListener('click',choose);
+    hit.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();}else if(e.key==='Escape')scatterHideTooltip();});
   }
   if(activeKey&&groups.has(activeKey))scatterDetails(groups.get(activeKey),ax,ay);
   else{scatterSelected=null;scatterDetails(null,ax,ay);}
 }
+window.addEventListener('scroll',scatterHideTooltip,{passive:true});
 for(const id of ['scatterX','scatterY'])el(id).addEventListener('change',()=>{scatterSelected=null;renderScatter(scatterRows);});
 if(typeof ResizeObserver==='function')new ResizeObserver(()=>{const w=Math.round(el('scatterGraph').getBoundingClientRect().width);if(w>0&&Math.max(280,w)!==scatterLastWidth)renderScatter(scatterRows);}).observe(el('scatterGraph'));
 
