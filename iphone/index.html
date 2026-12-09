@@ -31,6 +31,28 @@ footer{border-top:1px solid var(--line);margin-top:38px;padding-top:18px;font-si
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:5px 9px;font-size:13px;cursor:pointer;line-height:1.35}.chip input{width:auto;margin:0;accent-color:var(--blue)}.chip:has(input:checked){background:var(--mint);border-color:var(--blue)}
 .advanced{margin-top:13px;border-top:1px solid var(--line);padding-top:10px}.advanced summary{cursor:pointer;font-weight:650;font-size:13px}.numeric-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:10px}.numeric-filters label{display:grid;gap:4px;color:var(--sub);font-size:12px}.numeric-filters input,.numeric-filters select{font-size:14px}.filter-switches{display:flex;flex-wrap:wrap;gap:7px 17px;margin-top:12px}.filter-switches .switch{white-space:normal}.filter-switches input{flex-shrink:0}
 @media(max-width:650px){.filter-panel .filters{grid-template-columns:1fr auto}.filter-panel #query{grid-column:1/-1}.facet-grid{grid-template-columns:1fr}.numeric-filters{grid-template-columns:1fr 1fr}.filter-panel{padding:12px}}@media(max-width:360px){.numeric-filters{grid-template-columns:1fr}}
+
+.scatter-panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:15px;margin:16px 0}
+.scatter-panel h2{margin:0 0 5px}
+.scatter-controls{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+.scatter-controls label{flex:1;min-width:120px;display:grid;gap:4px;font-size:12px;color:var(--sub)}
+.scatter-controls select{padding:8px 10px;font-size:14px}
+#scatterGraph{display:block;width:100%;height:auto;color:var(--sub);overflow:visible}
+#scatterGraph .gridline{stroke:var(--line);stroke-width:1}
+#scatterGraph .axis{stroke:var(--sub);stroke-width:1}
+#scatterGraph text{fill:currentColor;font:11px system-ui,sans-serif}
+#scatterGraph .axis-title{font-size:12px;font-weight:650}
+#scatterGraph .point{fill:var(--blue);stroke:var(--surface);stroke-width:1;cursor:pointer;opacity:.82}
+#scatterGraph .point.inactive{fill:var(--sub);opacity:.65}
+#scatterGraph .point:hover,#scatterGraph .point:focus{opacity:1;stroke:var(--ink);stroke-width:2;outline:none}
+#scatterGraph .point-count{fill:var(--surface);font-size:9px;font-weight:700;pointer-events:none}
+.scatter-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin:7px 0}
+.scatter-legend span:before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--blue);margin-right:5px}
+.scatter-legend span:last-child:before{background:var(--sub)}
+#scatterSelection{font-size:13px;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
+#scatterSelection ul{padding-left:20px;margin:5px 0}
+#scatterSelection li{margin:5px 0}
+@media(max-width:430px){.scatter-panel{padding:10px}.scatter-controls{gap:7px}}
 </style>
 </head>
 <body><main>
@@ -66,10 +88,19 @@ footer{border-top:1px solid var(--line);margin-top:38px;padding-top:18px;font-si
 <label class="switch"><input id="includeOutside" type="checkbox"> Ook buiten rijbereik / andere bronnen</label>
 </div></details>
 </div><div class="notes"><strong>Live zoeken op Marktplaats:</strong> <a href="https://www.marktplaats.nl/l/telecommunicatie/mobiele-telefoons-apple-iphone/f/256-gb/12825/#PriceCentsTo:59999|postcode:8736|distanceMeters:125000" target="_blank" rel="noopener noreferrer">256 GB</a> · <a href="https://www.marktplaats.nl/l/telecommunicatie/mobiele-telefoons-apple-iphone/f/512-gb/12826/#PriceCentsTo:59999|postcode:8736|distanceMeters:125000" target="_blank" rel="noopener noreferrer">512 GB</a> · <a href="https://www.marktplaats.nl/l/telecommunicatie/mobiele-telefoons-apple-iphone/f/1-tb/13829/#PriceCentsTo:59999|postcode:8736|distanceMeters:125000" target="_blank" rel="noopener noreferrer">1 TB</a>. De links gebruiken het opslagfilter van Marktplaats, zonder verplichte opslagzoekterm. Ze gebruiken voorlopig een straal van 125 km rond Roodhuis (hemelsbreed, geen rijafstand); controleer model, opslag, prijs en route. De inventaris hieronder is een momentopname en kan advertenties missen.</div><div class="summary"><span id="countLabel"></span><span id="search-update">Zoekgegevens bijgewerkt: 8 december 2026, 14:41 (NL) · dekking niet gegarandeerd</span></div><div class="summary"><span id="availability-update">Statuscontrole gedeeltelijk bijgewerkt: 9 december 2026, 09:13 (NL)</span></div>
+<section class="scatter-panel" aria-labelledby="scatterHeading">
+<h2 id="scatterHeading">Puntdiagram</h2><p class="small">Elke stip is een advertentie. Klik op een stip voor de details en advertentielink.</p>
+<div class="scatter-controls"><label>X-as<select id="scatterX"><option value="distance" selected>Rijafstand (km)</option><option value="price">Vraagprijs (€)</option><option value="battery">Batterij (%)</option><option value="storage">Opslag (GB)</option><option value="age">Verkopershistorie (jaar)</option></select></label>
+<label>Y-as<select id="scatterY"><option value="distance">Rijafstand (km)</option><option value="price" selected>Vraagprijs (€)</option><option value="battery">Batterij (%)</option><option value="storage">Opslag (GB)</option><option value="age">Verkopershistorie (jaar)</option></select></label></div>
+<svg id="scatterGraph" role="group" aria-label="Interactief puntdiagram van gefilterde iPhone-advertenties"></svg>
+<div class="scatter-legend"><span>Advertentie zichtbaar</span><span>Andere status</span></div>
+<p class="small" id="scatterCount" aria-live="polite"></p>
+<div id="scatterSelection" aria-live="polite"><p>Kies een stip om de bijbehorende advertentie(s) te bekijken.</p></div>
+</section>
 <section id="results" class="results" aria-live="polite"></section>
 <div class="notes"><strong>Statusuitleg:</strong> “Advertentie zichtbaar” betekent dat de individuele advertentiepagina bereikbaar was of een positieve productstatus gaf. Ontbrekende InStock-metadata is geen reden voor een afwijkende weergave. De technische controle-uitkomst staat per advertentie vermeld. Een bereikbare pagina garandeert niet dat het toestel nog te koop is. “Niet meer beschikbaar” betekent een expliciete verwijderingsmelding, HTTP 404/410 of niet-beschikbare productstatus; dit betekent niet noodzakelijk verkocht. Historische en niet-beschikbare advertenties zijn standaard verborgen. Gereserveerde advertenties zijn niet te koop. Verzendtarieven zijn indicatief; kopersbescherming kan extra kosten. Kandidaten uit de zoekfunctie zijn niet automatisch gecontroleerd op verkopershistorie of totale kosten. Rijafstanden zijn schattingen tussen plaatscoördinaten (OSRM, <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-bijdragers</a>; <a href="https://www.openstreetmap.org/">kaart verbeteren</a>). Bij onbekende afstand blijft de kandidaat zichtbaar, met waarschuwing.
 </div>
-<footer>Alleen iPhones met USB-C en minimaal 256 GB opslag. Privéverkopers zijn niet onafhankelijk geverifieerd. Koop bij voorkeur door ter plaatse te testen: iCloud/MDM, Face ID, scherm, camera’s, simlock, batterij en reparatiegeschiedenis. Aanbiedingen veranderen zonder waarschuwing.<div id="site-build-version" style="margin-top:8px">v1.4.2 · 9 december 2026 om 09:13 (NL) · advertentiecontrole</div></footer>
+<footer>Alleen iPhones met USB-C en minimaal 256 GB opslag. Privéverkopers zijn niet onafhankelijk geverifieerd. Koop bij voorkeur door ter plaatse te testen: iCloud/MDM, Face ID, scherm, camera’s, simlock, batterij en reparatiegeschiedenis. Aanbiedingen veranderen zonder waarschuwing.<div id="site-build-version" style="margin-top:8px">v1.5.0 · 9 december 2026, 11:56 (NL) · interactief puntdiagram</div></footer>
 </main>
 <script>
 "use strict";
@@ -117,6 +148,7 @@ function render(){
     (!q||[x.model,x.place,x.seller,x.color,x.note,x.gb+' GB'].join(' ').toLocaleLowerCase('nl').includes(q)));
   const sort=el('sort').value;
   filtered.sort((a,b)=>sort==='distance'?(distanceOrder(a,b)||a.total-b.total||a.price-b.price):sort==='model'?a.model.localeCompare(b.model,'nl',{numeric:true}):sort==='battery'?((batteryValue(b)??-1)-(batteryValue(a)??-1)||a.total-b.total):sort==='storage'?(b.gb-a.gb||a.total-b.total):sort==='priceDesc'?b.total-a.total:a.total-b.total||a.price-b.price);
+  renderScatter(filtered);
   el('countLabel').textContent=filtered.length+' resultaten';
   const visible=filtered.filter(isVisible);
   el('visibleCount').textContent=visible.length;
@@ -129,6 +161,80 @@ function render(){
   }).join(''):'<div class="empty">Geen kandidaten voor dit filter.</div>';
 }
 const storageLabel=gb=>gb>=1024?gb/1024+' TB':gb+' GB';
+
+const scatterAxes={
+  distance:{label:'Rijafstand vanaf Roodhuis (km)',value:x=>hasDistance(x)?x.roadKm:null,format:n=>n.toLocaleString('nl-NL',{maximumFractionDigits:1})+' km'},
+  price:{label:'Vraagprijs (€)',value:x=>typeof x.price==='number'&&x.price>0?x.price:null,format:euro},
+  battery:{label:'Batterij (%)',value:batteryValue,format:n=>n.toLocaleString('nl-NL')+'%'},
+  storage:{label:'Opslag (GB)',value:x=>typeof x.gb==='number'&&x.gb>0?x.gb:null,format:n=>n.toLocaleString('nl-NL')+' GB'},
+  age:{label:'Verkopershistorie (jaar)',value:x=>{const n=ageMonths(x);return n===null?null:n/12},format:n=>n.toLocaleString('nl-NL',{maximumFractionDigits:1})+' jaar'}
+};
+let scatterRows=[],scatterSelected=null,scatterLastWidth=0;
+function scatterScale(values,key){
+  const max=Math.max(...values);
+  if(key==='battery')return {min:0,max:100,step:20};
+  if(key==='storage')return {min:0,max:Math.max(256,Math.ceil(max/256)*256),step:Math.max(256,Math.ceil(max/1024)*256)};
+  const rough=Math.max(max,1)/5, power=10**Math.floor(Math.log10(rough));
+  const step=[1,2,2.5,5,10].map(n=>n*power).find(n=>n>=rough)||power*10;
+  return {min:0,max:Math.max(step,Math.ceil(max/step)*step),step};
+}
+function scatterDetails(group,ax,ay){
+  const target=el('scatterSelection');target.replaceChildren();
+  if(!group){const p=document.createElement('p');p.textContent='Kies een stip om de bijbehorende advertentie(s) te bekijken.';target.append(p);return;}
+  const heading=document.createElement('strong');heading.textContent=ax.format(group.x)+' · '+ay.format(group.y)+(group.rows.length>1?' · '+group.rows.length+' advertenties':'');target.append(heading);
+  const ul=document.createElement('ul');
+  for(const row of group.rows){
+    const li=document.createElement('li');
+    const label=row.model+' · '+storageLabel(row.gb)+' · '+euro(row.price)+' · '+(row.place||'Plaats onbekend');
+    if(row.url&&/^https?:\/\//i.test(row.url)){const a=document.createElement('a');a.href=row.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label+' ↗';li.append(a);}else li.textContent=label;
+    li.append(document.createTextNode(' · '+routeInfo(row)+' · accu '+(row.battery||'onbekend')+' · '+row.status));
+    ul.append(li);
+  }
+  target.append(ul);
+}
+function renderScatter(rows){
+  scatterRows=rows;
+  const xKey=el('scatterX').value,yKey=el('scatterY').value,ax=scatterAxes[xKey],ay=scatterAxes[yKey],svg=el('scatterGraph');
+  const width=Math.max(280,Math.round(svg.getBoundingClientRect().width)||800),height=330;
+  scatterLastWidth=width;svg.setAttribute('viewBox','0 0 '+width+' '+height);svg.replaceChildren();
+  const ns='http://www.w3.org/2000/svg';
+  function node(tag,attrs={},content){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(content!==undefined)n.textContent=content;svg.append(n);return n;}
+  const groups=new Map();
+  let shown=0;
+  for(const row of rows){
+    const x=ax.value(row),y=ay.value(row);
+    if(!Number.isFinite(x)||!Number.isFinite(y))continue;
+    shown++;const key=JSON.stringify([x,y]);
+    if(!groups.has(key))groups.set(key,{x,y,rows:[]});
+    groups.get(key).rows.push(row);
+  }
+  el('scatterCount').textContent=shown+' van '+rows.length+' gefilterde advertenties in beeld'+(shown<rows.length?' · '+(rows.length-shown)+' zonder bekende waarde op een van de assen':'')+'. Samenvallende punten zijn gegroepeerd.';
+  if(!groups.size){node('text',{x:width/2,y:height/2,'text-anchor':'middle'},'Geen advertenties met beide waarden.');scatterSelected=null;scatterDetails(null,ax,ay);return;}
+  const points=[...groups.values()],sx=scatterScale(points.map(g=>g.x),xKey),sy=scatterScale(points.map(g=>g.y),yKey);
+  const L=63,R=19,T=15,B=56,W=width-L-R,H=height-T-B;
+  const px=n=>L+(n-sx.min)/(sx.max-sx.min)*W,py=n=>T+H-(n-sy.min)/(sy.max-sy.min)*H;
+  const fmt=n=>n.toLocaleString('nl-NL',{maximumFractionDigits:2});
+  const xStep=sx.step*(width<450?2:1);
+  for(let n=0;n<=sx.max+1e-8;n+=xStep){const x=px(n);node('line',{x1:x,y1:T,x2:x,y2:T+H,class:'gridline'});node('text',{x,y:T+H+17,'text-anchor':'middle'},fmt(n));}
+  for(let n=0;n<=sy.max+1e-8;n+=sy.step){const y=py(n);node('line',{x1:L,y1:y,x2:L+W,y2:y,class:'gridline'});node('text',{x:L-8,y:y+4,'text-anchor':'end'},fmt(n));}
+  node('line',{x1:L,y1:T,x2:L,y2:T+H,class:'axis'});node('line',{x1:L,y1:T+H,x2:L+W,y2:T+H,class:'axis'});
+  node('text',{x:L+W/2,y:height-9,'text-anchor':'middle',class:'axis-title'},ax.label);
+  node('text',{x:14,y:T+H/2,transform:'rotate(-90 14 '+(T+H/2)+')','text-anchor':'middle',class:'axis-title'},ay.label);
+  const activeKey=scatterSelected&&scatterSelected.axes===xKey+'|'+yKey?scatterSelected.key:null;
+  for(const [key,g] of groups){
+    const radius=g.rows.length>1?Math.min(11,7+Math.sqrt(g.rows.length)):5.5;
+    const c=node('circle',{cx:px(g.x),cy:py(g.y),r:radius,class:'point'+(g.rows.some(isVisible)?'':' inactive'),tabindex:0,role:'button','aria-label':g.rows.length+' advertentie(s): '+ax.format(g.x)+', '+ay.format(g.y)+(g.rows.length===1?', '+g.rows[0].model:'')});
+    const title=document.createElementNS(ns,'title');title.textContent=g.rows.map(r=>r.model+' · '+euro(r.price)+' · '+(r.place||'')).slice(0,8).join('\n')+(g.rows.length>8?'\n…':'');c.append(title);
+    if(g.rows.length>1)node('text',{x:px(g.x),y:py(g.y)+3,'text-anchor':'middle',class:'point-count'},g.rows.length);
+    const choose=()=>{scatterSelected={axes:xKey+'|'+yKey,key};scatterDetails(g,ax,ay);};
+    c.addEventListener('click',choose);c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();}});
+  }
+  if(activeKey&&groups.has(activeKey))scatterDetails(groups.get(activeKey),ax,ay);
+  else{scatterSelected=null;scatterDetails(null,ax,ay);}
+}
+for(const id of ['scatterX','scatterY'])el(id).addEventListener('change',()=>{scatterSelected=null;renderScatter(scatterRows);});
+if(typeof ResizeObserver==='function')new ResizeObserver(()=>{const w=Math.round(el('scatterGraph').getBoundingClientRect().width);if(w>0&&Math.max(280,w)!==scatterLastWidth)renderScatter(scatterRows);}).observe(el('scatterGraph'));
+
 initChips('modelOptions',[...new Set(listings.map(x=>x.model))].sort((a,b)=>a.localeCompare(b,'nl',{numeric:true})),x=>x.replace(/^iPhone /,''));
 initChips('storageOptions',[...new Set([256,512,1024,2048,...listings.map(x=>x.gb)])].sort((a,b)=>a-b),storageLabel);
 for(const button of document.querySelectorAll('[data-clear]'))button.addEventListener('click',()=>{el(button.dataset.clear).querySelectorAll('input').forEach(x=>x.checked=false);render();});
