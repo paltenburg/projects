@@ -5,6 +5,7 @@ permissions:
   contents: read
 jobs:
   probe:
+    if: vars.MARKTPLAATS_AUTOMATION_AUTHORIZED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -15,7 +16,7 @@ jobs:
           import json, urllib.request, urllib.parse, time
           base = 'https://www.marktplaats.nl/lrp/api/search'
           def search(offset, limit):
-              url = base + '?' + urllib.parse.urlencode(dict(query='iphone 15 256gb', limit=limit, offset=offset))
+              url = base + '?' + urllib.parse.urlencode([('l1CategoryId',820),('l2CategoryIds[]',1953),('attributesById[]',14051),('attributesById[]',12825),('sortBy','SORT_INDEX'),('sortOrder','DECREASING'),('limit',limit),('offset',offset)])
               req = urllib.request.Request(url, headers={'Accept': 'application/json', 'User-Agent': 'Marktplaats-API-connectivity-test/1.0'})
               with urllib.request.urlopen(req, timeout=20) as res:
                   print('HTTP', res.status, 'offset', offset, 'limit', limit)
@@ -29,12 +30,12 @@ jobs:
               print('Top-level keys:', list(data))
               time.sleep(2)
               return ids
-          first = search(0,100)
+          first = search(0,30)
           if not first:
               raise RuntimeError('Empty first page; pagination inconclusive')
-          offsets = sorted(set([len(first),100]))
+          offsets = [30,60]
           for offset in offsets:
-              page = search(offset,100)
+              page = search(offset,30)
               print('Overlap with first page at offset',offset,':',len(set(first)&set(page)))
           print('API connectivity confirmed; overlap alone does not establish pagination semantics (promoted results and changing ordering may affect it).')
           PY
