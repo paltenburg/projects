@@ -1,30 +1,26 @@
-# Marktplaats: persoonlijke iPhone-zoekroutine
+# Marktplaats: iPhone-zoekroutine
 
-De zoekroutine gebruikt het interne, ongedocumenteerde Marktplaats-zoekendpoint. Beschikbaarheid kan wijzigen; de zoekresultaten zijn kandidaten, geen bevestigde aanbiedingen. Gebruik alleen binnen de toepasselijke voorwaarden: https://help.marktplaats.nl/s/article/gebruiksvoorwaarden
+Lees de centrale [technische kennisbank](../../docs/marktplaats/README.md) en [toegangsvoorwaarden](../../docs/marktplaats/access.md).
 
-## Dagelijkse synchronisatie via GitHub
+## Zoeklogica
 
-1. Open https://github.com/paltenburg/projects/settings/secrets/actions/new
-2. Maak de repository secret `MARKTPLAATS_REPORT_PASSWORD` aan met een sterk willekeurig wachtwoord (minimaal 16 tekens). Bewaar dit zelf; deel het niet in chat.
-3. De workflow https://github.com/paltenburg/projects/actions/workflows/marktplaats-daily.yml draait dagelijks om 08:00 UTC (09:00 CET, 10:00 CEST). Zoekresultaten worden zonder vaste resultatencap verwerkt in iphone/index.html, bestaande links worden gecontroleerd en bij wijzigingen wordt een nieuwe Pages-build aangevraagd. Het privérapport blijft als aanvullende uitvoer beschikbaar.
-4. Download het artifact `marktplaats-private-report` uit een geslaagde run, pak de buitenste ZIP uit en open `marktplaats-report.7z` met 7-Zip en het wachtwoord. Open `overzicht.html` in je browser. De JSON bevat dezelfde kandidaten.
+- Vaste vraagprijs strikt onder €600, USB-C iPhones vanaf 15 inclusief Air, minstens 256 GB.
+- Bij --full dynamische ontdekking van model- en opslag-ID's uit facetten. Per opslagwaarde zoeken met alle relevante model-ID's, zonder verplichte zoekterm.
+- SORT_INDEX, 30 per pagina, unieke gewone advertenties vergelijken met totalResultCount. Indien nodig tweede PRICE-pass binnen het budget. Admarkt uit topBlock dedupliceren en onafhankelijk classificeren.
+- Begrensde tekstaanvulling per generatie; geen garantie op volledigheid. 16e en 17e tellen mee; Duo/Fold pas na bevestiging dat ze voldoen aan de USB-C-scope.
+- Ontbrekende exacte modellen en model/opslagconflicten blijven te controleren in het privérapport. Geen automatische publicatie van die records. Accu, conditie, verkopershistorie en bijkomende kosten niet automatisch bevestigd.
+- OSRM-rijafstand indien bekend, anders hemelsbreed.
 
-Het openbare artifact bevat alleen een versleuteld archief; gebruik een sterk uniek wachtwoord. De versleutelde prijshistorie wordt best-effort via Actions-cache bewaard, zonder vaste resultatencap. Cacheverwijdering of een gewijzigd wachtwoord kan historie verliezen of een run laten mislukken. Het privérapport bevat alle gevonden kandidaten; het bevat geen verkopersnamen, contactgegevens of advertentiefoto's. De openbare index beperkt nieuwe records tot zakelijke basiskenmerken en directe links.
+## Offline regressietests
 
-## Lokaal draaien
-
-Vanuit de repository met Python 3:
-
-```powershell
-python iphone/tools/marktplaats_search.py --pages 25 --broad-pages 5 --max-requests 100 --full --history "$env:LOCALAPPDATA/MarktplaatsSearch/history.json" --output "$env:LOCALAPPDATA/MarktplaatsSearch/candidates.json" --report "$env:LOCALAPPDATA/MarktplaatsSearch/overzicht.html"
+```bash
+python -m unittest discover -s iphone/tools -p 'test_*.py'
 ```
 
-Open het lokale HTML-bestand. De zoekroutine vergelijkt ook met de bestaande iPhone-pagina. Nieuwe kandidaten en prijsdalingen staan bovenaan. Zonder uitvoeropties worden alleen geaggregeerde aantallen gelogd.
+## Toegang
 
-## Grenzen
+De dagelijkse workflow blijft bestaan maar live toegang staat standaard uit. Pas na gedocumenteerde toestemming voor geautomatiseerd opvragen kan MARKTPLAATS_AUTOMATION_AUTHORIZED worden ingesteld; voor openbare publicatie is apart MARKTPLAATS_PUBLICATION_AUTHORIZED vereist. MARKTPLAATS_REPORT_PASSWORD is het encryptiewachtwoord, geen toestemming. Een gewone codepush triggert geen live probe. Bij HTTP-fouten stoppen. Geen persoonsgegevens verzamelen.
 
-- Vaste vraagprijs strikt lager dan €600, opslag minimaal 256 GB, USB-C-generaties vanaf iPhone 15. Bijkomende kosten niet bevestigd.
-- Specifieke opslagqueries plus begrensde brede fallback. Paginering, zoekindex, sortering en maximaal 100 requests per uitvoering beperken volledigheid.
-- Rijafstanden worden waar mogelijk geschat met OSRM op basis van afgeronde plaatscoördinaten en vergeleken met de route Roodhuis–Utrecht. Onbekende afstand wordt expliciet vermeld. Geen automatische bevestiging van verkopershistorie, totale verzendkosten, fysieke staat, iCloud/MDM of actuele voorraad; open de advertentie en controleer voor aankoop.
-- De openbare index bevat links en beperkte feitelijke gegevens, geen automatisch overgenomen advertentieteksten of foto's. Nieuwe kandidaten blijven ongeverifieerd totdat directe controle een status oplevert; verwijderde records worden bewaard maar standaard verborgen. De toepasselijke voorwaarden blijven gelden.
-- HTTP-fouten stoppen de run; geen omzeiling van blokkades.
+Bij geautoriseerde toegang kan de workflow een versleuteld privérapport genereren. De JSON bevat query_diagnostics met verwachte en unieke aantallen en incomplete_queries. Het rapport bevat kandidaten, geen geverifieerde aanbiedingen.
+
+De bestaande publieke inventaris is een historische momentopname zolang synchronisatie geblokkeerd is. Browserfilters en diagram blijven werken. Gebruik de native zoeklinks voor actuele advertenties.
