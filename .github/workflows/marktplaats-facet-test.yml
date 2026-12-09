@@ -26,9 +26,9 @@ jobs:
               ('256 GB storage only', [12825]),
           ]
           for label, attributes in cases:
-              params = [('query','iphone'),('l1CategoryId',820),('l2CategoryId',1953),
+              params = [('query','iphone'),('l1CategoryId',820),('l2CategoryIds[]',1953),
                         ('offset',0),('limit',30),('sortBy','PRICE'),('sortOrder','INCREASING'),
-                        ('attributeRanges[]','PriceCents:1:60000')]
+                        ('attributeRanges[]','PriceCents:null:59900'),('searchInTitleAndDescription','true'),('viewOptions','list-view')]
               params.extend(('attributesById[]',a) for a in attributes)
               url = base+'?'+urllib.parse.urlencode(params)
               req=urllib.request.Request(url,headers={'Accept':'application/json','User-Agent':'Personal-iPhone-search/0.1'})
