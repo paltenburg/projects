@@ -23,11 +23,46 @@ class Tests(unittest.TestCase):
         params = parse_qs(urlsplit(mp.search_url(query, 30, 30)).query)
         self.assertEqual(params["l2CategoryIds[]"], ["1953"])
         self.assertNotIn("l2CategoryId", params)
-        self.assertEqual(params["query"], ["iphone"])
+        self.assertNotIn("query", params)
+        self.assertEqual(params["sortBy"], ["SORT_INDEX"])
+        with self.assertRaises(ValueError):
+            mp.search_url(query, 0, 100)
         self.assertEqual(params["attributesById[]"], [str(v) for v in mp.FACET_QUERIES[query]])
         self.assertEqual(params["attributeRanges[]"], ["PriceCents:null:59999"])
         self.assertEqual(params["offset"], ["30"])
         self.assertNotIn("postcode", params)
+
+    def test_facets_and_missing_fields(self):
+        facets = {"facets":[
+            {"key":"type","attributeGroup":[
+                {"attributeValueId":448180,"attributeValueLabel":"iPhone 17 Air"},
+                {"attributeValueId":448185,"attributeValueLabel":"iPhone 18 Pro Max"},
+                {"attributeValueId":999,"attributeValueLabel":"iPhone 14"},
+                {"attributeValueId":448186,"attributeValueLabel":"iPhone Duo"}]},
+            {"key":"storage","attributeGroup":[
+                {"attributeValueId":12825,"attributeValueLabel":"256 GB"},
+                {"attributeValueId":13829,"attributeValueLabel":"1 TB"},
+                {"attributeValueId":888,"attributeValueLabel":"2 TB"}]}]}
+        models, storage = mp.discover_facets(facets)
+        self.assertEqual(set(models), {448180,448185})
+        self.assertEqual(storage, {12825:256,13829:1024,888:2048})
+        row = example()
+        row["title"] = "iPhone Air"
+        row["extendedAttributes"] = [{"key":"type","value":"iPhone 17 Air"}]
+        found, reason = mp.candidate(row, 512)
+        self.assertIsNone(reason)
+        self.assertEqual(found["model"], "iPhone air")
+        self.assertEqual(found["gb"], 512)
+        self.assertIn("storage_from_search_facet", found["flags"])
+        row["title"] = "Apple telefoon"
+        row["extendedAttributes"] = []
+        found, reason = mp.candidate(row, 512)
+        self.assertIsNone(reason)
+        self.assertIn("exact_model_unconfirmed", found["flags"])
+        self.assertEqual(found["model"], "iPhone (model onbekend)")
+        row["title"] = "iPhone 15 256GB"
+        found, reason = mp.candidate(row, 512)
+        self.assertIn("model_storage_conflict", found["flags"])
 
     def test_candidate(self):
         r, reason = mp.candidate(example())
