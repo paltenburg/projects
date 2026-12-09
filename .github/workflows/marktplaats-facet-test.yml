@@ -1,0 +1,46 @@
+name: Marktplaats website filter comparison
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/marktplaats-facet-test.yml
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Compare exact website facet IDs with API response
+        run: |
+          python3 - <<'PY'
+          import collections, json, time, urllib.parse, urllib.request
+          base = 'https://www.marktplaats.nl/lrp/api/search'
+          models = [14051,14052,14053,14054,14223,14224,14225,14226,14227]
+          # Example URL: 512 GB and 1 TB, iPhone 15/16 variants, price <= 600.
+          # No personal postcode is embedded; this is a nationwide comparison.
+          cases = [
+              ('website filters', [12826,13829,*models]),
+              ('512 GB storage only', [12826]),
+              ('1 TB storage only', [13829]),
+              ('256 GB storage only', [12825]),
+          ]
+          for label, attributes in cases:
+              params = [('query','iphone'),('l1CategoryId',820),('l2CategoryId',1953),
+                        ('offset',0),('limit',30),('sortBy','PRICE'),('sortOrder','INCREASING'),
+                        ('attributeRanges[]','PriceCents:1:60000')]
+              params.extend(('attributesById[]',a) for a in attributes)
+              url = base+'?'+urllib.parse.urlencode(params)
+              req=urllib.request.Request(url,headers={'Accept':'application/json','User-Agent':'Personal-iPhone-search/0.1'})
+              with urllib.request.urlopen(req,timeout=25) as res:
+                  data=json.load(res)
+              original=(data.get('searchRequest') or {}).get('originalRequest') or {}
+              if data.get('hasErrors') or not isinstance(data.get('listings'),list):
+                  raise RuntimeError('Invalid response')
+              rows=data['listings']
+              print(label,'requested:',attributes,'echoed:',original.get('attributesById'),'categories:',original.get('categories'),'total:',data.get('totalResultCount'),'max pages:',data.get('maxAllowedPageNumber'),flush=True)
+              for key in ('storage','type'):
+                  print(key,dict(collections.Counter(a.get('value') for r in rows for a in r.get('extendedAttributes',[]) if a.get('key')==key)),flush=True)
+              print('Categories:',dict(collections.Counter(r.get('categoryId') for r in rows)),flush=True)
+              time.sleep(2)
+          PY
