@@ -92,6 +92,34 @@ class Tests(unittest.TestCase):
         self.assertEqual(mp.models("iPhone 16e"), {"16e"})
         self.assertEqual(mp.storage("1 TB"), {1024})
 
+    def test_text_pagination_and_shared_request_budget(self):
+        def page(query, offset, limit):
+            self.assertEqual(limit, 30)
+            rows = []
+            for i in range(offset, min(offset + limit, 211)):
+                row = example()
+                row["itemId"] = f"m{1000000000 + i}"
+                row["vipUrl"] = f"/v/telecommunicatie/mobiele-telefoons-apple-iphone/{row['itemId']}-test"
+                rows.append(row)
+            return {"listings": rows, "totalResultCount": 211, "maxAllowedPageNumber": 8}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "candidates.json"
+            for max_requests, expected_count, expected_incomplete in [(150, 211, False), (6, 180, True)]:
+                with self.subTest(max_requests=max_requests):
+                    args = ["search", "--pages", "100", "--max-requests", str(max_requests), "--output", str(output)]
+                    with patch.object(mp, "QUERIES", ["iphone 15"]), patch.object(mp, "existing", return_value={}), patch.object(mp, "search", side_effect=page) as search, patch.object(mp.time, "sleep"), patch("sys.argv", args):
+                        mp.main()
+                    saved = json.loads(output.read_text())
+                    self.assertEqual(saved["candidate_count"], expected_count)
+                    self.assertEqual(saved["requests_used"], min(8, max_requests))
+                    self.assertEqual(search.call_count, min(8, max_requests))
+                    diagnostic = saved["query_diagnostics"][0]
+                    self.assertEqual(diagnostic["incomplete"], expected_incomplete)
+                    self.assertEqual(diagnostic["unique_regular"], expected_count)
+                    self.assertEqual(diagnostic["expected_regular"], 211)
+                    self.assertEqual("request_budget" in diagnostic["incomplete_reasons"], expected_incomplete)
+
     def test_report_and_history(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
