@@ -61,7 +61,7 @@ async function signup(req,env,b){
   assert(count.n<500,'Routewacht heeft de proefcapaciteit bereikt',503);
   const same=await env.DB.prepare('SELECT count(*) AS n FROM subscriptions WHERE email=? AND expires>?').bind(email,now()).first();
   assert(same.n<3,'Maximaal drie abonnementen per adres',429);
-  const token=bytes(32),id=crypto.randomUUID(),t=now();
+  const id=crypto.randomUUID(),token=await keyed(env,'manage:'+id),t=now();
   await env.DB.prepare('INSERT INTO subscriptions(id,email,token_hash,config,status,created,updated,expires) VALUES(?,?,?,?,?,?,?,?)').bind(id,email,await hash(token),JSON.stringify(routes),'pending',t,t,t+DAY).run();
   try{await mail(env,email,'Bevestig je Routewacht-abonnement','Je hebt een abonnement aangevraagd bij Routewacht.\n\nBevestig via deze link (24 uur geldig):\n'+link(token)+'\n\nGeen aanvraag gedaan? Negeer deze mail. Er worden geen meldingen verstuurd zonder bevestiging.')}
   catch(e){await env.DB.prepare('DELETE FROM subscriptions WHERE id=? AND status=?').bind(id,'pending').run();throw e}
@@ -94,10 +94,8 @@ async function scan(env,path,b){
   if(!locked.meta.changes)return json({ok:true,skipped:true});
   try{
     if(fresh.length){
-      // Management token is never retained in plaintext. Issue a replacement link only on explicit recovery;
-      // ongoing emails instead point to the existing confirmation email or a recovery page.
       const content=fresh.slice(0,20).map(h=>h.text).join('\n\n');
-      await mail(env,s.email,'Routewacht: '+fresh.length+' nieuwe of gewijzigde mogelijke stremming(en)',content+(fresh.length>20?'\n\nMeer meldingen: '+(fresh.length-20):'')+'\n\nControleer de officiële melding: https://melvin.ndw.nu/\nDit is een geografische indicatie, geen garantie over doorgang.\nBeheer of beëindig je abonnement met je oorspronkelijke bevestigingslink, of vraag een nieuwe beheerlink aan op '+SITE+'abonnement.html');
+      await mail(env,s.email,'Routewacht: '+fresh.length+' nieuwe of gewijzigde mogelijke stremming(en)',content+(fresh.length>20?'\n\nMeer meldingen: '+(fresh.length-20):'')+'\n\nControleer de officiële melding: https://melvin.ndw.nu/\nDit is een geografische indicatie, geen garantie over doorgang.\nBeheer of beëindig je abonnement: '+link(await keyed(env,'manage:'+s.id)));
     }
     await env.DB.prepare('UPDATE subscriptions SET seen=?,lease=NULL,lease_until=0 WHERE id=? AND revision=? AND lease=?').bind(JSON.stringify(keys),s.id,s.revision,lease).run();
   }catch(e){await env.DB.prepare('UPDATE subscriptions SET lease=NULL,lease_until=0 WHERE id=? AND lease=?').bind(s.id,lease).run();throw e}
@@ -110,11 +108,8 @@ async function recover(req,env,b){
   assert(await daily(env,'email:'+await keyed(env,email),2),'Te veel aanvragen',429);assert(await daily(env,'signup',40),'Daglimiet bereikt',429);
   const rows=await env.DB.prepare("SELECT id,token_hash FROM subscriptions WHERE email=? AND status='active' AND expires>? LIMIT 3").bind(email,now()).all();
   if(rows.results.length){
-    const changes=[];for(const s of rows.results){changes.push({id:s.id,old:s.token_hash,token:bytes(32)})}
-    for(const c of changes)c.hash=await hash(c.token);
-    // Rotate only after Brevo accepts the recovery message; concurrent recovery is rate limited.
-    await mail(env,email,'Routewacht: nieuwe beheerlink',changes.map(c=>link(c.token)).join('\n\n')+'\n\nMet deze link kun je je abonnement beheren of verwijderen. Oude links vervallen.');
-    await env.DB.batch(changes.map(c=>env.DB.prepare('UPDATE subscriptions SET token_hash=? WHERE id=? AND token_hash=?').bind(c.hash,c.id,c.old)));
+    const links=[];for(const s of rows.results)links.push(link(await keyed(env,'manage:'+s.id)));
+    await mail(env,email,'Routewacht: beheerlink',links.join('\n\n')+'\n\nMet deze persoonlijke link kun je je abonnement beheren of verwijderen. Deel deze niet.');
   }
   return json({ok:true,message:'Als dit adres een actief abonnement heeft, ontvang je een beheerlink.'});
 }
