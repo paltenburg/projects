@@ -42,18 +42,19 @@ jobs:
       - name: Restore notification deduplication
         uses: actions/cache/restore@v4
         with:
-          path: /tmp/routewacht-state.json
+          path: .routewacht-state.json
           key: routewacht-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: routewacht-state-
       - name: Private route alert
         env:
+          ROUTEWACHT_STATE: .routewacht-state.json
           ROUTEWACHT_CONFIG: ${{ secrets.ROUTEWACHT_CONFIG }}
           ROUTEWACHT_NTFY_URL: ${{ secrets.ROUTEWACHT_NTFY_URL }}
           ROUTEWACHT_NTFY_TOKEN: ${{ secrets.ROUTEWACHT_NTFY_TOKEN }}
         run: python routewacht/monitor.py
       - name: Save notification deduplication
-        if: success() && hashFiles('/tmp/routewacht-state.json') != ''
+        if: success() && hashFiles('.routewacht-state.json') != ''
         uses: actions/cache/save@v4
         with:
-          path: /tmp/routewacht-state.json
+          path: .routewacht-state.json
           key: routewacht-state-${{ github.run_id }}-${{ github.run_attempt }}
