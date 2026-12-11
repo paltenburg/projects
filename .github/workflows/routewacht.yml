@@ -1,6 +1,11 @@
 name: Routewacht NDW index
 on:
   workflow_dispatch:
+    inputs:
+      test_notification:
+        description: Send a test push and email
+        type: boolean
+        default: false
   schedule:
     - cron: '23 * * * *'
   push:
@@ -47,6 +52,7 @@ jobs:
           restore-keys: routewacht-state-
       - name: Private route alert
         env:
+          ROUTEWACHT_TEST: ${{ inputs.test_notification && 'true' || 'false' }}
           ROUTEWACHT_STATE: .routewacht-state.json
           ROUTEWACHT_CONFIG: ${{ secrets.ROUTEWACHT_CONFIG }}
           ROUTEWACHT_NTFY_URL: ${{ secrets.ROUTEWACHT_NTFY_URL }}
