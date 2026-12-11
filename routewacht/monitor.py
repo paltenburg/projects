@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import urllib.request
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 from shapely.geometry import LineString, Point
 from shapely.ops import transform
@@ -59,16 +60,49 @@ def matches(r,manifest,now):
             if geom.distance(transform(PROJECT,g))<=radius:
                 yield e
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+def send(endpoint, token, email, body):
+    u=urlsplit(endpoint)
+    if u.scheme != "https" or not u.hostname or u.username or u.password or u.query or u.fragment:
+        raise ValueError("Invalid HTTPS notification endpoint")
+    if email and not token:
+        raise ValueError("Email notifications require an authenticated ntfy account")
+    headers={"Title":"Routewacht","Click":"https://paltenburg.github.io/projects/routewacht/","Content-Type":"text/plain; charset=utf-8"}
+    if token:
+        headers["Authorization"]="Bearer "+token
+    if email:
+        headers["X-Email"]="yes" if email is True else email
+    try:
+        opener=urllib.request.build_opener(NoRedirect())
+        with opener.open(urllib.request.Request(endpoint,data=body.encode()[:3500].decode("utf-8","ignore").encode(),headers=headers),timeout=30) as resp:
+            if resp.status>=300:
+                raise RuntimeError("Notification delivery failed")
+    except Exception:
+        raise RuntimeError("Notification delivery failed (details suppressed)") from None
+
 def main():
     raw=os.environ.get("ROUTEWACHT_CONFIG","")
     endpoint=os.environ.get("ROUTEWACHT_NTFY_URL","")
     token=os.environ.get("ROUTEWACHT_NTFY_TOKEN","")
-    if not raw or not endpoint:
+    if not raw:
         print("Background alerts not configured.")
         return
-    if not endpoint.startswith("https://"):
-        raise ValueError("Notification endpoint must use HTTPS")
     config=json.loads(raw)
+    notify=config.get("notify", {})
+    endpoint=notify.get("url") or endpoint
+    token=notify.get("token") or token
+    email=notify.get("email", False)
+    details=notify.get("private_details", False)
+    if not endpoint:
+        print("Background alerts not configured.")
+        return
+    if os.environ.get("ROUTEWACHT_TEST") == "true":
+        send(endpoint,token,email,"Testmelding: Routewacht kan meldingen versturen terwijl de website gesloten is.")
+        print("Test notification accepted by ntfy.")
+        return
     now=dt.datetime.now(ZONE)
     manifest=json.loads((OUT/"manifest.json").read_text())
     if now-date(manifest["generated"])>dt.timedelta(hours=3):
@@ -88,17 +122,9 @@ def main():
         body="\n\n".join(notifications[:8])
         if len(notifications)>8:
             body+=f"\n\n+ {len(notifications)-8} meer; zie Routewacht."
-        # ntfy accepts a limited message size; truncate by bytes, not characters.
-        body=body.encode()[:3500].decode("utf-8","ignore").encode()
-        headers={"Title":"Routewacht","Click":"https://paltenburg.github.io/projects/routewacht/"}
-        if token:
-            headers["Authorization"]="Bearer "+token
-        try:
-            with urllib.request.urlopen(urllib.request.Request(endpoint,data=body,headers=headers),timeout=30) as resp:
-                if resp.status>=300:
-                    raise RuntimeError("Notification delivery failed")
-        except Exception:
-            raise RuntimeError("Notification delivery failed (details suppressed)") from None
+        if not details:
+            body=f"{len(notifications)} nieuwe of gewijzigde mogelijke stremming(en) op je opgeslagen routes. Open Routewacht voor details."
+        send(endpoint,token,email,body)
     STATE.parent.mkdir(parents=True,exist_ok=True)
     STATE.write_text(json.dumps(sorted(current)))
     print("Background check completed.")
