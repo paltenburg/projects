@@ -15,13 +15,28 @@ Adreszoekopdrachten gaan naar PDOK; routepunten voor routeberekening naar de pub
 
 ## Meldingen wanneer de browser gesloten is
 
-Optioneel: exporteer routes via de pagina. Maak bij een ntfy-server een **afgeschermd** topic met authenticatie en installeer de ntfy-app op je telefoon. Voeg in [repository Actions secrets](https://github.com/paltenburg/projects/settings/secrets/actions) deze repositorysecrets toe:
+Open [Meldingen instellen](https://paltenburg.github.io/projects/routewacht/setup.html). Maak een ntfy-account aan, verifieer je e-mailadres en maak een ntfy-toegangstoken aan. Abonneer je in de ntfy-app op hetzelfde topic. De configuratiepagina bundelt je opgeslagen routes, topic, token en e-mailoptie in één privéconfiguratie.
 
-- ROUTEWACHT_CONFIG: de volledige inhoud van de geëxporteerde JSON.
-- ROUTEWACHT_NTFY_URL: de HTTPS-publicatie-URL van het privé-topic.
-- ROUTEWACHT_NTFY_TOKEN: het bijbehorende toegangstoken.
+Voer lokaal met [GitHub CLI](https://cli.github.com/) uit:
 
-Voer [Routewacht NDW index](https://github.com/paltenburg/projects/actions/workflows/routewacht.yml) handmatig uit voor een eerste controle. De workflow controleert daarna ieder uur (GitHub kan runs vertragen). Na gewijzigde routes moet je de secret opnieuw instellen. Routes of tokens nooit committen. Alleen HMAC-hashes van eerdere matches komen in de Actions-cache; geen routegegevens. Beheerders van de repository en iedereen die workflows kan aanpassen moeten vertrouwd worden. Op een privé-repository of eigen server is dit veiliger voor gevoelige routes.
+```sh
+gh auth login
+gh secret set ROUTEWACHT_CONFIG --repo paltenburg/projects
+```
+
+Plak de privéconfiguratie op de invoerprompt van gh. De CLI versleutelt de configuratie voor GitHub Actions. Je kunt in plaats daarvan hetzelfde secret handmatig instellen via [Actions secrets](https://github.com/paltenburg/projects/settings/secrets/actions). Wis de gekopieerde configuratie uit je klembord en eventuele klembordgeschiedenis. Geen routegegevens of ntfy-token committen. Het scherm laadt geen scripts van derden en verstuurt zelf geen configuratie via het netwerk.
+
+Test vervolgens push én e-mail:
+
+```sh
+gh workflow run routewacht.yml --repo paltenburg/projects -f test_notification=true
+```
+
+Controleer de [workflow](https://github.com/paltenburg/projects/actions/workflows/routewacht.yml) én de daadwerkelijke ontvangst. Daarna draait de controle ieder uur (GitHub kan runs vertragen). Bij gewijzigde routes moet je het secret opnieuw instellen. Verwijder het secret om meldingen uit te zetten.
+
+Op ntfy.sh zijn gratis topics openbaar; een willekeurige topicnaam is geen toegangscontrole. Standaard versturen we daarom uitsluitend een generieke melding zonder routegegevens. Schakel details alleen in voor een topic dat met toegangscontrole is afgeschermd (betaalde reservering of eigen server). ntfy.sh vereist verificatie en authenticatie voor e-mail en vermeldt een limiet van vijf e-mails per dag voor gratis gebruikers: [documentatie](https://docs.ntfy.sh/publish/#e-mail-notifications). Push en e-mail worden met hetzelfde verzoek verstuurd. Bij een fout wordt niet gemarkeerd als verzonden, zodat een volgende uitvoering opnieuw kan proberen; bij onzekere aflevering kan een melding dubbel aankomen.
+
+De oudere secrets ROUTEWACHT_NTFY_URL en ROUTEWACHT_NTFY_TOKEN blijven ondersteund. De nieuwe configuratie neemt voorrang. Alleen HMAC-hashes van eerdere matches komen in de Actions-cache; geen routegegevens. Beheerders van de repository en iedereen die workflows kan aanpassen moeten vertrouwd worden. Op een privé-repository of eigen server is dit veiliger voor gevoelige routes.
 
 De eerste achtergrondrun meldt alle gevonden matches; volgende runs alleen nieuwe of gewijzigde. Als de cache wegvalt, kunnen meldingen herhalen. Verwijderde meldingen verdwijnen uit de lijst; er wordt nog geen afzonderlijke annuleringsmelding verstuurd. Bij een grote hoeveelheid nieuwe matches vat de melding de eerste acht samen. Het dashboard toont alle matches.
 
