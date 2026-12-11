@@ -6,6 +6,7 @@ import json
 import os
 import urllib.request
 from urllib.parse import urlsplit
+from pathlib import Path
 from monitor import matches, date, ZONE
 from update import OUT
 
@@ -39,7 +40,11 @@ def scan_subscription(sub, manifest, now):
     return list(hits.values())
 
 def main():
-    endpoint=os.environ.get("ROUTEWACHT_PUBLIC_API","").rstrip("/")
+    service=json.loads((Path(__file__).parent/"service.json").read_text())
+    if not service.get("enabled"):
+        print("Public subscriptions not enabled.")
+        return
+    endpoint=service.get("api","").rstrip("/")
     key=os.environ.get("ROUTEWACHT_SCAN_KEY","")
     if not endpoint or not key:
         print("Public subscriptions not configured.")
