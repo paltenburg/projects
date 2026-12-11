@@ -6,7 +6,8 @@ import tempfile
 import unittest
 from zoneinfo import ZoneInfo
 from update import build, records, tile_keys
-from monitor import overlaps
+from monitor import overlaps, send
+from unittest.mock import patch, MagicMock
 from collections import Counter
 
 class RoutewachtTests(unittest.TestCase):
@@ -30,6 +31,23 @@ class RoutewachtTests(unittest.TestCase):
         self.assertFalse(overlaps(r,dict(start="2026-12-11T12:00:00Z",end="2026-12-11T13:00:00Z"),now))
     def test_tile_padding(self):
         self.assertIn("21_211",tile_keys([[5.5,53],[5.51,53.01]],.001))
+
+    def test_push_and_email_headers(self):
+        with patch("monitor.urllib.request.build_opener") as build_opener:
+            response=MagicMock()
+            response.__enter__.return_value.status=200
+            build_opener.return_value.open.return_value=response
+            send("https://ntfy.sh/test-topic","test-token",True,"Test")
+            req=build_opener.return_value.open.call_args.args[0]
+            self.assertEqual(req.get_header("Authorization"),"Bearer test-token")
+            self.assertEqual(req.get_header("X-email"),"yes")
+            self.assertEqual(req.data,b"Test")
+    def test_email_without_token_rejected(self):
+        with self.assertRaises(ValueError):
+            send("https://ntfy.sh/test-topic","",True,"Test")
+    def test_insecure_endpoint_rejected(self):
+        with self.assertRaises(ValueError):
+            send("http://ntfy.sh/test-topic","token",True,"Test")
 
 if __name__=="__main__":
     unittest.main()
