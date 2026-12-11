@@ -1,0 +1,59 @@
+name: Routewacht NDW index
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'routewacht/update.py'
+      - 'routewacht/monitor.py'
+      - 'routewacht/test_routewacht.py'
+      - '.github/workflows/routewacht.yml'
+permissions:
+  contents: write
+concurrency:
+  group: routewacht-index
+  cancel-in-progress: false
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install shapely pyproj
+      - run: python -m unittest discover -s routewacht -p 'test_*.py'
+      - run: python routewacht/update.py
+      - name: Publish public NDW index
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add routewacht/data
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh Routewacht NDW data"
+          for attempt in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 3
+          done
+          exit 1
+      - name: Restore notification deduplication
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/routewacht-state.json
+          key: routewacht-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: routewacht-state-
+      - name: Private route alert
+        env:
+          ROUTEWACHT_CONFIG: ${{ secrets.ROUTEWACHT_CONFIG }}
+          ROUTEWACHT_NTFY_URL: ${{ secrets.ROUTEWACHT_NTFY_URL }}
+          ROUTEWACHT_NTFY_TOKEN: ${{ secrets.ROUTEWACHT_NTFY_TOKEN }}
+        run: python routewacht/monitor.py
+      - name: Save notification deduplication
+        if: success() && hashFiles('/tmp/routewacht-state.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/routewacht-state.json
+          key: routewacht-state-${{ github.run_id }}-${{ github.run_attempt }}
