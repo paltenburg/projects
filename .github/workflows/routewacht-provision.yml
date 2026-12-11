@@ -1,0 +1,40 @@
+name: Routewacht provision public service
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: routewacht-public-deploy
+  cancel-in-progress: false
+jobs:
+  provision:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node --test routewacht/backend/worker.test.mjs
+      - name: Provision isolated resources
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.ROUTEWACHT_CF_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.ROUTEWACHT_CF_ACCOUNT_ID }}
+          BREVO_API_KEY: ${{ secrets.ROUTEWACHT_BREVO_API_KEY }}
+          SENDER_EMAIL: ${{ vars.ROUTEWACHT_SENDER_EMAIL }}
+          SCAN_KEY: ${{ secrets.ROUTEWACHT_SCAN_KEY }}
+          RATE_KEY: ${{ secrets.ROUTEWACHT_RATE_KEY }}
+        run: python routewacht/backend/provision.py
+      - name: Publish endpoint configuration only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add routewacht/service.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Configure public Routewacht endpoint"
+          git pull --rebase origin main
+          git push origin HEAD:main
