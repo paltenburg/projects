@@ -73,9 +73,9 @@ def category(rec):
     # Keep road closure distinct from carriageway/lane closure: the latter may
     # still allow travel in the opposite direction or on remaining lanes.
     kinds = {k.lower() for k in kinds}
-    if kinds & {"roadclosed", "roadclosure", "roadclosedexceptforaccess"}:
+    if kinds & {"roadclosed", "roadclosure", "roadclosedexceptforaccess", "overnightclosures", "closedpermanentlyforthewinter"}:
         return "full"
-    if kinds & {"carriagewayclosed", "lanesclosed", "laneclosed", "contraflow", "narrowlanes", "singlealternateworking", "roadblocked", "roadpartiallyobstructed", "carriagewayclosure", "laneclosure"}:
+    if kinds & {"carriagewayclosed", "lanesclosed", "laneclosed", "contraflow", "narrowlanes", "singlealternateworking", "roadblocked", "roadpartiallyobstructed", "carriagewayclosure", "laneclosure", "carriagewayclosures", "laneclosures", "lanesdeviated", "newroadworkslayout", "intermittentshorttermclosures", "singlealternatelinetraffic", "rollingroadblock"}:
         return "partial"
     if typ.lower() in ("roadworks", "maintenanceworks", "constructionworks", "networkmanagement", "roadorcarriagewayorlanemanagement", "generalnetworkmanagement", "speedmanagement", "publicevent", "activity", "disturbanceactivity", "roadmaintenance", "constructionwork"):
         # Diversion and guidance are not the location of a closure.
@@ -96,6 +96,7 @@ def records(stream, stats):
             kind = category(rec)
             if not kind:
                 stats["unclassified"] += 1
+                stats["unclassified_"+(type_name(rec) or "unknown")] += 1
                 continue
             status = first(rec, "validityStatus")
             if status and status.lower() in {"suspended", "cancelled", "canceled", "withdrawn"}:
@@ -112,8 +113,10 @@ def records(stream, stats):
                         continue
                 except ValueError:
                     pass
-            texts = values(rec, "value")
-            title = next((t for t in texts if len(t) > 3), "")[:350]
+            comments = [t for n in rec.iter() if local(n) in ("generalPublicComment", "comment", "situationRecordDescription") for t in values(n, "value")]
+            parent_comments = [t for n in elem if local(n) == "situationRecord" for child in n.iter() if local(child) == "generalPublicComment" for t in values(child, "value")]
+            road = first(rec, "roadName", "roadNumber")
+            title = next((t for t in comments + parent_comments if len(t) > 3), road or type_name(rec))[:350]
             recurring = any(local(n) in {"validPeriod", "recurringTimePeriodOfDay", "recurringDayWeekMonthPeriod", "exceptionPeriod"} for n in rec.iter())
             for i, (coords, quality) in enumerate(geom):
                 yield dict(id=(rec.get("id") or sid)+"#"+str(i), situationId=sid, type=type_name(rec),
