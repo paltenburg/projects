@@ -3396,6 +3396,20 @@ body[data-mode="cinema"][data-layout][data-cine-theme="night"][data-holiday="chr
  body[data-mode="cinema"][data-layout][data-cine-theme="night"][data-holiday="christmas"] #siteHeader:before{top:-10px;height:53px;background-size:240px 53px}
 }
 
+/* Classic Minimal: quiet seasonal accents, no movement and no layout changes. */
+body[data-layout="3"]:not([data-mode="cinema"])[data-holiday="christmas"] #siteHeader a:after{content:"";display:inline-block;width:59px;height:29px;margin-left:7px;vertical-align:middle;border-radius:0;background:transparent url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2265%22%20height%3D%2232%22%20viewBox%3D%220%200%2065%2032%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%2350755a%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M5%2026Q25%2012%2051%207%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M13%2021l-4-10m4%2010%2012%202m-5-7-3-11m3%2011%2013%203m-6-8%201-10m-1%2010%2013%204m-5-7%204-8m-4%208%2012%204m-4-7%208-5m-8%205%2010%204%22%20stroke-width%3D%221.6%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23b8484b%22%3E%3Ccircle%20cx%3D%2227%22%20cy%3D%2221%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2234%22%20cy%3D%2223%22%20r%3D%222.8%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2217%22%20r%3D%222.7%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M57%2012l1.5%204.5L63%2018l-4.5%201.5L57%2024l-1.5-4.5L51%2018l4.5-1.5z%22%20fill%3D%22%23c19b50%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;box-shadow:none}
+body[data-layout="3"]:not([data-mode="cinema"])[data-holiday="christmas"] #siteHeader{border-bottom:1px solid #e6e9e1;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%2235%22%20viewBox%3D%220%200%20180%2035%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23849f91%22%20stroke-width%3D%221%22%20opacity%3D%22.55%22%3E%3Cpath%20d%3D%22M20%205v10m-4.3-7.5%208.6%205m-8.6%200%208.6-5M101%2018v12m-5.2-9%2010.4%206m-10.4%200%2010.4-6M164%205v8m-3.5-6%207%204m-7%200%207-4%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23c9a75c%22%20opacity%3D%22.55%22%3E%3Ccircle%20cx%3D%2257%22%20cy%3D%2224%22%20r%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%22141%22%20cy%3D%227%22%20r%3D%221.5%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");background-size:180px 35px;background-position:right bottom;background-repeat:no-repeat;padding-bottom:8px}
+body[data-layout="3"]:not([data-mode="cinema"])[data-holiday="christmas"] #siteHeader #modeDoor{background:#edf1e9;color:#50755a}
+body[data-layout="3"]:not([data-mode="cinema"])[data-holiday="christmas"] #search>button[type="submit"]{background:#e8c77d;color:#352d1e}
+body[data-layout="3"]:not([data-mode="cinema"])[data-holiday="christmas"] #search>button[type="submit"]:hover{background:#dcb970}
+body[data-layout="3"]:not([data-mode="cinema"])[data-holiday="christmas"] #search>button[type="submit"]:active{background:#cba763}
+body[data-layout="3"]:not([data-mode="cinema"])[data-holiday="christmas"] #playControls #play{background:#3e7457;color:#fff}
+body[data-layout="3"]:not([data-mode="cinema"])[data-holiday="christmas"] #playControls #play:hover{background:#306047}
+body[data-layout="3"]:not([data-mode="cinema"])[data-holiday="christmas"] #aiSearch{background:#f5ecea;color:#a34849}
+body[data-layout="3"]:not([data-mode="cinema"])[data-holiday="christmas"] #aiSearch:hover{background:#efe1dd}
+body[data-layout="3"]:not([data-mode="cinema"])[data-holiday="christmas"] #providerList li[data-provider-row] .providerPlay{color:#3e7457}
+@media(max-width:480px){body[data-layout="3"]:not([data-mode="cinema"])[data-holiday="christmas"] #siteHeader a:after{width:47px;height:24px;margin-left:5px}}
+
 </style>
 </head>
 <body>
@@ -3521,7 +3535,7 @@ body[data-mode="cinema"][data-layout][data-cine-theme="night"][data-holiday="chr
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="73" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 73 · Laatst gewijzigd: <time datetime="2026-12-15T22:38:00+01:00">15-12-2026 22:38</time></p>
+<p id="versionTimestamp" data-revision="74" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 74 · Laatst gewijzigd: <time datetime="2026-12-15T22:39:00+01:00">15-12-2026 22:39</time></p>
 </div>
 <div id="syncPairBox" hidden>
  <div id="syncPairViewport">
