@@ -3319,6 +3319,45 @@ body[data-layout] .playerFeedbackPanel .feedbackActions button[aria-pressed="tru
 .playerFeedbackPanel .providerUserNotes textarea{min-height:60px}
 .playerFeedbackPanel small:empty{display:none}
 .playerFeedbackPanel .feedbackPrivacy{font-size:12px;opacity:.7}
+/* Feedback chips must not inherit full-width player selection button styles. */
+#providerList .playerFeedbackPanel .feedbackActions,
+#providerFeedback .playerFeedbackPanel .feedbackActions,
+#providerList .playerFeedbackPanel .providerUserNoteControls,
+#providerFeedback .playerFeedbackPanel .providerUserNoteControls{
+ display:block;margin:2px -2px 3px;padding:0;line-height:1.2
+}
+#providerList .playerFeedbackPanel .feedbackActions > button,
+#providerFeedback .playerFeedbackPanel .feedbackActions > button,
+#providerList .playerFeedbackPanel .providerUserNoteControls > button,
+#providerFeedback .playerFeedbackPanel .providerUserNoteControls > button{
+ display:inline-block!important;width:auto!important;min-width:0!important;max-width:100%;
+ height:auto!important;min-height:32px!important;box-sizing:border-box;
+ margin:2px!important;padding:5px 9px!important;vertical-align:middle;
+ font-size:13px!important;line-height:1.25!important;text-align:center!important;
+ white-space:normal!important;border:1px solid rgba(128,128,128,.48)!important;
+ border-radius:14px!important;box-shadow:none!important;background:transparent!important;color:inherit
+}
+#providerList .playerFeedbackPanel .feedbackActions > button[aria-pressed="true"],
+#providerFeedback .playerFeedbackPanel .feedbackActions > button[aria-pressed="true"]{
+ background:rgba(128,128,128,.23)!important;border-color:currentColor!important;
+ box-shadow:inset 0 0 0 1px currentColor!important;outline:0;font-weight:700
+}
+#providerList .playerFeedbackPanel .feedbackActions > button:focus-visible,
+#providerFeedback .playerFeedbackPanel .feedbackActions > button:focus-visible,
+html[data-keyboard-focus] #providerList .playerFeedbackPanel .feedbackActions > button:focus,
+html[data-keyboard-focus] #providerFeedback .playerFeedbackPanel .feedbackActions > button:focus{
+ outline:2px solid currentColor!important;outline-offset:2px!important
+}
+.playerFeedbackPanel .feedbackCategory{margin:5px 0}
+.playerFeedbackPanel .feedbackCategoryTitle{font-size:13px;margin:0 0 1px}
+.playerFeedbackPanel .feedbackQualityFields{margin:3px 0}
+.playerFeedbackPanel .providerUserNotes{margin-top:5px}
+.playerFeedbackPanel .providerUserNotes textarea{min-height:48px}
+body[data-layout] #providerList .providerCompactQuality{display:block;font-size:.81em;line-height:1.35;margin:3px 0 1px;opacity:.83;white-space:normal}
+body[data-layout] #providerList .providerCompactQuality:empty{display:none}
+body[data-layout] #providerList .playerFeedbackPanel:not([open]),body[data-layout] #providerList li[data-provider-row] .providerRowNotes:not([open]){padding-top:0;padding-bottom:0}
+body[data-layout] #providerList .playerFeedbackPanel summary,body[data-layout] #providerList .providerRowNotes summary{min-height:22px;padding:2px 0}
+
 </style>
 </head>
 <body>
@@ -3444,7 +3483,7 @@ body[data-layout] .playerFeedbackPanel .feedbackActions button[aria-pressed="tru
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="70" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 70 · Laatst gewijzigd: <time datetime="2026-12-15T16:43:00+01:00">15-12-2026 16:43</time></p>
+<p id="versionTimestamp" data-revision="71" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 71 · Laatst gewijzigd: <time datetime="2026-12-15T19:48:00+01:00">15-12-2026 19:48</time></p>
 </div>
 <div id="syncPairBox" hidden>
  <div id="syncPairViewport">
@@ -4981,6 +5020,21 @@ el('providerFilter').onkeyup=refreshProviderVisibility;
 el('providerFilterClear').onclick=function(){
  el('providerFilter').value='';refreshProviderVisibility();el('providerFilter').focus();
 };
+// Compact observations: distinguish actual feedback from Windows catalogue/stream tests.
+function compactProviderQuality(rank,target,type){
+ var ctx=playerQualityContext(rank.key),rec=qualityInputRecord(ctx),fields=rec&&rec.fields||{},parts=[],s=rank.sample||{},audit=false;
+ var ad={none:'geen gezien',little:'weinig',many:'veel'},subs={good:'goed',bad:'matig',missing:'ontbreken'},speed={fast:'<5 s',medium:'5–15 s',slow:'>15 s'};
+ if(ad[fields.ads])parts.push('Reclame: '+ad[fields.ads]);
+ else if(s.count>0&&typeof s.ads==='number'&&isFinite(s.ads)){parts.push('Pop-ups: '+s.ads+(s.blocked?' incl. pogingen':'')+' (test)');audit=true;}
+ if(subs[fields.nl])parts.push('NL: '+subs[fields.nl]);
+ else if(s.nl>0){parts.push('NL: metadata (test)');audit=true;}
+ else if(subs[fields.en])parts.push('EN: '+subs[fields.en]);
+ else if(rank.nl){parts.push('NL: metadata (audit)');audit=true;}
+ if(speed[fields.speed])parts.push('Start: '+speed[fields.speed]);
+ else if(s.count!==null&&s.count!==undefined){parts.push('Streams: '+s.count+'/3 (test)');audit=true;}
+ if(!parts.length&&fields.stability)parts.push('Stabiliteit: '+({good:'stabiel',some:'soms buffering',bad:'vaak buffering'}[fields.stability]||'onbekend'));
+ return parts.slice(0,3).join(' · ');
+}
 function layoutProviderList(keepOrder){
  var list=el('providerList'),select=el('provider'),groups=Object.create(null),ranks=[];
  var type=current&&current.type==='series'?'tv':'movie',pref=el('subtitlePreference').value,target=providerTarget(),active=document.activeElement;
@@ -4995,6 +5049,7 @@ function layoutProviderList(keepOrder){
   var feedbackLabel=providerRows[key].querySelector('[data-provider-feedback-summary]');
   if(feedbackLabel){feedbackLabel.textContent=rank.capabilityLabel;feedbackLabel.hidden=!rank.capabilityLabel;}
   var panel=providerRows[key].querySelector('.playerFeedbackPanel');if(panel)panel.refreshFeedback();
+  var compact=providerRows[key].querySelector('.providerCompactQuality');if(compact)compact.textContent=compactProviderQuality(rank,target,type);
   var titleLabel=providerRows[key].querySelector('.providerAvailability'),catalogueDetail=providerRows[key].querySelector('[data-catalogue-detail]');
   if(titleLabel){
    var ev=rank.titleEvidence,live=target&&providerLiveStatus[key],state='unknown',short='';
@@ -5145,25 +5200,26 @@ function makePlayerFeedbackPanel(key,name,top){
  function category(parent,title){var group=document.createElement('div'),caption=document.createElement('strong'),actions=document.createElement('div');group.className='feedbackCategory';caption.className='feedbackCategoryTitle';caption.textContent=title;actions.className='feedbackActions';actions.setAttribute('role','group');actions.setAttribute('aria-label',title);group.appendChild(caption);group.appendChild(actions);parent.appendChild(group);return actions;}
  function saved(ok){status.textContent=ok?'Lokaal opgeslagen.':'Lokale opslag niet beschikbaar.';if(!top)panel._needsSort=true;}
  buttons=category(panel,'Afspeelresultaat');
- var outcomes=[['good','Speelt af',1],['missing','Content ontbreekt',-1],['unknown','Speelt niet af · oorzaak onbekend',-1],['confirmed_failed','Content aanwezig · speelt niet af',-1]];
+ var outcomes=[['good','Speelt af',1],['missing','Content ontbreekt',-1],['unknown','Werkt niet · oorzaak onbekend',-1],['confirmed_failed','Content aanwezig · werkt niet',-1]];
  outcomes.forEach(function(o){var b=button(buttons,o[1],function(){saved(setProviderFeedback(key,o[2],o[0],!top));});b.setAttribute('aria-pressed','false');choices[o[0]]=b;});
- clear=button(buttons,'Wis oordeel',function(){saved(setProviderFeedback(key,0,'',!top));});
+ clear=button(buttons,'Wis',function(){saved(setProviderFeedback(key,0,'',!top));});
  fields.className='feedbackQualityFields';
  Object.keys(qualityDefs).forEach(function(k){
   var actions=category(fields,qualityDefs[k][0]),opts=[['','Onbekend']].concat(qualityDefs[k].slice(1));qualityButtons[k]=[];
+  var shortLabels={ads:{none:'Geen gezien',little:'Weinig',many:'Veel'},en:{good:'Goed',bad:'Matig',missing:'Ontbreken'},nl:{good:'Goed',bad:'Matig',missing:'Ontbreken'},stability:{good:'Stabiel',some:'Soms buffering',bad:'Vaak buffering'},speed:{fast:'<5 s',medium:'5–15 s',slow:'>15 s'},ease:{easy:'1 klik',some:'Enkele handelingen',hard:'Veel handelingen'}};
   opts.forEach(function(v){
-   var b=button(actions,v[1],function(){
+   var b=button(actions,shortLabels[k]&&shortLabels[k][v[0]]||v[1],function(){
     var rec=qualityInputRecord(playerQualityContext(key)),values={};
     if(rec)Object.keys(rec.fields).forEach(function(field){values[field]=rec.fields[field];});
     if(v[0])values[k]=v[0];else delete values[k];
     if((rec&&rec.fields[k]||'')===v[0])return;
     saved(savePlayerQuality(key,values,!top));
    });
-   b.setAttribute('aria-pressed','false');qualityButtons[k].push({value:v[0],button:b});
+   b.title=v[1];b.setAttribute('aria-label',v[1]);b.setAttribute('aria-pressed','false');qualityButtons[k].push({value:v[0],button:b});
   });
  });
  panel.appendChild(fields);
- var reset=document.createElement('div');reset.className='feedbackActions';clearQuality=button(reset,'Wis alle kwaliteitsbeoordelingen',function(){saved(savePlayerQuality(key,{},!top));});panel.appendChild(reset);
+ var reset=document.createElement('div');reset.className='feedbackActions';clearQuality=button(reset,'Wis kwaliteit',function(){saved(savePlayerQuality(key,{},!top));});panel.appendChild(reset);
  panel.appendChild(makeProviderUserNotes(key,name));
  status.setAttribute('role','status');panel.appendChild(status);reportStatus.setAttribute('role','status');panel.appendChild(reportStatus);
  disclosure.className='feedbackPrivacy';disclosure.textContent='Technische feedback wordt openbaar online gedeeld; geen automatische titel of kijkgeschiedenis. Geen persoonlijke gegevens in notities.';panel.appendChild(disclosure);
@@ -5245,6 +5301,7 @@ function renderProviderList(){
   var practice=document.createElement('span');practice.className='providerPlainLine';practice.setAttribute('data-practical-note','');practice.hidden=true;metrics.appendChild(practice);
   var sharedLabel=document.createElement('span');sharedLabel.className='providerPlainLine';sharedLabel.setAttribute('data-shared-feedback-summary','');sharedLabel.hidden=true;metrics.appendChild(sharedLabel);
   var availability=document.createElement('span');availability.className='providerAvailability';availability.id='provider-status-'+opt.value;label.appendChild(availability);
+  var compactQuality=document.createElement('span');compactQuality.className='providerCompactQuality';label.appendChild(compactQuality);
   b.className='providerSelect';
   b.appendChild(mark);b.appendChild(label);li.appendChild(b);refreshProviderPlainSummary(li,opt.value,current&&current.type==='series'?'tv':'movie');
   var quickPlay=document.createElement('button');
