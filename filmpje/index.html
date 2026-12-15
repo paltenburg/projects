@@ -3356,7 +3356,8 @@ html[data-keyboard-focus] #providerFeedback .playerFeedbackPanel .feedbackAction
 body[data-layout] #providerList .providerCompactQuality{display:block;font-size:.81em;line-height:1.35;margin:3px 0 1px;opacity:.83;white-space:normal}
 body[data-layout] #providerList .providerCompactQuality:empty{display:none}
 body[data-layout] #providerList .playerFeedbackPanel:not([open]),body[data-layout] #providerList li[data-provider-row] .providerRowNotes:not([open]){padding-top:0;padding-bottom:0}
-body[data-layout] #providerList .playerFeedbackPanel summary,body[data-layout] #providerList .providerRowNotes summary{min-height:22px;padding:2px 0}
+body[data-layout] #providerList .playerFeedbackPanel summary,body[data-layout] #providerList .providerRowNotes summary,#providerFeedback .playerFeedbackPanel summary{box-sizing:border-box;min-height:38px;padding:9px 0;font-size:16px;line-height:20px;font-weight:600;cursor:pointer}
+body[data-layout] #providerList .playerFeedbackPanel summary::marker,body[data-layout] #providerList .providerRowNotes summary::marker,#providerFeedback .playerFeedbackPanel summary::marker{font-size:1.05em}
 
 </style>
 </head>
@@ -3483,7 +3484,7 @@ body[data-layout] #providerList .playerFeedbackPanel summary,body[data-layout] #
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="71" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 71 · Laatst gewijzigd: <time datetime="2026-12-15T19:48:00+01:00">15-12-2026 19:48</time></p>
+<p id="versionTimestamp" data-revision="72" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 72 · Laatst gewijzigd: <time datetime="2026-12-15T20:04:51+01:00">15-12-2026 20:04</time></p>
 </div>
 <div id="syncPairBox" hidden>
  <div id="syncPairViewport">
