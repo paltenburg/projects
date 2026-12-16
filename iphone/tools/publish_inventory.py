@@ -11,13 +11,13 @@ def transfer(base, generated, latest, now=None):
     _, _, original = read_rows(base)
     _, _, result = read_rows(generated)
     start, consumed, current = read_rows(latest)
-    if original == result:
-        return latest
-    if current != original:
-        raise RuntimeError("Inventory data changed concurrently; refusing to overwrite newer records")
-    serialized = json.dumps(result, ensure_ascii=False, separators=(",",":")).replace("<","\\u003c")
-    updated = latest[:start] + serialized + latest[start+consumed:]
-    for ident in ("search-update", "availability-update"):
+    updated = latest
+    if original != result:
+        if current != original:
+            raise RuntimeError("Inventory data changed concurrently; refusing to overwrite newer records")
+        serialized = json.dumps(result, ensure_ascii=False, separators=(",",":")).replace("<","\\u003c")
+        updated = latest[:start] + serialized + latest[start+consumed:]
+    for ident in ("search-update", "search-coverage", "availability-update"):
         pattern = rf'(<span id="{ident}">)([^<]*)(</span>)'
         previous = re.search(pattern, base)
         new = re.search(pattern, generated)
@@ -25,6 +25,8 @@ def transfer(base, generated, latest, now=None):
             updated,n = re.subn(pattern,lambda m:m[1]+new[2]+m[3],updated)
             if n != 1:
                 raise ValueError(f"Missing or duplicate {ident}")
+    if updated == latest:
+        return latest
     now = now or datetime.datetime.now(ZoneInfo("Europe/Amsterdam"))
     updated,n = re.subn(r'(<div id="site-build-version"[^>]*>)v(\d+)\.(\d+)\.(\d+)[^<]*(</div>)',
         lambda m:f"{m[1]}v{m[2]}.{m[3]}.{int(m[4])+1} · {stamp(now)} (NL) · Marktplaats-synchronisatie{m[5]}",updated)
