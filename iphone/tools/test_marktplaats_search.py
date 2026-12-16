@@ -2,6 +2,7 @@ import json
 import tempfile
 import unittest
 from urllib.parse import urlsplit, parse_qs
+from urllib.error import HTTPError
 from pathlib import Path
 from unittest.mock import patch
 import marktplaats_search as mp
@@ -128,6 +129,56 @@ class Tests(unittest.TestCase):
                     self.assertEqual(diagnostic["unique_regular"], expected_count)
                     self.assertEqual(diagnostic["expected_regular"], 211)
                     self.assertEqual("request_budget" in diagnostic["incomplete_reasons"], expected_incomplete)
+
+    def test_http_403_preserves_checkpoint_and_stops_every_query(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            output, report, history = (root / name for name in ("candidates.json", "report.html", "history.json"))
+            first = example()
+            first["priceInfo"]["priceCents"] = 65000
+            def page(query, offset, limit):
+                if offset == 0:
+                    return {"listings": [first], "totalResultCount": 60, "maxAllowedPageNumber": 2}
+                self.assertEqual(json.loads(output.read_text())["candidate_count"], 1)
+                self.assertFalse(json.loads(output.read_text())["finalized"])
+                raise HTTPError("https://www.marktplaats.nl/lrp/api/search", 403, "Forbidden", {}, None)
+            args = ["search", "--pages", "100", "--max-requests", "150",
+                    "--output", str(output), "--report", str(report), "--history", str(history)]
+            with patch.object(mp, "QUERIES", ["iphone 512 gb", "iphone 256 gb"]), patch.object(mp, "existing", return_value={}), patch.object(mp, "search", side_effect=page) as search, patch.object(mp.time, "sleep"), patch("sys.argv", args):
+                mp.main()
+            saved = json.loads(output.read_text())
+            self.assertEqual(search.call_count, 2)
+            self.assertEqual(saved["requests_used"], 2)
+            self.assertEqual(saved["successful_pages"], 1)
+            self.assertTrue(saved["finalized"])
+            self.assertTrue(saved["network_stopped"])
+            self.assertEqual(saved["stop_reason"], "HTTP 403")
+            self.assertEqual(saved["candidate_count"], 1)
+            self.assertEqual(saved["candidates"][0]["price_cents"], 65000)
+            self.assertEqual(saved["incomplete_queries"], ["iphone 512 gb", "iphone 256 gb"])
+            self.assertIn("not_attempted_after_stop", saved["query_diagnostics"][1]["incomplete_reasons"])
+            self.assertIn("HTTP 403", report.read_text())
+            self.assertEqual(json.loads(history.read_text())[first["itemId"]]["price_cents"], 65000)
+
+    def test_discovery_403_stops_before_search(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "candidates.json"
+            args = ["search", "--full", "--output", str(output)]
+            error = HTTPError("https://www.marktplaats.nl/lrp/api/search", 403, "Forbidden", {}, None)
+            with patch.object(mp, "existing", return_value={}), patch.object(mp, "search", side_effect=error) as search, patch("sys.argv", args):
+                mp.main()
+            saved = json.loads(output.read_text())
+            self.assertEqual(search.call_count, 1)
+            self.assertEqual(saved["successful_pages"], 0)
+            self.assertTrue(saved["network_stopped"])
+            self.assertEqual(saved["incomplete_queries"], ["facet_discovery"])
+
+    def test_storage_text_queries(self):
+        self.assertIn("iphone 512 gb", mp.TEXT_QUERIES)
+        self.assertIn("iphone 512gb", mp.TEXT_QUERIES)
+        self.assertLess(mp.TEXT_QUERIES.index("iphone 512 gb"), mp.TEXT_QUERIES.index("iphone 256 gb"))
+        self.assertIn("iphone 2 tb", mp.TEXT_QUERIES)
+        self.assertNotIn("iphone 15", mp.TEXT_QUERIES)
 
     def test_report_and_history(self):
         with tempfile.TemporaryDirectory() as tmp:
