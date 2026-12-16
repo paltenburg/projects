@@ -3,8 +3,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - iphone/tools/marktplaats_search.py
-      - iphone/tools/test_marktplaats_search.py
+      - 'iphone/tools/*.py'
       - .github/workflows/marktplaats-search-test.yml
       - .github/workflows/marktplaats-daily.yml
 permissions:
@@ -18,8 +17,8 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v6
-      - name: Test filtering, report generation and price tracking offline
-        run: python3 -m unittest discover -s iphone/tools -p test_marktplaats_search.py
+      - name: Test search, checkpoints, status checks and inventory publication offline
+        run: python3 -m unittest discover -s iphone/tools -p 'test_*.py'
       - name: Test encrypted archive round trip with dummy data
         run: |
           set -euo pipefail
