@@ -378,7 +378,7 @@ def render_report(path, rows, now, incomplete, stop_reason=None):
                  '<title>Privé iPhone-zoekrapport</title><style>body{font:16px system-ui;max-width:1100px;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%}td,th{padding:.6rem;text-align:left;border-bottom:1px solid #ccc}th{position:sticky;top:0;background:#eee}a{color:#2463a0}</style>'
                  '<h1>Privé iPhone-zoekrapport</h1>'
                  f'<p>Controle: {esc(now)} · {len(rows)} kandidaten.</p>'
-                 '<p>Ongeverifieerd: ontbrekende of tegenstrijdige modelkenmerken blijven te controleren. Vraagprijs is exclusief eventuele verplichte kosten. Beschikbaarheid, verkopershistorie, rijafstand, reparaties en iCloud/MDM moeten nog gecontroleerd worden. Niet gevonden betekent niet verkocht.</p>'
+                 '<p>Ongeverifieerd: ontbrekende of tegenstrijdige modelkenmerken blijven te controleren. Vraagprijs is exclusief eventuele verplichte kosten. Beschikbaarheid, verkopershistorie, rijafstand, reparaties en iCloud/MDM moeten nog gecontroleerd worden. Niet gevonden betekent niet verkocht.</p>' +
                  (f'<p><strong>Zoekronde afgebroken: {esc(stop_reason)}. Reeds verzamelde resultaten behouden; geen nieuwe verzoeken.</strong></p>' if stop_reason else '<p>Zoekronde beëindigd; zie de dekkingsinformatie hieronder.</p>') +
                  f'<p>Onvolledige zoekopdrachten: {esc(", ".join(incomplete) or "geen afgebroken op basis van paginabudget (volledigheid niet gegarandeerd)")}</p>'
                  '<table><thead><tr><th>Wijziging</th><th>Model</th><th>Vraagprijs</th><th>Plaats</th><th>Accu</th><th>Levering</th><th>Link</th></tr></thead><tbody>'
