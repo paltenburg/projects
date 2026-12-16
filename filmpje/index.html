@@ -3414,7 +3414,6 @@ body[data-layout="3"]:not([data-mode="cinema"])[data-holiday="christmas"] #provi
 body[data-layout] #titleRow{flex-wrap:wrap;gap:6px 8px}
 body[data-layout] #titleRow #playControls{margin-left:6px;order:1}
 body[data-layout] #titleRow #shareTitleLink{order:2;min-height:34px;padding:5px 9px;font-size:13px;line-height:1.2;white-space:nowrap;margin:0 0 0 3px;border-radius:8px}
-body[data-layout] #providerList .providerRankScore{display:inline-block;font-size:.81em;font-weight:600;opacity:.78;margin-left:8px;white-space:nowrap;vertical-align:baseline}
 #selectedPlayerRank{display:block;font-size:13px;opacity:.8;margin-top:3px}
 #selectedPlayerRank:empty{display:none}
 </style>
@@ -3542,7 +3541,7 @@ body[data-layout] #providerList .providerRankScore{display:inline-block;font-siz
 
 <!-- On every change to Filmpje, increment data-revision by one, update the displayed revision, and update the embedded timestamp (Europe/Amsterdam). Never derive it from page load time. -->
 <div class="pwaInstallArea"><button type="button" data-pwa-install hidden>App installeren</button><p data-pwa-hint role="status" hidden></p></div>
-<p id="versionTimestamp" data-revision="75" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 75 · Laatst gewijzigd: <time datetime="2026-12-16T10:44:00+01:00">16-12-2026 10:44</time></p>
+<p id="versionTimestamp" data-revision="76" style="text-align:right;font-size:12px;opacity:.7;margin:12px 0 0">Revisie 76 · Laatst gewijzigd: <time datetime="2026-12-16T10:44:00+01:00">16-12-2026 10:44</time></p>
 </div>
 <div id="syncPairBox" hidden>
  <div id="syncPairViewport">
@@ -5092,7 +5091,7 @@ function compactProviderQuality(rank,target,type){
  if(speed[fields.speed])parts.push('Start: '+speed[fields.speed]);
  else if(s.count!==null&&s.count!==undefined){parts.push('Streams: '+s.count+'/3 (test)');audit=true;}
  if(!parts.length&&fields.stability)parts.push('Stabiliteit: '+({good:'stabiel',some:'soms buffering',bad:'vaak buffering'}[fields.stability]||'onbekend'));
- return parts.slice(0,3).join(' · ');
+ return parts.slice(0,3).concat(['Ranking: '+rank.score.toFixed(1)+'/100']).join(' · ');
 }
 function layoutProviderList(keepOrder){
  var list=el('providerList'),select=el('provider'),groups=Object.create(null),ranks=[];
@@ -5102,7 +5101,7 @@ function layoutProviderList(keepOrder){
   var key=select.options[i].value,rank=providerRanking(key,type,pref,target);
   if(!providerRows[key])continue;
   rank.index=i;ranks.push(rank);refreshProviderPlainSummary(providerRows[key],key,type,rank);
-  var scoreLabel=providerRows[key].querySelector('.providerRankScore');if(scoreLabel)scoreLabel.textContent=rank.score.toFixed(1)+'/100';providerRows[key]._rankScore=rank.score.toFixed(1)+'/100';
+  providerRows[key]._rankScore=rank.score.toFixed(1)+'/100';
   var practice=providerRows[key].querySelector('[data-practical-note]');if(practice){practice.textContent=practicalNote(key);practice.hidden=!practice.textContent;}
   var sharedLabel=providerRows[key].querySelector('[data-shared-feedback-summary]');
   if(sharedLabel){var cs=rank.capabilityShared,parts=[];if(cs.exactGood||cs.exactFailed)parts.push('Gelijk profiel: '+cs.exactGood+' goed, '+cs.exactFailed+' afspeelprobleem');if(cs.nearGood)parts.push('Vergelijkbaar profiel: '+cs.nearGood+' goed');var old=sharedFeedbackSummary(key,currentFeedbackDevice());if(old)parts.push(old);sharedLabel.textContent=parts.join(' · ');sharedLabel.hidden=!sharedLabel.textContent;}
@@ -5351,7 +5350,6 @@ function renderProviderList(){
   label.className='providerLabel';
   var providerText=opt.textContent,separator=providerText.indexOf(' — '),metrics=document.createElement('div');metrics.className='providerMetrics';
   var providerName=document.createElement('span');providerName.className='providerName';var rankNumber=document.createElement('span');rankNumber.setAttribute('data-provider-rank-number','');providerName.appendChild(rankNumber);providerName.appendChild(document.createTextNode(separator<0?providerText:providerText.slice(0,separator)));label.appendChild(providerName);
-  var rankScore=document.createElement('span');rankScore.className='providerRankScore';rankScore.title='Gewogen rankingscore binnen de groep';label.appendChild(rankScore);
   var fields=[['rank','Ranking'],['ps4','PS4-inschatting'],['sample','Aanbod'],['episodes','Steekproef'],['ads','Reclame'],['sub','Ondertiteling'],['speed','Snelheid'],['stability','Stabiliteit'],['ease','Gebruiksgemak'],['inline','Op deze pagina'],['windows','Huidige titel · Windows'],['film','Filmtest · beide afspeelwijzen'],['feedback','Feedback'],['quality','Eigen waarnemingen'],['relation','Verwante players'],['weights','Scoreverdeling'],['test','Oude routetest'],['extra','Notitie']];
   fields.forEach(function(field){
    var line=document.createElement('span'),value=document.createElement('span');
