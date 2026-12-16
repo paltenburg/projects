@@ -47,6 +47,7 @@ jobs:
           key: mp-encrypted-history-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: mp-encrypted-history-v1-
       - name: Search and encrypt private report
+        id: search
         if: steps.optin.outputs.enabled == 'true'
         shell: bash
         run: |
@@ -60,13 +61,15 @@ jobs:
           fi
           # Full inventory refresh with the current strict EUR 700 ceiling in the search script.
           python3 iphone/tools/marktplaats_search.py --pages 100 --max-requests 150 --full --history "$private/history.json" --output "$private/report/candidates.json" --report "$private/report/overzicht.html"
-          python3 iphone/tools/sync_listings.py "$private/report/candidates.json"
           (cd "$private/report"; 7z a -t7z -mhe=on -p"$REPORT_PASSWORD" "$GITHUB_WORKSPACE/marktplaats-report.7z" overzicht.html candidates.json >/dev/null)
           rm -f .mp-cache/history.7z
           (cd "$private"; 7z a -t7z -mhe=on -p"$REPORT_PASSWORD" "$GITHUB_WORKSPACE/.mp-cache/history.7z" history.json >/dev/null)
           7z t -p"$REPORT_PASSWORD" marktplaats-report.7z >/dev/null
+          echo "report_ready=true" >> "$GITHUB_OUTPUT"
+          python3 -c 'import json,sys; print("network_stopped="+str(json.load(open(sys.argv[1]))["network_stopped"]).lower())' "$private/report/candidates.json" >> "$GITHUB_OUTPUT"
+          python3 iphone/tools/sync_listings.py "$private/report/candidates.json"
       - name: Recheck existing and newly added listing links
-        if: steps.optin.outputs.enabled == 'true'
+        if: steps.optin.outputs.enabled == 'true' && steps.search.outputs.network_stopped == 'false'
         run: python3 iphone/tools/recheck_listings.py --apply --limit 250
       - name: Publish changes to existing iPhone page
         if: steps.optin.outputs.enabled == 'true'
@@ -89,19 +92,22 @@ jobs:
             git merge --ff-only origin/main
             python3 iphone/tools/publish_inventory.py "$temp/base.html" "$temp/generated.html" iphone/index.html
             git add iphone/index.html
+            if git diff --cached --quiet; then
+              echo 'No remaining inventory or coverage changes'; exit 0
+            fi
             git commit -m 'Synchronize iPhone candidate index and availability'
             git push origin HEAD:main
             gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
           fi
       - uses: actions/upload-artifact@v6
-        if: steps.optin.outputs.enabled == 'true'
+        if: always() && steps.search.outputs.report_ready == 'true'
         with:
           name: marktplaats-private-report
           path: marktplaats-report.7z
           if-no-files-found: error
           retention-days: 7
       - uses: actions/cache/save@v5
-        if: steps.optin.outputs.enabled == 'true'
+        if: always() && steps.search.outputs.report_ready == 'true'
         with:
           path: .mp-cache/history.7z
           key: mp-encrypted-history-v1-${{ github.run_id }}-${{ github.run_attempt }}
