@@ -1,9 +1,6 @@
 name: Marktplaats daily search and website update
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - .github/workflows/marktplaats-daily.yml
   schedule:
     - cron: '0 8 * * *'
 permissions:
