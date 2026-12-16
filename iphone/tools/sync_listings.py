@@ -111,7 +111,7 @@ def merge(source, candidates, distances=None, now=None, towns=None):
         model = c.get("model","")
         if not re.fullmatch(r"[ma]\d+",ident) or not matching_url(c.get("url",""),ident):
             continue
-        if type(cents) is not int or not 0<cents<60000 or type(gb) is not int or gb<256:
+        if type(cents) is not int or not 0<cents<70000 or type(gb) is not int or gb<256:
             continue
         if not re.fullmatch(r"iPhone (?:air|(?:1[5-9]|[2-9]\d)(?:\s*(?:pro max|pro|plus|e|air))?)",model,re.I):
             continue
