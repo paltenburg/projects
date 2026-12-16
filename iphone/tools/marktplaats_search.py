@@ -44,7 +44,7 @@ def candidate(row, facet_gb=None):
         return None, "category_or_reserved"
     price = row.get("priceInfo") or {}
     cents = price.get("priceCents")
-    if price.get("priceType") != "FIXED" or type(cents) is not int or not 0 < cents < 60000:
+    if price.get("priceType") != "FIXED" or type(cents) is not int or not 0 < cents < 70000:
         return None, "price"
     attrs = {}
     for a in (row.get("attributes") or []) + (row.get("extendedAttributes") or []):
@@ -116,7 +116,7 @@ def search_url(query, offset, limit, sort="SORT_INDEX"):
         ("offset", offset), ("limit", limit),
         ("l1CategoryId", 820), ("l2CategoryIds[]", 1953),
         ("sortBy", sort), ("sortOrder", "DECREASING" if sort == "SORT_INDEX" else "INCREASING"),
-        ("attributeRanges[]", "PriceCents:null:59999"),
+        ("attributeRanges[]", "PriceCents:null:69999"),
         ("searchInTitleAndDescription", "true"), ("viewOptions", "list-view"),
     ]
     if not attrs and query:
