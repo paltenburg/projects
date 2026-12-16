@@ -3,9 +3,10 @@ import json
 import unittest
 from zoneinfo import ZoneInfo
 import sync_listings as s
+from publish_inventory import transfer
 
 NOW=datetime.datetime(2026,12,8,14,30,tzinfo=ZoneInfo("Europe/Amsterdam"))
-BASE='<span id="search-update">old</span><div id="site-build-version">v1.3.0 old</div>\nconst listings='
+BASE='<span id="search-update">old</span><span id="search-coverage">old coverage</span><div id="site-build-version">v1.3.0 old</div>\nconst listings='
 
 def candidate(i, price=47000):
     return {"id":f"m{i}", "model":"iPhone 15 pro max","gb":256,"price_cents":price,
@@ -40,6 +41,32 @@ class SyncTests(unittest.TestCase):
         updated, added, changed = s.merge(BASE+"[];", [candidate(1,60000),candidate(2,69999),candidate(3,70000)], now=NOW)
         self.assertEqual((added,changed),(2,0))
         self.assertEqual({row["price"] for row in s.read_rows(updated)[2]}, {600,699.99})
+
+    def test_partial_coverage_preserved_even_without_new_rows(self):
+        source=BASE+"[];"
+        data={"network_stopped":True,"stop_reason":"HTTP 403","successful_pages":0,
+              "finalized":True,"incomplete_queries":["facet_discovery"],"query_diagnostics":[]}
+        updated,added,changed=s.merge(source,[],now=NOW,coverage=data)
+        self.assertEqual((added,changed),(0,0))
+        self.assertIn("HTTP 403",updated)
+        self.assertIn("geen zoekpagina ontvangen",updated)
+        self.assertIn('<span id="search-update">old</span>',updated)
+        latest=source.replace("old coverage","old coverage")
+        self.assertIn("HTTP 403",transfer(source,updated,latest,now=NOW))
+        self.assertEqual(s.read_rows(updated)[2],[])
+
+    def test_partial_results_and_history(self):
+        historical={"id":"m1","status":"zichtbaar","price":500}
+        source=BASE+json.dumps([historical])+";"
+        data={"network_stopped":True,"stop_reason":"HTTP 403","successful_pages":4,
+              "finalized":True,"incomplete_queries":["text"],"query_diagnostics":[
+                  {"query":"facet","incomplete":False},{"query":"text","incomplete":True}]}
+        updated,added,changed=s.merge(source,[candidate(2,65000)],now=NOW,coverage=data)
+        self.assertEqual((added,changed),(1,0))
+        self.assertIn("Gedeeltelijke zoekronde: HTTP 403",updated)
+        self.assertIn("1/2 zoekopdrachten afgerond",updated)
+        self.assertEqual(s.read_rows(updated)[2][0],historical)
+        self.assertEqual(s.read_rows(updated)[2][1]["price"],650)
 
     def test_route_and_unknown(self):
         c=candidate(1)
