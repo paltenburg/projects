@@ -3,6 +3,7 @@ Only basic factual fields and source links are published; no descriptions or sel
 """
 import argparse
 import datetime
+import html
 import json
 import math
 import re
@@ -93,7 +94,22 @@ def road_distances(rows):
         time.sleep(2)
     return distances
 
-def merge(source, candidates, distances=None, now=None, towns=None):
+def coverage_label(data, checked):
+    incomplete = data.get("incomplete_queries") or []
+    diagnostics = data.get("query_diagnostics") or []
+    done = sum(not d.get("incomplete") for d in diagnostics)
+    total = max(len(diagnostics), len(incomplete))
+    pages = data.get("successful_pages", 0)
+    if data.get("network_stopped"):
+        reason = data.get("stop_reason") or "verbindingsfout"
+        label = f"Gedeeltelijke zoekronde: {reason}" if pages else f"Zoekronde afgebroken: {reason}; geen zoekpagina ontvangen"
+    elif incomplete or not data.get("finalized", True):
+        label = "Gedeeltelijke zoekronde: zoekbudget of paginagrens bereikt"
+    else:
+        label = "Geplande zoekopdrachten afgerond; volledigheid niet gegarandeerd"
+    return f"{label} · {done}/{total} zoekopdrachten afgerond · {pages} pagina's · {checked} (NL)"
+
+def merge(source, candidates, distances=None, now=None, towns=None, coverage=None):
     start, consumed, rows = read_rows(source)
     known = {r["id"]:r for r in rows}
     distances = distances or {}
@@ -172,13 +188,21 @@ def merge(source, candidates, distances=None, now=None, towns=None):
             row["straightKm"] = straight_km(towns[row["place"]])
             row["straightReferenceKm"] = straight_km(UTRECHT)
             changed += 1
-    if not added and not changed:
+    original_source = source
+    if added or changed:
+        serialized=json.dumps(rows,ensure_ascii=False,separators=(",",":")).replace("<","\\u003c")
+        source=source[:start]+serialized+source[start+consumed:]
+    if added or changed or (coverage is not None and coverage.get("successful_pages", 0) > 0):
+        source,n=re.subn(r'(<span id="search-update">)[^<]*(</span>)',lambda m:m[1]+f"Zoekgegevens bijgewerkt: {checked} (NL) · dekking niet gegarandeerd"+m[2],source)
+        if n!=1:
+            raise ValueError("Missing or duplicate search-update label")
+    if coverage is not None:
+        label = html.escape(coverage_label(coverage, checked))
+        source,n=re.subn(r'(<span id="search-coverage">)[^<]*(</span>)',lambda m:m[1]+label+m[2],source)
+        if n!=1:
+            raise ValueError("Missing or duplicate search-coverage label")
+    if source == original_source:
         return source,0,0
-    serialized=json.dumps(rows,ensure_ascii=False,separators=(",",":")).replace("<","\\u003c")
-    source=source[:start]+serialized+source[start+consumed:]
-    source,n=re.subn(r'(<span id="search-update">)[^<]*(</span>)',lambda m:m[1]+f"Zoekgegevens bijgewerkt: {checked} (NL) · dekking niet gegarandeerd"+m[2],source)
-    if n!=1:
-        raise ValueError("Missing or duplicate search-update label")
     source,n=re.subn(r'(<div id="site-build-version"[^>]*>)v(\d+)\.(\d+)\.(\d+)[^<]*(</div>)',lambda m:f"{m[1]}v{m[2]}.{m[3]}.{int(m[4])+1} · {checked} (NL) · Marktplaats-synchronisatie{m[5]}",source)
     if n!=1:
         raise ValueError("Missing or duplicate build version")
@@ -197,7 +221,7 @@ def main():
     distances={} if args.no_routing else road_distances(candidates)
     _,_,existing_rows = read_rows(source)
     towns = town_coordinates(existing_rows + candidates)
-    updated,added,changed=merge(source,candidates,distances,towns=towns)
+    updated,added,changed=merge(source,candidates,distances,towns=towns,coverage=data)
     if updated!=source:
         if SITE.read_text(encoding="utf-8")!=source:
             raise RuntimeError("Concurrent website change")
