@@ -4,7 +4,7 @@ Stand 9 december 2026. Bron: Claude Code-kennispakket, 02-iphone-zoekonderzoek.m
 
 ## Scope
 
-USB-C iPhones vanaf 15, inclusief Air, opslag >=256 GB, vaste vraagprijs strikt <600 EUR (max 59999 cent), niet gereserveerd. Heel Nederland; afstand vanaf Roodhuis onafhankelijk berekend, OSRM indien bekend en hemelsbreed als fallback. Een facet is door verkoper ingevuld en geen hardwareverificatie. 16e en 17e vallen in scope. Duo/Fold niet automatisch toevoegen zolang USB-C en relevant model niet zijn bevestigd.
+USB-C iPhones vanaf 15, inclusief Air, opslag >=256 GB, vaste vraagprijs strikt <700 EUR (max 69999 cent), niet gereserveerd. Heel Nederland; afstand vanaf Roodhuis onafhankelijk berekend, OSRM indien bekend en hemelsbreed als fallback. Een facet is door verkoper ingevuld en geen hardwareverificatie. 16e en 17e vallen in scope. Duo/Fold niet automatisch toevoegen zolang USB-C en relevant model niet zijn bevestigd.
 
 ## Modelmapping (snapshot)
 
