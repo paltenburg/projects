@@ -28,7 +28,7 @@ class Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             mp.search_url(query, 0, 100)
         self.assertEqual(params["attributesById[]"], [str(v) for v in mp.FACET_QUERIES[query]])
-        self.assertEqual(params["attributeRanges[]"], ["PriceCents:null:59999"])
+        self.assertEqual(params["attributeRanges[]"], ["PriceCents:null:69999"])
         self.assertEqual(params["offset"], ["30"])
         self.assertNotIn("postcode", params)
 
@@ -71,10 +71,19 @@ class Tests(unittest.TestCase):
         self.assertEqual(r["price_cents"], 45000)
         self.assertEqual(r["status"], "candidate_unverified")
 
+    def test_price_boundary(self):
+        for cents in (60000, 69999):
+            row = example()
+            row["priceInfo"]["priceCents"] = cents
+            self.assertEqual(mp.candidate(row)[0]["price_cents"], cents)
+        row = example()
+        row["priceInfo"]["priceCents"] = 70000
+        self.assertIsNone(mp.candidate(row)[0])
+
     def test_exclusions(self):
         variants = [
             {"reserved": True},
-            {"priceInfo": {"priceType":"FIXED","priceCents":60000}},
+            {"priceInfo": {"priceType":"FIXED","priceCents":70000}},
             {"priceInfo": {"priceType":"MIN_BID","priceCents":30000}},
             {"title":"iPhone 15 Pro 512GB"},
             {"title":"Gezocht iPhone 15 Pro 256GB"},
