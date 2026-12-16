@@ -29,12 +29,17 @@ class SyncTests(unittest.TestCase):
         old={"id":"m1","status":"zichtbaar","price":480,"total":480,"pickup":True,"age":"12 jaar"}
         historical={"id":"m2","status":"niet_beschikbaar","price":500}
         source=BASE+json.dumps([old,historical])+";"
-        updated,added,changed=s.merge(source,[candidate(1),candidate(3),candidate(4,60000)],now=NOW)
+        updated,added,changed=s.merge(source,[candidate(1),candidate(3),candidate(4,70000)],now=NOW)
         rows=s.read_rows(updated)[2]
         self.assertEqual((added,changed),(1,1))
         self.assertEqual(rows[0]["price"],470)
         self.assertEqual(rows[0]["age"],"12 jaar")
         self.assertEqual(rows[1],historical)
+
+    def test_price_boundary(self):
+        updated, added, changed = s.merge(BASE+"[];", [candidate(1,60000),candidate(2,69999),candidate(3,70000)], now=NOW)
+        self.assertEqual((added,changed),(2,0))
+        self.assertEqual({row["price"] for row in s.read_rows(updated)[2]}, {600,699.99})
 
     def test_route_and_unknown(self):
         c=candidate(1)
