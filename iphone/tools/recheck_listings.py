@@ -123,7 +123,7 @@ def check(row, opener):
         with opener.open(req, timeout=20) as res:
             content = res.read(4_000_000).decode("utf-8", errors="replace")
             state, reason = classify(ident, res.status, res.geturl(), content)
-            return state, reason, False
+            return state, reason, reason == "Toegangscontrole"
     except urllib.error.HTTPError as e:
         if e.code in (403, 429):
             return "onzeker", f"HTTP {e.code}; verdere requests gestopt", True
