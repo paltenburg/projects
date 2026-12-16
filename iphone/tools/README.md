@@ -4,7 +4,7 @@ Lees de centrale [technische kennisbank](../../docs/marktplaats/README.md) en [t
 
 ## Zoeklogica
 
-- Vaste vraagprijs strikt onder €600, USB-C iPhones vanaf 15 inclusief Air, minstens 256 GB.
+- Vaste vraagprijs strikt onder €700, USB-C iPhones vanaf 15 inclusief Air, minstens 256 GB.
 - Bij --full dynamische ontdekking van model- en opslag-ID's uit facetten. Per opslagwaarde zoeken met alle relevante model-ID's, zonder verplichte zoekterm.
 - SORT_INDEX, 30 per pagina, unieke gewone advertenties vergelijken met totalResultCount. Indien nodig tweede PRICE-pass binnen het budget. Admarkt uit topBlock dedupliceren en onafhankelijk classificeren.
 - Tekstaanvulling per generatie volgt de paginering tot het einde, met dezelfde grens van 100 pagina's per zoekopdracht en een gedeeld budget van 150 zoekverzoeken per dagelijkse uitvoering. Geen aparte vijfpaginalimiet. Geen garantie op volledigheid. 16e en 17e tellen mee; Duo/Fold pas na bevestiging dat ze voldoen aan de USB-C-scope.
