@@ -55,7 +55,23 @@ async function readInvite(db,value){
   }catch{return null;}
 }
 const CREATE_KEYS="CREATE TABLE IF NOT EXISTS list_keys (list_id TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE)";
-async function ensureLists(db){await db.prepare(CREATE_LISTS).run();await db.prepare(CREATE_KEYS).run();}
+// Audit rows are written by SQLite triggers in the same transaction as the mutation.
+const AUDIT_TABLE = "CREATE TABLE IF NOT EXISTS list_audit (list_id TEXT NOT NULL, seq INTEGER NOT NULL, revision INTEGER NOT NULL, at TEXT NOT NULL, kind TEXT NOT NULL, before_json TEXT, after_json TEXT, PRIMARY KEY(list_id,seq))";
+function auditInsert(id,revision,kind,before,after,at="strftime('%Y-%m-%dT%H:%M:%fZ','now')"){
+  return `INSERT INTO list_audit(list_id,seq,revision,at,kind,before_json,after_json)
+    VALUES(${id},(SELECT COALESCE(MAX(seq),0)+1 FROM list_audit WHERE list_id=${id}),${revision},${at},'${kind}',${before},${after});`;
+}
+const keyRevision="CASE WHEN NEW.list_id='legacy' THEN (SELECT revision FROM backlog WHERE id=1) ELSE (SELECT revision FROM shared_lists WHERE id=NEW.list_id) END";
+export const AUDIT_DDL=[AUDIT_TABLE,
+  `CREATE TRIGGER IF NOT EXISTS audit_backlog_update AFTER UPDATE OF revision ON backlog WHEN OLD.revision<>NEW.revision BEGIN ${auditInsert("'legacy'","NEW.revision","change","OLD.items","NEW.items","NEW.updated_at")} END`,
+  `CREATE TRIGGER IF NOT EXISTS audit_shared_update AFTER UPDATE OF revision ON shared_lists WHEN OLD.revision<>NEW.revision BEGIN ${auditInsert("NEW.id","NEW.revision","change","OLD.items","NEW.items","NEW.updated_at")} END`,
+  `CREATE TRIGGER IF NOT EXISTS audit_shared_create AFTER INSERT ON shared_lists BEGIN ${auditInsert("NEW.id","NEW.revision","create","NULL","NEW.items","NEW.updated_at")} END`,
+  `CREATE TRIGGER IF NOT EXISTS audit_key_insert AFTER INSERT ON list_keys BEGIN ${auditInsert("NEW.list_id",keyRevision,"rotate","NULL","NULL")} END`,
+  `CREATE TRIGGER IF NOT EXISTS audit_key_update AFTER UPDATE OF code_hash ON list_keys WHEN OLD.code_hash<>NEW.code_hash BEGIN ${auditInsert("NEW.list_id",keyRevision,"rotate","NULL","NULL")} END`
+];
+async function ensureLists(db){
+  await db.batch([CREATE_LISTS,CREATE_KEYS,...AUDIT_DDL].map(sql=>db.prepare(sql)));
+}
 const AUTH_GUARD="COALESCE((SELECT code_hash FROM list_keys WHERE list_id=?),?)=?";
 async function resolveAccess(db,presented,original){
   const mapping=await db.prepare("SELECT list_id FROM list_keys WHERE code_hash=?").bind(presented).first();
@@ -68,7 +84,7 @@ function decode(row) {
   const items=(Array.isArray(stored)?stored:stored.items).map(({id,text,assignee,assignees})=>({id,text,assignees:Array.isArray(assignees)?assignees:assignee==null?[]:[assignee]}));
   const colleagues=Array.isArray(stored)?[]:stored.colleagues;
   const title=Array.isArray(stored)?'Ontwikkelpunten':stored.title??'Ontwikkelpunten';
-  return {apiVersion:3,multiList:true,listTitle:true,rotateCode:true,title,revision:row.revision,updated_at:row.updated_at,items,colleagues};
+  return {apiVersion:3,multiList:true,listTitle:true,rotateCode:true,auditHistory:true,auditTitle:stored.auditTitle===true,title,revision:row.revision,updated_at:row.updated_at,items,colleagues};
 }
 async function state(db,access) {
   const {id,legacy,original,presented}=access;
@@ -100,13 +116,13 @@ export default {
   async fetch(request,env) {
     const url=new URL(request.url);
     const creating=url.pathname==='/lists';
-    const rotating=url.pathname==='/rotate';
+    const rotating=url.pathname==='/rotate', history=url.pathname==='/history';
     const inviting=url.pathname==='/invite', unlocking=url.pathname==='/unlock';
-    if(!creating&&!rotating&&!inviting&&!unlocking&&url.pathname!=='/items')return response({error:'Not found'},404);
+    if(!creating&&!rotating&&!inviting&&!unlocking&&!history&&url.pathname!=='/items')return response({error:'Not found'},404);
     const origin=request.headers.get('Origin');
     if(origin && origin!==ORIGIN) return response({error:'Forbidden'},403);
     if(request.method==='OPTIONS') return new Response(null,{status:204,headers:HEADERS});
-    if(!((creating||rotating||inviting||unlocking)?request.method==='POST':['GET','PUT'].includes(request.method)))return response({error:'Method not allowed'},405);
+    if(!(history?request.method==='GET':(creating||rotating||inviting||unlocking)?request.method==='POST':['GET','PUT'].includes(request.method)))return response({error:'Method not allowed'},405);
     if(!env.ACCESS_CODE||!env.DB)return response({error:'Server not configured'},503);
     try {
       const code=unlocking?await readInvite(env.DB,request.headers.get('Authorization')?.match(/^Bearer (op1\.[A-Za-z0-9_-]{100,300})$/)?.[1]):bearer(request);
@@ -126,6 +142,16 @@ export default {
         await env.DB.prepare('INSERT OR IGNORE INTO shared_lists(id) SELECT ? WHERE (SELECT COUNT(*) FROM shared_lists) < ? AND NOT EXISTS (SELECT 1 FROM list_keys WHERE list_id=? OR code_hash=?)').bind(id,MAX_LISTS,id,presented).run();
         const created=await state(env.DB,access);
         return created?response(created,201):response({error:'List limit or unavailable code'},409);
+      }
+      if(history){
+        const cursor=url.searchParams.get('before');
+        if(cursor!==null&&(!/^\d+$/.test(cursor)||!Number.isSafeInteger(Number(cursor))||Number(cursor)<1))return response({error:'Invalid cursor'},400);
+        const current=await state(env.DB,access);
+        if(!current)return response({error:'Unauthorized or unknown list'},401);
+        const rows=await env.DB.prepare("SELECT seq,revision,at,kind,before_json,after_json FROM list_audit WHERE list_id=? AND seq<? AND "+AUTH_GUARD+" ORDER BY seq DESC LIMIT 5")
+          .bind(id,cursor===null?Number.MAX_SAFE_INTEGER:Number(cursor),id,access.original,presented).all();
+        const records=rows.results;
+        return response({records,next:records.length===5?records[records.length-1].seq:null});
       }
       if(request.method==='GET'){
         const current=await state(env.DB,access);
@@ -167,15 +193,13 @@ export default {
       if(data?.apiVersion!==3) return response({error:'Refresh the website to use the current version'},426);
       if(!Number.isSafeInteger(data.revision)||data.revision<0||!validColleagues(data.colleagues)||!valid(data.items,data.colleagues)) return response({error:'Invalid list'},400);
       if(data.title!==undefined&&(typeof data.title!=='string'||!data.title.trim()||data.title.length>120||/[\r\n]/.test(data.title)))return response({error:'Invalid title'},400);
-      // Old clients omit title. Preserve the current title using the same revision check.
-      let title=data.title?.trim();
-      if(title===undefined){
-        const current=await state(env.DB,access);
-        if(!current)return response({error:'Unauthorized or unknown list'},401);
-        if(current.revision!==data.revision)return response({conflict:true,...current},409);
-        title=current.title;
-      }
-      const items=JSON.stringify({title,items:data.items.map(({id,text,assignees})=>({id,text,assignees})),colleagues:data.colleagues.map(({id,name})=>({id,name:name.trim()}))});
+      // Preserve the server title migration marker across edits by older clients.
+      const current=await state(env.DB,access);
+      if(!current)return response({error:'Unauthorized or unknown list'},401);
+      if(current.revision!==data.revision)return response({conflict:true,...current},409);
+      const title=data.title?.trim()??current.title;
+      const auditTitle=current.auditTitle||data.auditTitle===true;
+      const items=JSON.stringify({title,auditTitle,items:data.items.map(({id,text,assignees})=>({id,text,assignees})),colleagues:data.colleagues.map(({id,name})=>({id,name:name.trim()}))});
       const row=legacy?
         await env.DB.prepare("UPDATE backlog SET items=?,revision=revision+1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=1 AND revision=? AND "+AUTH_GUARD+" RETURNING revision,items,updated_at").bind(items,data.revision,id,access.original,presented).first():
         await env.DB.prepare("UPDATE shared_lists SET items=?,revision=revision+1,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=? AND revision=? AND "+AUTH_GUARD+" RETURNING revision,items,updated_at").bind(items,id,data.revision,id,access.original,presented).first();

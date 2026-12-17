@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {AUDIT_DDL} from './worker.js';
+test('audit triggers retain snapshots, isolate lists and roll back atomically',()=>{
+ const db=new DatabaseSync(':memory:');
+ db.exec("CREATE TABLE backlog(id INTEGER PRIMARY KEY,revision INTEGER,items TEXT,updated_at TEXT); CREATE TABLE shared_lists(id TEXT PRIMARY KEY,revision INTEGER,items TEXT,updated_at TEXT); CREATE TABLE list_keys(list_id TEXT PRIMARY KEY,code_hash TEXT); INSERT INTO backlog VALUES(1,0,'[]','initial')");
+ for(const sql of AUDIT_DDL)db.exec(sql);
+ const a=JSON.stringify({items:[{id:'p1',text:'Task',assignees:[]}],colleagues:[]});
+ const b=JSON.stringify({items:[{id:'p1',text:'[NietActief:op1] Renamed',assignees:[]}],colleagues:[]});
+ db.prepare("INSERT INTO shared_lists VALUES(?,0,'[]','initial')").run('a');
+ db.prepare("INSERT INTO shared_lists VALUES(?,0,'[]','initial')").run('b');
+ db.prepare("UPDATE shared_lists SET revision=1,items=?,updated_at='server1' WHERE id='a' AND revision=0").run(a);
+ db.prepare("UPDATE shared_lists SET revision=2,items=?,updated_at='server2' WHERE id='a' AND revision=1").run(b);
+ db.prepare("UPDATE shared_lists SET revision=3,items=? WHERE id='a' AND revision=0").run(a);
+ db.exec("INSERT INTO list_keys VALUES('a','newkey'); UPDATE list_keys SET code_hash='anotherkey' WHERE list_id='a'");
+ const rows=db.prepare("SELECT * FROM list_audit WHERE list_id='a' ORDER BY seq").all();
+ assert.deepEqual(rows.map(r=>r.kind),['create','change','change','rotate','rotate']);
+ assert.equal(rows[2].before_json,a);assert.equal(rows[2].after_json,b);assert.equal(rows[2].at,'server2');
+ assert.equal(db.prepare("SELECT count(*) n FROM list_audit WHERE list_id='b'").get().n,1);
+ db.prepare("UPDATE backlog SET revision=1,items=?,updated_at='server3' WHERE id=1").run(a);
+ assert.equal(db.prepare("SELECT revision FROM list_audit WHERE list_id='legacy'").get().revision,1);
+ db.exec("CREATE TRIGGER reject_audit BEFORE INSERT ON list_audit BEGIN SELECT RAISE(ABORT,'audit failure'); END");
+ assert.throws(()=>db.prepare("UPDATE shared_lists SET revision=3,items=? WHERE id='a'").run(a));
+ assert.equal(db.prepare("SELECT revision FROM shared_lists WHERE id='a'").get().revision,2);
+ db.close();
+});
