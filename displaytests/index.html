@@ -1,0 +1,94 @@
+<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pixelcheck · Displaytests</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101113;color:#fafafa;font:16px Arial,sans-serif}main,header{width:min(1120px,91%);margin:auto}header,.row,.foot,nav,.links a{display:flex;align-items:center;justify-content:space-between;gap:12px}header{height:78px;border-bottom:1px solid #303136}strong{font-size:21px;letter-spacing:-.9px;display:flex;align-items:center;gap:11px}i{display:block;width:32px;height:26px;border-radius:6px;background:linear-gradient(90deg,#ff605d 30%,transparent 30% 35%,#bcfa71 35% 65%,transparent 65% 70%,#638eff 70%)}
+nav{gap:26px}a,button,select{color:inherit;font:inherit;text-decoration:none;cursor:pointer}nav a{font-size:14px}small,em{font:13px monospace;color:#b1b5bc}small{border:1px solid #393b3e;padding:8px 12px;border-radius:7px}small:before{content:'●';color:#bbf77b;margin-right:8px}
+h1{font-size:clamp(38px,5vw,58px);letter-spacing:-.055em;margin:44px 0 10px}p{color:#b6bac1;line-height:1.55;margin:0}select,button{background:#222427;border:1px solid #393b40;border-radius:9px;padding:11px 15px;font-size:14px}select{max-width:100%}.grid,.links{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin:27px 0 54px}article{border:1px solid #333539;background:#1a1b1e;border-radius:16px;overflow:hidden;display:flex;flex-direction:column}article:hover{border-color:#666}canvas{display:block;width:100%}.preview{padding:0;border:0;border-radius:0;width:100%;position:relative}.preview canvas{aspect-ratio:2.55}.preview span{position:absolute;right:12px;top:12px;background:#111b;padding:8px;border-radius:8px;display:flex;color:white}section{padding:19px 20px;display:flex;flex-direction:column;flex:1}h3{margin:0 0 7px;font-size:21px;letter-spacing:-.6px}section p{font-size:14px;margin-bottom:21px}.foot{margin-top:auto}.start{color:#c2f78d;border:0;padding:7px 0;background:none;font-weight:bold;display:flex;align-items:center;gap:9px}.save{display:flex;align-items:center;gap:7px;padding:8px 11px;font-size:13px}button:hover,a:hover{color:#c2f78d}.save:hover{background:#34373b}svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}h2{font-size:31px;letter-spacing:-1px;margin:0}.links{grid-template-columns:1fr 1fr;gap:0 34px}.links a{border-top:1px solid #35363a;padding:17px 0}.links em{display:block;margin-top:6px}.links svg{color:#bef48a;flex:none}
+dialog{background:black;padding:0;border:none;color:white;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden}dialog canvas{height:100%;touch-action:none}body:has(dialog[open]){overflow:hidden}aside{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);background:#17191bf7;border:1px solid #555;padding:14px;border-radius:14px;width:min(94%,530px)}aside p{font-size:14px;margin:8px 0 14px}aside button{padding:10px}aside b{color:#c2f78d}button:focus-visible,a:focus-visible{outline:3px solid #99cfff;outline-offset:-3px}
+@media(max-width:900px){.grid{grid-template-columns:1fr 1fr}}@media(max-width:640px){.grid,.links{grid-template-columns:1fr}main>.row{align-items:flex-start;flex-direction:column}nav{gap:10px}small{font-size:11px;padding:6px}nav a{font-size:12px}header{height:65px}strong{font-size:18px;gap:6px}i{width:24px;height:21px}h1{margin-top:30px}.grid{margin-top:18px}aside .row{gap:5px}aside button{font-size:13px;padding:9px 7px}}@media(max-width:374px){small{display:none}}
+</style>
+<header><strong><i></i>Pixelcheck</strong><nav><a href="#links">Bronnen ↓</a><small id="size"></small></nav></header>
+<main><h1>Displaytests</h1><div class="row"><p>Open een patroon op volledig scherm. Gebruik 100% zoom en de native schermresolutie.</p><select id="res" aria-label="Resolutie van PNG"><option value="3840">PNG · 4K UHD</option><option value="1920">PNG · Full HD</option><option value="2560">PNG · QHD</option><option value="0">PNG · Schermformaat</option></select></div>
+<div class="grid"></div><h2 id="links">Externe bronnen</h2><div class="links"></div><footer id="site-build-version" style="color:#a6aab0;font-size:13px;padding-bottom:24px">v1.0.0 · 20-12-2026 19:09</footer></main>
+<dialog id="viewer"><canvas id="screenTest"></canvas><aside><b></b><p></p><div class="row"><button id="prev">← Vorige</button><button id="hide">Verberg menu</button><button id="next">Volgende →</button><button id="closeTest">Sluit</button></div></aside></dialog>
+<script>
+const $=s=>document.querySelector(s), icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>',expand=icon('M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15'),arrow=icon('M4 12H20M14 6L20 12L14 18'),download=icon('M12 3V15M7 10L12 15L17 10M4 16V21H20V16')
+const tests=[
+['Gamma · sRGB','Kijk van een afstand. De gekleurde lijnen horen op te gaan in neutraal grijs.'],
+['Subpixels · RGB / BGR','Vergelijk de diagonalen van dichtbij. Welke kant heeft de minste kleurranden? Alleen bruikbaar bij onafhankelijke pixels met verticale RGB- of BGR-strips.'],
+['Zwartniveau','Welke donkere vakjes zie je nog tegen zwart? Kijk bij weinig omgevingslicht.'],
+['Witniveau','Zijn de lichte vakjes nog te onderscheiden van zuiver wit? Let ook op kleurzweem.'],
+['Grijsverloop','Vergelijk de 256 grijstinten boven met de 16 stappen onder. Let op banden en verkleuring.'],
+['Kleurbalken','Controleer de overgangen tussen de kleuren. Let op onscherpe randen en uitlopende kleuren.']]
+const gray=v=>'rgb('+[v,v,v]+')',lin=v=>v<=10?v/3294.6:((v/255+.055)/1.055)**2.4,enc=v=>Math.round(255*(v<=.0031308?v*12.92:1.055*v**(1/2.4)-.055))
+function draw(c,n,w,h,thumb=false){
+c.width=w;c.height=h
+const g=c.getContext('2d',{alpha:false}),box=(x,y,a,b,color)=>{g.fillStyle=color;g.fillRect(x,y,a,b)},label=(t,x,y,s,color)=>{g.font='bold '+s+'px monospace';g.textAlign='center';g.fillStyle=color;g.fillText(t,x,y)}
+if(n===0){
+let k=thumb?9:16
+for(let j=0;j<k;j++){
+let v=Math.round((j+1)*255/(k+1)),L=lin(v),delta=Math.min(L,1-L),a=Math.floor(j*w/k),b=Math.floor((j+1)*w/k),m=Math.floor((b-a)/5)
+box(a,0,b-a,h,gray(v))
+for(let q=0;q<3;q++)for(let y=0;y<h;y+=thumb?5:1){
+let rgb=[v,v,v];rgb[q]=enc(L+((y/(thumb?5:1))%2?delta:-delta));box(a+m*(q+1),y,m,thumb?5:1,'rgb('+rgb+')')
+}
+if(!thumb&&m>5)label(v,(a+b)/2,h*.95,Math.min(m,32),gray(v<130?230:30))
+}}
+if(n===1){
+if(thumb){for(let x=0;x<w;x+=26)for(let y=-25;y<h;y+=64){g.fillStyle=['#ff4147','#4cee77','#477aff'][(x/26)%3];g.beginPath();g.roundRect(x+3,y,19,55,7);g.fill()}return}
+let half=Math.floor(w/2),top=Math.floor(h*.16)
+for(let side=0;side<2;side++){
+label(side?'BGR':'RGB',half*(side+.5),top*.68,Math.min(half/6,h/14),'white')
+for(let y=top;y<h;y++){
+let shift=Math.floor((y-top)/3)%60,offset=Math.min(shift,60-shift)
+for(let x=side*half+3;x<(side+1)*half-14;x+=12){
+let start=x+Math.floor(offset/3),r=offset%3
+box(start,y,1,1,r===0?'white':side?(r===1?'yellow':'red'):(r===1?'cyan':'blue'))
+box(start+1,y,3,1,'white')
+if(r)box(start+4,y,1,1,side?(r===1?'blue':'cyan'):(r===1?'red':'yellow'))
+}}}}
+if(n===2||n===3){
+let white=n===3,base=white?255:0,cols=thumb?5:w<h?3:6,rows=thumb?1:12/cols,dx=w/cols,dy=h/rows
+box(0,0,w,h,gray(base))
+for(let j=0;j<cols*rows;j++){
+let d=thumb?15+j*11:[1,2,3,4,5,6,8,10,12,16,20,24][j],val=white?255-d:d,x=(j%cols+.5)*dx,y=(Math.floor(j/cols)+.5)*dy,u=Math.max(1,Math.floor(Math.min(dx*.89,dy*.68)/6))
+for(let a=-3;a<3;a++)for(let b=-3;b<3;b++)if((a+b)%2)box(Math.round(x)+a*u,Math.round(y-dy*.06)+b*u,u,u,gray(val))
+if(!thumb)label(val,x,y+dy*.39,Math.min(dx*.15,dy*.09),gray(white?145:90))
+}}
+if(n===4)for(let x=0;x<w;x++){box(x,0,1,h,gray(Math.floor(x*256/w)));box(x,Math.floor(h*.65),1,h,gray(Math.floor(x*16/w)*17))}
+if(n===5)['#fff','#ff0','#0ff','#0f0','#f0f','#f00','#00f','#000'].forEach((v,j)=>box(Math.floor(w*j/8),0,Math.ceil(w/8),h,v))
+}
+function dimensions(){return [screen.width,screen.height].map(x=>Math.round(x*devicePixelRatio))}
+function savePNG(n){let c=document.createElement('canvas'),w=+$('#res').value,[a,b]=w?[w,w*9/16]:dimensions();draw(c,n,a,b);c.toBlob(blob=>{let link=document.createElement('a');link.download=tests[n][0].split(' ')[0]+'-'+a+'x'+b+'.png';link.href=URL.createObjectURL(blob);link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)})}
+tests.forEach(([title,info],n)=>{
+let card=document.createElement('article')
+card.innerHTML='<button class="preview" aria-label="Open '+title+'"><canvas></canvas><span>'+expand+'</span></button><section><h3>'+title+'</h3><p>'+info+'</p><div class="foot"><button class="start">Start test '+arrow+'</button><button class="save">'+download+' PNG</button></div></section>'
+$('.grid').append(card);draw(card.querySelector('canvas'),n,720,282,true)
+card.querySelector('.preview').onclick=card.querySelector('.start').onclick=()=>openTest(n);card.querySelector('.save').onclick=()=>savePNG(n)
+})
+let current=0,v=$('dialog'),menu=$('aside'),timer,full=false
+function refresh(){$('#size').textContent=dimensions().join(' × ');if(v.open)draw($('#screenTest'),current,Math.round(v.clientWidth*devicePixelRatio),Math.round(v.clientHeight*devicePixelRatio))}
+function toggle(show){clearTimeout(timer);menu.hidden=!show;v.style.cursor=show?'auto':'none';if(show)timer=setTimeout(()=>toggle(false),6500)}
+function choose(n){current=(n+tests.length)%tests.length;$('aside b').textContent=tests[current][0];$('aside p').textContent=tests[current][1]+' Tik op het beeld voor het menu.';refresh();toggle(true)}
+function openTest(n){v.showModal();choose(n);if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})}
+function stop(){if(v.open)v.close();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});full=false;clearTimeout(timer)}
+document.onfullscreenchange=()=>{if(full&&!document.fullscreenElement)stop();full=!!document.fullscreenElement;refresh()}
+v.oncancel=stop;$('#closeTest').onclick=stop;$('#prev').onclick=()=>choose(current-1);$('#next').onclick=()=>choose(current+1);$('#hide').onclick=()=>toggle(false);$('#screenTest').onclick=()=>toggle(menu.hidden)
+document.onkeydown=e=>{if(!v.open)return;if(e.key==='Escape')stop();if(e.key==='ArrowRight')choose(current+1);if(e.key==='ArrowLeft')choose(current-1);if(e.key===' '){e.preventDefault();toggle(menu.hidden)}}
+window.onresize=refresh;refresh()
+const sources=[
+['Display Adjustment','https://glennmessersmith.com/images/adjust.htm'],
+['Subpixel layout','http://www.lagom.nl/lcd-test/subpixel.php'],
+['Step wedge','http://www.cav-sfo.com/stepwedge.html'],
+['Gamma test 2 · PNG','http://www.lagom.nl/lcd-test/img/gamma-test-2.png'],
+['Beeldkwaliteit vergelijken','https://www.eizoglobal.com/library/basics/difference_in_image_quality/'],
+['Resolution targets','https://www.walvisions.com/PattPages/1-resolution_targets.html'],
+['Alternating pixels','https://www.walvisions.com/PattPages/1-alternating_pixels.html'],
+['Gamma · PNG','http://web.mit.edu/jmorzins/www/gamma/adilger/gamma.png'],
+['Luminance sensitivity','https://www.drycreekphoto.com/Learn/Calibration/monitor_sensitivity.html'],
+['GrayCompare · PNG','https://www.drycreekphoto.com/images/calibration/GrayCompare.png'],
+['Gamma test · PNG','http://www.madore.org/~david/.misc/colors/new/gammatest.png'],
+['Gamma correction · PNG','https://upload.wikimedia.org/wikipedia/commons/d/dc/Gamma_correction_test_picture_large.png'],
+['Gamma · PNG','https://cgg.mff.cuni.cz/~pepca/gr/gamma.png'],
+['Gamma calibration','http://www.lagom.nl/lcd-test/gamma_calibration.php']]
+$('.links').innerHTML=sources.map(([t,url])=>'<a target="_blank" rel="noopener noreferrer" href="'+url+'"><div>'+t+'<em>'+new URL(url).hostname+'</em></div>'+icon('M5 19L19 5M6 5H19V18')+'</a>').join('')
+</script></html>
