@@ -249,10 +249,16 @@ header .heading{flex:1;min-width:0}
 .item-actions{display:flex;align-items:center;gap:0;flex:none}
 .item-actions .settle,.item-actions .remove,.item-actions .active-toggle{width:26px;height:36px;padding:0}
 .active-toggle{border:0;background:transparent;color:var(--accent);font-size:15px;cursor:pointer}
-.active-toggle[aria-pressed=false]{color:var(--muted)}
+.active-toggle[data-status=planned]{color:var(--accent)}
+.active-toggle[data-status=inactive]{color:var(--muted)}
 .active-toggle:hover{background:var(--hover)}
 li.inactive .item-text,li.inactive::before{color:var(--muted)}
-li:not(.inactive)+li.inactive{margin-top:14px}
+/* Group headings stay attached to task rows, not separate draggable list entries. */
+#items>li{position:relative}
+#items>li>.category-label{display:none;position:absolute;left:2px;top:-23px;color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none}
+#items>li:first-child,#items>li[data-status=planned]+li[data-status=active],#items>li[data-status=planned]+li[data-status=inactive],#items>li[data-status=active]+li[data-status=inactive]{margin-top:28px}
+#items>li:first-child>.category-label,#items>li[data-status=planned]+li[data-status=active]>.category-label,#items>li[data-status=planned]+li[data-status=inactive]>.category-label,#items>li[data-status=active]+li[data-status=inactive]>.category-label{display:block}
+li.drag-ghost>.category-label{display:none}
 li.document-row{grid-template-columns:24px 24px minmax(0,1fr) 132px 78px}
 li.document-row .item-actions{grid-column:5;grid-row:1}
 li.document-row .item-actions .remove{opacity:.55}
@@ -304,7 +310,7 @@ li.document-row .item-actions .remove{opacity:.55}
 <p id="login-status" role="status"></p>
 </form>
 <div class="toolbar" style="margin-top:12px"><button id="create-list" type="button">Nieuwe lijst maken</button><button id="last-list" type="button" hidden>Vorige lijst openen</button></div>
-<p class="build">v1.8.29 · 17-12-2026</p>
+<p class="build">v1.8.30 · 22-12-2026</p>
 </main>
 <nav id="list-tabs" aria-label="Mijn lijsten" hidden></nav>
 <main id="app" class="no-colleagues" hidden>
@@ -331,7 +337,7 @@ li.document-row .item-actions .remove{opacity:.55}
 <p id="notice" role="status" hidden></p><p id="history-warning" role="status" hidden></p>
 <div id="undo-toast" hidden><span id="undo-message" role="status" aria-live="polite"></span><button id="undo-delete" type="button">Ongedaan maken</button><button id="undo-dismiss" type="button" aria-label="Melding sluiten" title="Melding sluiten">×</button></div>
 <section id="bulk-panel" hidden>
-<p class="hint">Alle niet-afgehandelde punten<span class="colleague-hint">, ook als je hiervoor op een collega filterde</span>. Afgehandelde punten blijven behouden. Een lege regel scheidt punten; een enkel regeleinde blijft binnen hetzelfde punt. Begin een niet-actief punt met <code>[Niet actief] </code>.<span class="colleague-hint"> Eindig een regel met een of meer colleganamen (met spaties of komma’s) om ze toe te wijzen. Zet een punt achter een naam om die als gewone tekst te behouden. <code> - Naam, Naam</code> blijft ook werken.</span></p>
+<p class="hint">Alle niet-afgehandelde punten<span class="colleague-hint">, ook als je hiervoor op een collega filterde</span>. Afgehandelde punten blijven behouden. Een lege regel scheidt punten; een enkel regeleinde blijft binnen hetzelfde punt. Begin een gepland punt met <code>[In de planning] </code>, een wachtend punt met <code>[Wacht] </code>. Zonder markering is het punt actief. <code>[Niet actief] </code> blijft werken voor wachtende punten.<span class="colleague-hint"> Eindig een regel met een of meer colleganamen (met spaties of komma’s) om ze toe te wijzen. Zet een punt achter een naam om die als gewone tekst te behouden. <code> - Naam, Naam</code> blijft ook werken.</span></p>
 <textarea id="bulk-text" aria-label="Alle ontwikkelpunten als tekst" spellcheck="false"></textarea>
 <p id="bulk-error" role="status"></p>
 <div id="bulk-conflict" hidden><p>Actuele serverlijst (alleen lezen):</p><textarea id="bulk-server" readonly aria-label="Actuele serverlijst"></textarea></div>
@@ -342,14 +348,14 @@ li.document-row .item-actions .remove{opacity:.55}
 <details id="settled-section" hidden><summary id="settled-summary">Afgehandeld</summary><ol id="settled-items" aria-label="Afgehandelde ontwikkelpunten"></ol></details>
 <div id="draft-recovery" hidden></div>
 <button id="import" type="button" hidden>Oude lokale punten importeren</button>
-<p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; een leeg punt wordt verwijderd. Esc annuleert. Klik op ●/○ om de status Actief te wisselen. <span class="colleague-hint">Klik op een naam om te filteren. </span>Gebruik ↑ / ↓ om een punt te verplaatsen en Tab / Shift+Tab om naar het volgende / vorige punt te gaan. <span class="colleague-hint">Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. </span>De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
+<p class="hint">Bewerk de tekst direct in de lijst. Opslaan bij verlaten van het veld of Ctrl+Enter; een leeg punt wordt verwijderd. Esc annuleert. Klik op ◷/●/○ om de status te wisselen: In de planning → Wordt nu aan gewerkt → Wacht → In de planning. Nieuwe punten beginnen in de planning (in tekstmodus zonder markering: actief). <span class="colleague-hint">Klik op een naam om te filteren. </span>Gebruik ↑ / ↓ om een punt te verplaatsen en Tab / Shift+Tab om naar het volgende / vorige punt te gaan. <span class="colleague-hint">Bij een filter worden alleen de posities van zichtbare punten onderling verwisseld. </span>De lijst wordt centraal opgeslagen en iedere 5 seconden gesynchroniseerd wanneer deze pagina actief is.</p>
 <section id="list-access" aria-label="Lijsttoegang">
 <div>Dit is het lijstje <strong id="access-list-title">Ontwikkelpunten</strong>. <button id="share-link" type="button">Code kopiëren</button> <button id="qr-show" class="qr-control" type="button" title="QR-code tonen" aria-label="QR-code tonen"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M2 2h8v8H2zm2 2v4h4V4zM14 2h8v8h-8zm2 2v4h4V4zM2 14h8v8H2zm2 2v4h4v-4z"/><path d="M5 5h2v2H5zm12 0h2v2h-2zM5 17h2v2H5zm7-5h3v3h-3zm5 0h5v2h-5zm-5 5h2v5h-2zm4-1h3v3h-3zm4 0h2v6h-2zm-4 4h3v2h-3z"/></svg><span>QR</span></button></div>
 <div><label for="other-list-code">Andere bestaande lijst openen:</label> <input id="other-list-code" type="password" placeholder="Plak code" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="qr-scan-footer" class="qr-control" type="button" title="QR-code scannen" aria-label="QR-code scannen"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 2H2v5m15-5h5v5M2 17v5h5m10 0h5v-5"/><path d="M6 6h4v4H6zm8 0h4v4h-4zM6 14h4v4H6z"/><path stroke-linecap="square" d="M14 14h2v2m2-2v4h-4v-1"/></svg><span>Scan</span></button></div>
 <button id="new-list-footer" type="button">Nieuwe lijst openen</button>
 <p id="access-status" role="status" hidden></p>
 </section>
-<p class="build">v1.8.29 · 17-12-2026</p>
+<p class="build">v1.8.30 · 22-12-2026</p>
 </main>
 <dialog id="qr-show-dialog"><h2>QR-code van deze lijst</h2><p id="qr-list-name"></p><div id="qr-image"></div><p class="muted">Open deze site op je telefoon en scan de code. Iedereen met deze QR-code heeft toegang tot de lijst.</p><div class="actions"><button id="qr-show-close" type="button">Sluiten</button></div></dialog>
 <dialog id="qr-scan-dialog"><h2>QR-code scannen</h2><p class="muted">Richt de camera op de QR-code van de andere lijst.</p><video id="qr-video" playsinline muted></video><p id="qr-scan-status" role="status" aria-live="polite"></p><div class="actions"><button id="qr-scan-close" type="button">Sluiten</button></div></dialog>
@@ -425,17 +431,21 @@ function setBusy(value){
   renderListTabs();
 }
 // Store the status atomically in the existing Worker text field; no schema change.
-const SETTLED_PREFIX='[Afgehandeld:op1] ',INACTIVE_PREFIX='[NietActief:op1] ',LITERAL_PREFIX='[Tekst:op1] ';
+const SETTLED_PREFIX='[Afgehandeld:op1] ',INACTIVE_PREFIX='[NietActief:op1] ',PLANNED_PREFIX='[Planning:op1] ',LITERAL_PREFIX='[Tekst:op1] ';
 function decodeItemText(value){
   if(value.startsWith(SETTLED_PREFIX))return {text:value.slice(SETTLED_PREFIX.length),settled:true,inactive:false};
-  if(value.startsWith(INACTIVE_PREFIX))return {text:value.slice(INACTIVE_PREFIX.length),settled:false,inactive:true};
+  if(value.startsWith(INACTIVE_PREFIX))return {text:value.slice(INACTIVE_PREFIX.length),settled:false,inactive:true,planned:false};
+  if(value.startsWith(PLANNED_PREFIX))return {text:value.slice(PLANNED_PREFIX.length),settled:false,inactive:false,planned:true};
   if(value.startsWith(LITERAL_PREFIX))return {text:value.slice(LITERAL_PREFIX.length),settled:false,inactive:false};
   return {text:value,settled:false,inactive:false};
 }
-function statusRank(item){return item.settled?2:item.inactive?1:0;}
+const STATUS_LABELS={planned:'In de planning',active:'Wordt nu aan gewerkt',inactive:'Wacht op iets',settled:'Afgehandeld'};
+const STATUS_NEXT={planned:'active',active:'inactive',inactive:'planned'};
+function itemStatus(item){return item.settled?'settled':item.planned?'planned':item.inactive?'inactive':'active';}
+function statusRank(item){return ({planned:0,active:1,inactive:2,settled:3})[itemStatus(item)];}
 function statusOrder(items){return [...items].sort((a,b)=>statusRank(a)-statusRank(b));}
 function encodeItemText(item){
-  const value=item.settled?SETTLED_PREFIX+item.text:item.inactive?INACTIVE_PREFIX+item.text:[SETTLED_PREFIX,INACTIVE_PREFIX,LITERAL_PREFIX].some(prefix=>item.text.startsWith(prefix))?LITERAL_PREFIX+item.text:item.text;
+  const value=item.settled?SETTLED_PREFIX+item.text:item.planned?PLANNED_PREFIX+item.text:item.inactive?INACTIVE_PREFIX+item.text:[SETTLED_PREFIX,INACTIVE_PREFIX,PLANNED_PREFIX,LITERAL_PREFIX].some(prefix=>item.text.startsWith(prefix))?LITERAL_PREFIX+item.text:item.text;
   if(value.length>4000)throw Error('Dit punt is te lang voor de opslag van de status. Verkort de tekst eerst.');
   return value;
 }
@@ -941,15 +951,15 @@ function historyDiff(before,after,kind=''){
   const events=[],old=new Map(before.items.map(x=>[x.id,x])),next=new Map(after.items.map(x=>[x.id,x]));
   const oldPeople=new Map(before.colleagues.map(p=>[p.id,p.name])),newPeople=new Map(after.colleagues.map(p=>[p.id,p.name]));
   const names=(x,map)=>assignees(x).map(id=>map.get(id)??id).join(', ')||'Niet toegewezen';
-  const itemStatus=x=>!x?'afwezig':x.settled?'afgehandeld':x.inactive?'inactief':'actief';
-  const itemEvent=(label,x,y,detail)=>({label,detail,itemId:x?.id??y.id,fromStatus:itemStatus(y),toStatus:itemStatus(x)});
+  const auditStatus=x=>!x?'afwezig':({planned:'in de planning',active:'actief',inactive:'inactief',settled:'afgehandeld'})[itemStatus(x)];
+  const itemEvent=(label,x,y,detail)=>({label,detail,itemId:x?.id??y.id,fromStatus:auditStatus(y),toStatus:auditStatus(x)});
   for(const x of before.items)if(!next.has(x.id))events.push(itemEvent('Punt verwijderd',null,x,x.text));
   for(const x of after.items){
     const y=old.get(x.id);
     if(!y){events.push(itemEvent(kind==='restore'?'Punt hersteld':kind==='server'?'Nieuw of hersteld punt':'Nieuw punt',x,null,x.text+(assignees(x).length?' — '+names(x,newPeople):'')));continue;}
     if(y.text!==x.text)events.push(itemEvent('Punt gewijzigd',x,y,y.text+' → '+x.text));
     if(!!y.settled!==!!x.settled)events.push(itemEvent(x.settled?'Punt afgehandeld':'Punt opnieuw geopend',x,y,x.text));
-    else if(!x.settled&&!!y.inactive!==!!x.inactive)events.push(itemEvent(x.inactive?'Punt niet meer actief':'Punt actief gemaakt',x,y,x.text));
+    else if(itemStatus(y)!==itemStatus(x))events.push(itemEvent(x.planned?'Punt in de planning gezet':x.inactive?'Punt wacht op iets':'Punt actief gemaakt',x,y,x.text));
     if(JSON.stringify([...assignees(y)].sort())!==JSON.stringify([...assignees(x)].sort()))events.push(itemEvent('Toewijzing gewijzigd',x,y,x.text+'\n'+names(y,oldPeople)+' → '+names(x,newPeople)));
   }
   // Compare only surviving active points. Adding, deleting or settling a point alone
@@ -1449,7 +1459,7 @@ function deletionEntry(items,index,discardDraft=false){
   return {item:{...item,assignees:[...assignees(item)]},index,previousId:items[index-1]?.id,nextId:items[index+1]?.id,draft:discardDraft?undefined:drafts.get(item.id),token,preview:!!preview};
 }
 function itemSnapshot(items){
-  return items.map(x=>({id:x.id,text:x.text,settled:!!x.settled,inactive:!!x.inactive&&!x.settled,assignees:[...assignees(x)].sort()}));
+  return items.map(x=>({id:x.id,text:x.text,settled:!!x.settled,inactive:itemStatus(x)==='inactive',planned:itemStatus(x)==='planned',assignees:[...assignees(x)].sort()}));
 }
 function sameItems(a,b){return JSON.stringify(itemSnapshot(a))===JSON.stringify(itemSnapshot(b));}
 function rememberBulkDeletions(before,after){
@@ -1530,7 +1540,7 @@ function render(){
     if(item.settled)continue;
     activeRank++;
     if(!matchesFilter(item))continue;
-    const row=document.createElement('li');row.dataset.id=item.id;row.dataset.rank=String(activeRank);row.classList.toggle('inactive',!!item.inactive);row.classList.toggle('document-row',documentView);row.classList.toggle('no-colleagues',!state.colleagues.length);
+    const row=document.createElement('li');row.dataset.id=item.id;row.dataset.rank=String(activeRank);const taskStatus=itemStatus(item);row.dataset.status=taskStatus;row.classList.toggle('inactive',taskStatus==='inactive');row.classList.toggle('document-row',documentView);row.classList.toggle('no-colleagues',!state.colleagues.length);
     const handle=document.createElement('button');handle.type='button';handle.className='handle';handle.textContent='⠿';handle.title='Verslepen of pijltjestoetsen';handle.setAttribute('aria-label','Verplaats ontwikkelpunt');
     const edit=document.createElement('textarea');edit.rows=1;edit.maxLength=4000;edit.className='item-text';edit.value=drafts.get(item.id)?.text??item.text;edit.title='Direct bewerken · ↑ / ↓ verplaatsen · Tab / Shift+Tab volgend / vorig punt';edit.setAttribute('aria-label','Ontwikkelpunt bewerken');
     edit.readOnly=busy||!writable();
@@ -1598,10 +1608,11 @@ function render(){
     const settle=document.createElement('button');settle.type='button';settle.className='settle';settle.textContent='✓';settle.title='Afhandelen';settle.setAttribute('aria-label','Punt afhandelen');settle.disabled=busy||!writable();
     settle.addEventListener('pointerdown',e=>{if(editing)e.preventDefault();});
     settle.addEventListener('click',()=>setSettled(item.id,true));
-    const active=document.createElement('button');active.type='button';active.className='active-toggle';active.textContent=item.inactive?'○':'●';active.title=item.inactive?'Niet actief — actief maken':'Actief — niet actief maken';active.setAttribute('aria-label','Actief');active.setAttribute('aria-pressed',String(!item.inactive));active.disabled=busy||!writable();
+    const active=document.createElement('button');active.type='button';active.className='active-toggle';active.dataset.status=taskStatus;active.textContent=({planned:'◷',active:'●',inactive:'○'})[taskStatus];active.title=STATUS_LABELS[taskStatus]+' — klik voor: '+STATUS_LABELS[STATUS_NEXT[taskStatus]];active.setAttribute('aria-label',active.title);active.disabled=busy||!writable();
     active.addEventListener('pointerdown',e=>{if(editing)e.preventDefault();});
-    active.addEventListener('click',()=>setItemStatus(item.id,item.inactive?'active':'inactive'));
-    actions.append(active,settle,remove);row.append(handle,edit);if(state.colleagues.length)row.append(assignment);row.append(actions);list.append(row);fit(edit);
+    active.addEventListener('click',()=>setItemStatus(item.id,STATUS_NEXT[taskStatus]));
+    const category=document.createElement('span');category.className='category-label';category.textContent=STATUS_LABELS[taskStatus];category.setAttribute('aria-hidden','true');
+    actions.append(active,settle,remove);row.append(category,handle,edit);if(state.colleagues.length)row.append(assignment);row.append(actions);list.append(row);fit(edit);
   }
   const count=list.children.length;
   el('count').textContent=filter===null?count+(count===1?' punt':' punten'):count+' van '+state.items.filter(x=>!x.settled).length+' punten';
@@ -1642,8 +1653,8 @@ async function setItemStatus(id,value){
     if(token!==code||!state||drafts.has(id))return;
   }
   const item=state.items.find(x=>x.id===id);
-  if(!item||statusRank(item)===({active:0,inactive:1,settled:2})[value])return;
-  const changed={...item,settled:value==='settled',inactive:value==='inactive'};
+  if(!item||!['planned','active','inactive','settled'].includes(value)||itemStatus(item)===value)return;
+  const changed={...item,settled:value==='settled',inactive:value==='inactive',planned:value==='planned'};
   try{encodeItemText(changed);}catch(e){notice(e.message);return;}
   const result=await save(state.items.map(x=>x.id===id?changed:x));
   if(result.ok&&state&&token===code)notice();
@@ -1654,7 +1665,7 @@ for(const id of ['new-item','title-input','bulk-text','team-name']){
 el('add-form').addEventListener('submit',async e=>{
   e.preventDefault();if(busy||drag||editing||!writable())return;
   const text=input.value.trim();if(!text)return;
-  if(!addDraft||addDraft.text!==text)addDraft={id:crypto.randomUUID(),text};
+  if(!addDraft||addDraft.text!==text)addDraft={id:crypto.randomUUID(),text,planned:true};
   if(state.items.some(x=>x.id===addDraft.id)){input.value='';addDraft=null;return;}
   addDraft.assignees=filter!==null&&filter!==''?[filter]:[];
   const draft=addDraft;
@@ -1709,7 +1720,7 @@ async function commitDraft(id,explicit=false){
   if(!explicit&&(!current||current.text!==d.base||d.blocked)){d.blocked=true;renderDrafts();return;}
   if(explicit&&current&&current.text!==d.base&&!confirm('De servertekst is gewijzigd. Wil je deze bewust vervangen door jouw tekst?'))return;
   if(explicit&&!current&&!confirm('Dit punt is verwijderd. Wil je de tekst als nieuw punt toevoegen?'))return;
-  const items=current?state.items.map(x=>x.id===id?{...x,text}:x):[...state.items,{id:crypto.randomUUID(),text,assignees:[]}];
+  const items=current?state.items.map(x=>x.id===id?{...x,text}:x):[...state.items,{id:crypto.randomUUID(),text,planned:true,assignees:[]}];
   const result=await save(items);
   if(result.ok)drafts.delete(id);
   else if(state?.items.find(x=>x.id===id)?.text===text)drafts.delete(id);
@@ -1772,7 +1783,7 @@ async function moveEditingItem(key,row,edit){
   if(pending&&!text){
     await navigateEditingItem(row,edit,neighbour.dataset.id);return;
   }
-  if(row.classList.contains('inactive')!==neighbour.classList.contains('inactive'))return;
+  if(row.dataset.status!==neighbour.dataset.status)return;
   if(pending&&(pending.blocked||pending.base!==current.text)){
     notice('Rond de tekstwijziging eerst af voordat je het punt verplaatst.');return;
   }
@@ -1798,11 +1809,11 @@ input.addEventListener('keydown',async e=>{
   if(e.isComposing||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||!['ArrowUp','ArrowDown'].includes(e.key)||!input.value.trim())return;
   e.preventDefault();
   if(busy||drag||editing||bulk||!writable())return;
-  const visible=state.items.filter(x=>matchesFilter(x)&&!x.inactive);
+  const visible=state.items.filter(x=>matchesFilter(x)&&itemStatus(x)==='planned');
   const neighbour=documentView?(e.key==='ArrowDown'?visible[0]:null):(e.key==='ArrowUp'?visible[visible.length-1]:null);
   if(!neighbour)return;
   const code=token,raw=input.value,text=raw.trim(),start=input.selectionStart,end=input.selectionEnd,direction=input.selectionDirection;
-  if(!addDraft||addDraft.text!==text)addDraft={id:crypto.randomUUID(),text};
+  if(!addDraft||addDraft.text!==text)addDraft={id:crypto.randomUUID(),text,planned:true};
   const draft=addDraft;draft.assignees=filter!==null&&filter!==''?[filter]:[];
   const items=[...state.items];
   if(items.some(x=>x.id===draft.id)){input.value='';addDraft=null;restoreItemFocus(draft.id,start,end,direction);return;}
@@ -1821,7 +1832,7 @@ function keyboardMove(e,row){
   if(busy||drag||editing||!writable()||!['ArrowUp','ArrowDown'].includes(e.key))return;
   e.preventDefault();
   const neighbour=e.key==='ArrowUp'?row.previousElementSibling:row.nextElementSibling;
-  if(!neighbour||row.classList.contains('inactive')!==neighbour.classList.contains('inactive'))return;
+  if(!neighbour||row.dataset.status!==neighbour.dataset.status)return;
   if(e.key==='ArrowUp')list.insertBefore(row,neighbour);
   else if(e.key==='ArrowDown')list.insertBefore(neighbour,row);
   else return;
@@ -1863,13 +1874,13 @@ function startDrag(e,row){
 }
 function place(y){
   if(!drag)return;
-  const inactive=drag.row.classList.contains('inactive');
+  const rank=({planned:0,active:1,inactive:2})[drag.row.dataset.status];
   const rows=Array.from(list.children).filter(row=>row!==drag.row);
   const target=rows.find(row=>{
-    if(row.classList.contains('inactive')!==inactive)return false;
+    if(row.dataset.status!==drag.row.dataset.status)return false;
     const rect=row.getBoundingClientRect();
     return y<rect.top+rect.height/2;
-  })||(!inactive?rows.find(row=>row.classList.contains('inactive')):null)||null;
+  })||rows.find(row=>({planned:0,active:1,inactive:2})[row.dataset.status]>rank)||null;
   if(drag.row.nextElementSibling!==target)list.insertBefore(drag.row,target);
 }
 function autoScroll(){
@@ -1974,7 +1985,8 @@ function parseBulkLine(line,people){
   if(ids.length&&body.endsWith(' -'))body=body.slice(0,-2);
   return {body,ids:[...new Set(ids)]};
 }
-const BULK_INACTIVE='[Niet actief] ';
+const BULK_INACTIVE='[Niet actief] ',BULK_WAITING='[Wacht] ',BULK_PLANNED='[In de planning] ';
+const BULK_MARKERS=[BULK_INACTIVE,BULK_WAITING,BULK_PLANNED];
 function formatBulk(items,colleagues){
   const names=new Map(colleagues.map(p=>[p.id,p.name]));
   const people=bulkPeople(colleagues);
@@ -1987,8 +1999,8 @@ function formatBulk(items,colleagues){
       if(!line.trim()||parseBulkLine(line,people).body!==line)return line+' - ';
       return line;
     }).join('\n');
-    const escaped=body.startsWith(BULK_INACTIVE)||body.startsWith('\\')?'\\'+body:body;
-    return (x.inactive?BULK_INACTIVE:'')+escaped;
+    const escaped=BULK_MARKERS.some(marker=>body.startsWith(marker))||body.startsWith('\\')?'\\'+body:body;
+    return (x.planned?BULK_PLANNED:x.inactive?BULK_WAITING:'')+escaped;
   }).join('\n\n');
 }
 function parseBulk(value,colleagues,original){
@@ -2003,27 +2015,28 @@ function parseBulk(value,colleagues,original){
   });
   if(blocks.length>2000)throw Error('Maximaal 2000 ontwikkelpunten.');
   const parsed=blocks.map(({lines,index})=>{
-    const inactive=lines[0].startsWith(BULK_INACTIVE);
-    if(inactive)lines[0]=lines[0].slice(BULK_INACTIVE.length);
-    if(lines[0].startsWith('\\'+BULK_INACTIVE)||lines[0].startsWith('\\\\'))lines[0]=lines[0].slice(1);
+    const marker=BULK_MARKERS.find(m=>lines[0].startsWith(m));
+    const planned=marker===BULK_PLANNED,inactive=!!marker&&!planned;
+    if(marker)lines[0]=lines[0].slice(marker.length);
+    if(BULK_MARKERS.some(m=>lines[0].startsWith('\\'+m))||lines[0].startsWith('\\\\'))lines[0]=lines[0].slice(1);
     const rows=lines.map(line=>parseBulkLine(line,people));
     const task=rows.map(row=>row.body).join('\n');
     const ids=[...new Set(rows.flatMap(row=>row.ids))];
     if(!task.trim()||task.length>4000)throw Error('Regel '+index+': leeg of te lang ontwikkelpunt.');
-    const item={text:task,assignees:ids,inactive};encodeItemText(item);return item;
+    const item={text:task,assignees:ids,inactive,planned};encodeItemText(item);return item;
   });
   // Match exact text and assignments first; then match unchanged text.
   // Never guess the identity of a fully rewritten task.
   const used=new Set();
   for(const x of parsed){
-    const same=original.find(y=>!used.has(y.id)&&y.text===x.text&&!!y.inactive===x.inactive&&assignees(y).length===x.assignees.length&&assignees(y).every(id=>x.assignees.includes(id)));
+    const same=original.find(y=>!used.has(y.id)&&y.text===x.text&&itemStatus(y)===itemStatus(x)&&assignees(y).length===x.assignees.length&&assignees(y).every(id=>x.assignees.includes(id)));
     if(same){x.id=same.id;used.add(same.id);}
   }
   for(const x of parsed)if(!x.id){
     const same=original.find(y=>!used.has(y.id)&&y.text===x.text);
     x.id=same?.id??crypto.randomUUID();used.add(x.id);
   }
-  return statusOrder(parsed.map(({id,text,assignees,inactive})=>({id,text,assignees,inactive})));
+  return statusOrder(parsed.map(({id,text,assignees,inactive,planned})=>({id,text,assignees,inactive,planned})));
 }
 function bulkDirty(){return !!bulk&&el('bulk-text').value!==bulk.initial;}
 function updateBulkView(){
