@@ -17,6 +17,23 @@ class FreshnessTests(unittest.TestCase):
         self.assertCountEqual(queries, list(mp.FACET_QUERIES) + mp.TEXT_QUERIES)
         self.assertEqual(len(set(queries)), len(queries))
 
+    def test_grouped_search(self):
+        for group, queries in mp.query_groups().items():
+            with tempfile.TemporaryDirectory() as tmp, patch.dict(mp.FACET_QUERIES), patch.dict(mp.STORAGE_IDS):
+                report = Path(tmp) / 'data.json'
+                args = ["scan", "--full", "--group", group, "--output", str(report)]
+                with patch("sys.argv", args), patch.object(mp, "existing", return_value={}), \
+                     patch.object(mp, "discover_facets", return_value=(mp.MODEL_IDS, dict(mp.STORAGE_IDS))), \
+                     patch.object(mp.time, "sleep"), patch.object(mp, "search", return_value={"listings": [], "totalResultCount": 0}):
+                    mp.main()
+                data = json.loads(report.read_text())
+                self.assertEqual(data["group"], group)
+                self.assertCountEqual([d["query"] for d in data["query_diagnostics"]], queries)
+                self.assertEqual(data["incomplete_queries"], [])
+                page = sync.SITE.read_text()
+                result = sync.merge(page, [], coverage=data)[0]
+                self.assertIn(f'id="search-coverage-{group}">'+sync.GROUPS[group]+' · Geplande', transfer(page, result, page))
+
     def test_seen_again_and_partial(self):
         base = '<span id="search-coverage-256">old</span>' + BASE + '[];'
         first = sync.merge(base, [candidate(1), candidate(2)], now=NOW)[0]

@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: iphone-inventory
+  group: ${{ github.event_name == 'push' && format('offline-{0}', github.run_id) || 'iphone-inventory' }}
   cancel-in-progress: false
 jobs:
   recheck:
@@ -33,13 +33,10 @@ jobs:
           updated, count = m.apply_results(s,results,datetime(2026,12,8,14,0,tzinfo=ZoneInfo("Europe/Amsterdam")))
           assert count == 1
           assert "v1.2.2" in updated
-          assert m.apply_results(updated,results)[1] == 0
+          assert m.apply_results(updated,results,datetime(2026,12,8,14,0,tzinfo=ZoneInfo("Europe/Amsterdam")))[1] == 0
           assert m.classify("m123",410,"","")[0] == "niet_beschikbaar"
           print("Status and versioning tests passed")
           PY
-      - name: Check existing links and report evidence
-        if: github.event_name == 'push'
-        run: python3 iphone/tools/recheck_listings.py
       - name: Recheck and update existing records
         if: github.event_name != 'push'
         run: |

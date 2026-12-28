@@ -4,15 +4,16 @@ on:
     inputs:
       batch:
         type: choice
-        options: [links, filters, '256', larger]
+        options: [links, filters, '256', compact, larger]
         default: links
   push:
     branches: [main]
-    paths: ['iphone/tools/test_inventory_freshness.py']
+    paths: ['iphone/tools/marktplaats_search.py']
   schedule:
     - cron: '17 1 * * *'
     - cron: '17 6 * * *'
-    - cron: '17 11 * * *'
+    - cron: '17 9 * * *'
+    - cron: '17 12 * * *'
     - cron: '17 16 * * *'
     - cron: '17 20 * * *'
 permissions:
@@ -22,13 +23,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   report:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[scan-filters]')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
       contents: write
       pages: write
     env:
-      BATCH: ${{ inputs.batch || (github.event.schedule == '17 1 * * *' && 'larger') || (github.event.schedule == '17 6 * * *' && 'filters') || (github.event.schedule == '17 16 * * *' && '256') || 'links' }}
+      BATCH: ${{ inputs.batch || (github.event_name == 'push' && 'filters') || (github.event.schedule == '17 1 * * *' && 'larger') || (github.event.schedule == '17 6 * * *' && 'filters') || (github.event.schedule == '17 16 * * *' && '256') || (github.event.schedule == '17 9 * * *' && 'compact') || 'links' }}
       MARKTPLAATS_AUTOMATION_AUTHORIZED: 'true'
       REPORT_PASSWORD: ${{ secrets.MARKTPLAATS_REPORT_PASSWORD }}
     steps:

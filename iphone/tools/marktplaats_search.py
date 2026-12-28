@@ -175,7 +175,8 @@ def discover_facets(data):
 
 def query_groups():
     return {"filters": list(FACET_QUERIES),
-            "256": [q for q in TEXT_QUERIES if "256" in q],
+            "256": [q for q in TEXT_QUERIES if "256 gb" in q],
+            "compact": [q for q in TEXT_QUERIES if "256gb" in q],
             "larger": [q for q in TEXT_QUERIES if "256" not in q]}
 
 
@@ -305,9 +306,11 @@ def main():
             for sort in ("SORT_INDEX", "PRICE"):
                 if stop_reason:
                     break
-                if sort == "PRICE" and (facet_gb is None or expected is None or len(regular) >= expected):
+                if sort == "PRICE" and ((facet_gb is None and not args.group) or expected is None or len(regular) >= expected):
                     break
-                for page in range(budget):
+                # A bounded second ordering can recover records shifted during pagination.
+                page_budget = min(budget, 12) if sort == "PRICE" and facet_gb is None else budget
+                for page in range(page_budget):
                     if requests >= args.max_requests:
                         incomplete_reasons.add("request_budget")
                         break
@@ -332,6 +335,8 @@ def main():
                     # Only normalized candidates, never raw listings, are checkpointed.
                     snapshot()
                     print(f"{query}: {sort} offset={page*PAGE} regular_unique={len(regular)} total={total}", flush=True)
+                    if sort == "PRICE" and len(regular) >= expected:
+                        break
                     if not rows or (type(total) is int and (page+1)*PAGE >= total):
                         break
                     max_pages = data.get("maxAllowedPageNumber")

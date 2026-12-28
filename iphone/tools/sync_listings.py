@@ -94,7 +94,7 @@ def road_distances(rows):
         time.sleep(2)
     return distances
 
-GROUPS = {"filters": "Opslagfilters", "256": "Zoektekst 256 GB", "larger": "Zoektekst 512 GB en hoger"}
+GROUPS = {"filters": "Opslagfilters", "256": "Zoektekst 256 GB", "compact": "Zoektekst 256GB", "larger": "Zoektekst 512 GB en hoger"}
 
 
 def coverage_label(data, checked):
