@@ -14,7 +14,28 @@ def transfer(base, generated, latest, now=None):
     updated = latest
     if original != result:
         if current != original:
-            raise RuntimeError("Inventory data changed concurrently; refusing to overwrite newer records")
+            # A search may finish while direct link results are being published.
+            # Only reconcile changes confined to link metadata. Fail on other conflicts.
+            link_fields = {"lastAttempt", "status", "availabilityCheck", "searchHitAgain"}
+            def without_links(rows):
+                return [{k:v for k,v in row.items() if k not in link_fields} for row in rows]
+            if without_links(current) != without_links(original):
+                raise RuntimeError("Inventory data changed concurrently; refusing to overwrite newer records")
+            by_id = {row["id"]:row for row in result}
+            for old, live in zip(original, current):
+                if old == live:
+                    continue
+                row = by_id[old["id"]]
+                if any(row.get(k) != old.get(k) for k in link_fields - {"searchHitAgain"}):
+                    raise RuntimeError("Conflicting link updates")
+                for k in link_fields:
+                    if k in live:
+                        row[k] = live[k]
+                    else:
+                        row.pop(k, None)
+                if (live.get("status") in {"niet_beschikbaar", "gereserveerd"}
+                        and row.get("lastSeen", 0) > live.get("availabilityCheck", {}).get("epoch", 0)):
+                    row["searchHitAgain"] = True
         serialized = json.dumps(result, ensure_ascii=False, separators=(",",":")).replace("<","\\u003c")
         updated = latest[:start] + serialized + latest[start+consumed:]
     for ident in ("search-update", "search-coverage", "availability-update", "link-attempt", "search-coverage-filters", "search-coverage-256", "search-coverage-compact", "search-coverage-larger"):
