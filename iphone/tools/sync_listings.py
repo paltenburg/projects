@@ -94,6 +94,9 @@ def road_distances(rows):
         time.sleep(2)
     return distances
 
+GROUPS = {"filters": "Opslagfilters", "256": "Zoektekst 256 GB", "larger": "Zoektekst 512 GB en hoger"}
+
+
 def coverage_label(data, checked):
     incomplete = data.get("incomplete_queries") or []
     diagnostics = data.get("query_diagnostics") or []
@@ -147,7 +150,7 @@ def merge(source, candidates, distances=None, now=None, towns=None, coverage=Non
                 "seller":"Zie advertentie","age":"Niet gecontroleerd","status":"onbevestigd",
                 "condition":c.get("condition") or "Niet gecontroleerd",
                 "note":"Kandidaat uit Marktplaats-zoekfunctie. Verkopershistorie, verzendkosten, reparaties en iCloud/MDM nog niet bevestigd.",
-                "url":c["url"],"searchCandidate":True,"delivery":delivery,"checked":checked
+                "url":c["url"],"searchCandidate":True,"delivery":delivery,"checked":checked,"lastSeen":int(now.timestamp())
             }
             if "description_mentions_other_model_or_storage" in c.get("flags",[]):
                 row["note"] += " Omschrijving bevat mogelijk afwijkend model of opslag; controleren."
@@ -163,6 +166,7 @@ def merge(source, candidates, distances=None, now=None, towns=None, coverage=Non
         before = json.dumps(old,sort_keys=True,ensure_ascii=False)
         # Keep manually verified fields, unless the search provides concrete changed values.
         # If a removed ad appears again in search, require individual recheck before reviving it.
+        old["lastSeen"]=int(now.timestamp())
         old["price"]=price
         if delivery:
             old["delivery"]=delivery
@@ -198,7 +202,12 @@ def merge(source, candidates, distances=None, now=None, towns=None, coverage=Non
             raise ValueError("Missing or duplicate search-update label")
     if coverage is not None:
         label = html.escape(coverage_label(coverage, checked))
-        source,n=re.subn(r'(<span id="search-coverage">)[^<]*(</span>)',lambda m:m[1]+label+m[2],source)
+        group = coverage.get("group")
+        ident = "search-coverage"
+        if group:
+            ident += "-" + group
+            label = GROUPS[group] + " · " + label
+        source,n=re.subn(rf'(<span id="{ident}">)[^<]*(</span>)',lambda m:m[1]+label+m[2],source)
         if n!=1:
             raise ValueError("Missing or duplicate search-coverage label")
     if source == original_source:

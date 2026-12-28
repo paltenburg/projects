@@ -1,8 +1,20 @@
 name: Marktplaats daily search and website update
 on:
   workflow_dispatch:
+    inputs:
+      batch:
+        type: choice
+        options: [links, filters, '256', larger]
+        default: links
+  push:
+    branches: [main]
+    paths: ['iphone/tools/test_inventory_freshness.py']
   schedule:
-    - cron: '0 8 * * *'
+    - cron: '17 1 * * *'
+    - cron: '17 6 * * *'
+    - cron: '17 11 * * *'
+    - cron: '17 16 * * *'
+    - cron: '17 20 * * *'
 permissions:
   contents: read
 concurrency:
@@ -16,6 +28,7 @@ jobs:
       contents: write
       pages: write
     env:
+      BATCH: ${{ inputs.batch || (github.event.schedule == '17 1 * * *' && 'larger') || (github.event.schedule == '17 6 * * *' && 'filters') || (github.event.schedule == '17 16 * * *' && '256') || 'links' }}
       MARKTPLAATS_AUTOMATION_AUTHORIZED: 'true'
       REPORT_PASSWORD: ${{ secrets.MARKTPLAATS_REPORT_PASSWORD }}
     steps:
@@ -41,14 +54,14 @@ jobs:
         if: steps.optin.outputs.enabled == 'true'
         run: python3 -m unittest discover -s iphone/tools -p 'test_*.py'
       - uses: actions/cache/restore@v5
-        if: steps.optin.outputs.enabled == 'true'
+        if: steps.optin.outputs.enabled == 'true' && env.BATCH != 'links'
         with:
           path: .mp-cache/history.7z
           key: mp-encrypted-history-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: mp-encrypted-history-v1-
       - name: Search and encrypt private report
         id: search
-        if: steps.optin.outputs.enabled == 'true'
+        if: steps.optin.outputs.enabled == 'true' && env.BATCH != 'links'
         shell: bash
         run: |
           set -euo pipefail
@@ -59,18 +72,30 @@ jobs:
           if [ -f .mp-cache/history.7z ]; then
             7z x -p"$REPORT_PASSWORD" -o"$private" .mp-cache/history.7z >/dev/null
           fi
-          # Full inventory refresh with the current strict EUR 700 ceiling in the search script.
-          python3 iphone/tools/marktplaats_search.py --pages 100 --max-requests 150 --full --history "$private/history.json" --output "$private/report/candidates.json" --report "$private/report/overzicht.html"
+          echo "Search group: $BATCH"
+          python3 iphone/tools/marktplaats_search.py --pages 100 --max-requests 125 --full --group "$BATCH" --history "$private/history.json" --output "$private/report/candidates.json" --report "$private/report/overzicht.html"
           (cd "$private/report"; 7z a -t7z -mhe=on -p"$REPORT_PASSWORD" "$GITHUB_WORKSPACE/marktplaats-report.7z" overzicht.html candidates.json >/dev/null)
           rm -f .mp-cache/history.7z
           (cd "$private"; 7z a -t7z -mhe=on -p"$REPORT_PASSWORD" "$GITHUB_WORKSPACE/.mp-cache/history.7z" history.json >/dev/null)
           7z t -p"$REPORT_PASSWORD" marktplaats-report.7z >/dev/null
           echo "report_ready=true" >> "$GITHUB_OUTPUT"
-          python3 -c 'import json,sys; print("network_stopped="+str(json.load(open(sys.argv[1]))["network_stopped"]).lower())' "$private/report/candidates.json" >> "$GITHUB_OUTPUT"
           python3 iphone/tools/sync_listings.py "$private/report/candidates.json"
       - name: Recheck existing and newly added listing links
-        if: steps.optin.outputs.enabled == 'true' && steps.search.outputs.network_stopped == 'false'
-        run: python3 iphone/tools/recheck_listings.py --apply --limit 250
+        if: steps.optin.outputs.enabled == 'true' && env.BATCH == 'links'
+        run: python3 iphone/tools/recheck_listings.py --apply --limit 60
+      - name: Report partial coverage
+        if: steps.optin.outputs.enabled == 'true'
+        run: |
+          python3 - <<'PY'
+          import os, re, pathlib
+          page = pathlib.Path("iphone/index.html").read_text()
+          batch = os.environ["BATCH"]
+          ident = "link-attempt" if batch == "links" else "search-coverage-" + batch
+          msg = re.search(rf'<span id="{ident}">([^<]+)', page)[1]
+          print(msg)
+          if any(word in msg for word in ("Gedeeltelijke", "afgebroken", "gestopt", "· 0/")):
+              print("::warning::" + msg)
+          PY
       - name: Publish changes to existing iPhone page
         if: steps.optin.outputs.enabled == 'true'
         env:

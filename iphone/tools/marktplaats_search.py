@@ -173,6 +173,12 @@ def discover_facets(data):
         raise RuntimeError("Model or storage facets not found; no silent fallback to broad search")
     return model_ids, storage_ids
 
+def query_groups():
+    return {"filters": list(FACET_QUERIES),
+            "256": [q for q in TEXT_QUERIES if "256" in q],
+            "larger": [q for q in TEXT_QUERIES if "256" not in q]}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pages", type=int, default=2, choices=range(1, 201))
@@ -183,7 +189,10 @@ def main():
                         help="Optional explicit cap for text searches; default follows --pages")
     parser.add_argument("--full", action="store_true", help="Discover facets and include storage-specific text searches")
     parser.add_argument("--output", type=Path, help="Private candidate JSON, atomically checkpointed after each page")
+    parser.add_argument("--group", choices=list(query_groups()), help="Scheduled subset of --full")
     args = parser.parse_args()
+    if args.group and not args.full:
+        parser.error("--group requires --full")
     known = existing()
     history = {}
     if args.history and args.history.exists():
@@ -229,7 +238,7 @@ def main():
         incomplete = [d["query"] for d in diagnostics if d["incomplete"]] + pending
         if stop_reason and not queries:
             incomplete = ["facet_discovery"]
-        data = {"checked_at": now, "incomplete_queries": incomplete,
+        data = {"group": args.group, "checked_at": now, "incomplete_queries": incomplete,
                 "candidates": ordered, "candidate_count": len(ordered),
                 "requests_used": requests, "request_budget": args.max_requests,
                 "successful_pages": successful_pages, "network_stopped": stop_reason is not None,
@@ -276,7 +285,7 @@ def main():
                 # Larger capacities first, then 256 GB. No change in scope.
                 FACET_QUERIES.update({f"filters: {gb} GB": (*models_found, ident)
                                      for ident,gb in sorted(storage_found.items(), key=lambda item: -item[1])})
-                queries = list(FACET_QUERIES) + TEXT_QUERIES
+                queries = query_groups()[args.group] if args.group else list(FACET_QUERIES) + TEXT_QUERIES
         if stop_reason:
             snapshot(final=True)
             return

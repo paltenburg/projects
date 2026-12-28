@@ -153,10 +153,10 @@ def apply_results(source, results, now=None):
         if status == "bereikbaar" and row.get("status") in {"niet_beschikbaar", "historisch", "gereserveerd"} and not row.get("searchHitAgain"):
             continue
         hit_again = row.pop("searchHitAgain", None)
-        if row.get("status") == status and row.get("availabilityCheck") and not hit_again:
+        if row.get("status") == status and row.get("availabilityCheck", {}).get("epoch") == int(now.timestamp()) and not hit_again:
             continue
         row["status"] = status
-        row["availabilityCheck"] = {"at": stamp, "evidence": evidence}
+        row["availabilityCheck"] = {"at": stamp, "epoch": int(now.timestamp()), "evidence": evidence}
         changed += 1
     if not changed:
         return source, 0
@@ -185,13 +185,14 @@ def main():
     eligible = [r for r in rows if re.fullmatch(r"[ma]\d+", r["id"]) and matching_url(r.get("url") or "", r["id"])]
     # Old unavailable entries remain in history; revisit them only after a new search hit.
     eligible = [r for r in eligible if r.get("status") not in {"niet_beschikbaar","historisch"} or r.get("searchHitAgain")]
-    eligible.sort(key=lambda r: (r.get("status") != "onbevestigd", r["id"]))
-    if len(eligible) > args.limit:
-        shift = (datetime.now(ZoneInfo("Europe/Amsterdam")).date().toordinal() * args.limit) % len(eligible)
-        eligible = eligible[shift:] + eligible[:shift]
+    # Revisit fresh search hits first, oldest attempt first within each group.
+    now = datetime.now(ZoneInfo("Europe/Amsterdam"))
+    eligible.sort(key=lambda r: (r.get("lastSeen", 0) < now.timestamp()-48*3600,
+                                 r.get("lastAttempt", 0), -r.get("lastSeen", 0), r["id"]))
     opener = urllib.request.build_opener(SameHostRedirect())
     counts = {}
     results = {}
+    stopped = None
     for i, row in enumerate(eligible[:args.limit]):
         if i:
             time.sleep(2)
@@ -200,11 +201,27 @@ def main():
         results[row["id"]] = (status, evidence)
         print(json.dumps({"id": row["id"], "previous": row.get("status"), "result":status, "evidence":evidence}, ensure_ascii=False), flush=True)
         if stop:
+            stopped = evidence
             break
     print("Recheck summary:", counts, "of", len(eligible), "existing links", flush=True)
     if args.apply:
-        updated, changed = apply_results(source, results)
-        if changed:
+        updated, changed = apply_results(source, results, now=now)
+        if results:
+            start = re.search(r"const listings\s*=\s*", updated).end()
+            current, size = json.JSONDecoder().raw_decode(updated[start:])
+            for r in current:
+                if r["id"] in results:
+                    r["lastAttempt"] = int(now.timestamp())
+            serialized = json.dumps(current, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+            updated = updated[:start] + serialized + updated[start+size:]
+            outcome = f"{changed}/{len(results)} met status · {len(eligible)} links in roulatie"
+            if stopped:
+                outcome += " · gestopt wegens " + stopped
+            label = f"Linkcontrole {now:%d-%m-%Y %H:%M} (NL) · {outcome}"
+            updated, n = re.subn(r'(<span id="link-attempt">)[^<]*(</span>)',
+                                 lambda m: m[1]+html.escape(label)+m[2], updated)
+            if n != 1:
+                raise ValueError("Missing or duplicate link-attempt label")
             if SITE.read_text(encoding="utf-8") != source:
                 raise RuntimeError("Website changed during recheck; refusing to overwrite")
             tmp = SITE.with_suffix(".html.tmp")

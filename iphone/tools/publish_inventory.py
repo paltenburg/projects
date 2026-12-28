@@ -17,7 +17,7 @@ def transfer(base, generated, latest, now=None):
             raise RuntimeError("Inventory data changed concurrently; refusing to overwrite newer records")
         serialized = json.dumps(result, ensure_ascii=False, separators=(",",":")).replace("<","\\u003c")
         updated = latest[:start] + serialized + latest[start+consumed:]
-    for ident in ("search-update", "search-coverage", "availability-update"):
+    for ident in ("search-update", "search-coverage", "availability-update", "link-attempt", "search-coverage-filters", "search-coverage-256", "search-coverage-larger"):
         pattern = rf'(<span id="{ident}">)([^<]*)(</span>)'
         previous = re.search(pattern, base)
         new = re.search(pattern, generated)
