@@ -12,6 +12,16 @@ from test_sync_listings import candidate, NOW, BASE
 
 
 class FreshnessTests(unittest.TestCase):
+    def test_partial_coverage_reason(self):
+        reasons = ["unique_count_below_total"]
+        data = dict(incomplete_queries=["text"], successful_pages=18,
+                    query_diagnostics=[dict(incomplete=True, incomplete_reasons=reasons)])
+        self.assertIn("minder unieke advertenties", sync.coverage_label(data, "now"))
+        reasons.append("query_page_limit")
+        self.assertIn("paginagrens", sync.coverage_label(data, "now"))
+        data["finalized"] = False
+        self.assertIn("verwerking niet afgerond", sync.coverage_label(data, "now"))
+
     def test_partition(self):
         queries = sum(mp.query_groups().values(), [])
         self.assertCountEqual(queries, list(mp.FACET_QUERIES) + mp.TEXT_QUERIES)

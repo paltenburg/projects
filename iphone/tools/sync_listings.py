@@ -106,8 +106,19 @@ def coverage_label(data, checked):
     if data.get("network_stopped"):
         reason = data.get("stop_reason") or "verbindingsfout"
         label = f"Gedeeltelijke zoekronde: {reason}" if pages else f"Zoekronde afgebroken: {reason}; geen zoekpagina ontvangen"
-    elif incomplete or not data.get("finalized", True):
-        label = "Gedeeltelijke zoekronde: zoekbudget of paginagrens bereikt"
+    elif not data.get("finalized", True):
+        label = "Gedeeltelijke zoekronde: verwerking niet afgerond"
+    elif incomplete or done < total:
+        reasons = {r for d in diagnostics for r in d.get("incomplete_reasons", [])}
+        if reasons & {"request_budget", "query_page_limit", "api_page_limit"}:
+            reason = "zoekbudget of paginagrens bereikt"
+        elif "unique_count_below_total" in reasons:
+            reason = "minder unieke advertenties dan aanvankelijk gemeld"
+        elif "missing_total" in reasons:
+            reason = "totaalaantal onbekend"
+        else:
+            reason = "onvolledige zoekresultaten"
+        label = f"Gedeeltelijke zoekronde: {reason}"
     else:
         label = "Geplande zoekopdrachten afgerond; volledigheid niet gegarandeerd"
     return f"{label} · {done}/{total} zoekopdrachten afgerond · {pages} pagina's · {checked} (NL)"
